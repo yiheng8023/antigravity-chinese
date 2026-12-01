@@ -678,12 +678,15 @@ contextBridge.exposeInMainWorld('api', { version: 'RACE_B_UNPACKED_IDENTICAL' })
   assert(stagedPreMoveRaceTriggered && stagedPreMoveRaceRes.status === 'stale', 'staged 在验证后、移走前官方到达 B 时必须中止并判 stale');
   assert(getAsarFingerprint(asarPath) === fpRaceB && !fs.existsSync(stagedPath) && !fs.existsSync(swapOldPath7), 'staged 归位新版 B 后保留 B 并清理过期 staged/swap-old');
 
-  // 7j. 不支持硬链接（EXDEV/ENOTSUP）时的单系统调用 O_CREAT|O_EXCL 原子独占创建与并发新版保护（绝不两步检查后 rename 覆盖）
-  // 7j-1: EXDEV 下不调用 renameSync 放置目标，仅通过独占 O_CREAT|O_EXCL 完成置入并原子提交元数据
+  // 7j. 跨卷硬链接受阻（EXDEV）时：先在同目录临时文件写满并验证再无覆盖原子发布；无法安全发布时保住原包
+  // 7j-1: 跨卷 EXDEV（src -> asarPath 跨卷抛 EXDEV，同目录 sameDirTmp -> asarPath 允许硬链接）：
+  // 写同目录临时文件、SHA-256 验证后同目录硬链接置入，绝不直接对 asarPath 调用 O_EXCL 流式写入或可覆盖 rename
   fs.copyFileSync(raceAAsar, asarPath);
   fs.rmSync(formalMetaPath, { force: true });
-  let exclOpenedWithRightFlags = false;
+  let tmpExclOpened = false;
+  let directTargetOpened = false;
   let renameCalledToTarget = false;
+  let sameDirLinkUsed = false;
   const exdevSuccessRes = install(testDir, {
     returnStatus: true,
     throwOnConflict: true,
@@ -695,24 +698,35 @@ contextBridge.exposeInMainWorld('api', { version: 'RACE_B_UNPACKED_IDENTICAL' })
         if (to === asarPath) renameCalledToTarget = true;
         return fs.renameSync(from, to);
       },
-      linkSync() {
-        const e = new Error('MOCK_EXDEV'); e.code = 'EXDEV'; throw e;
+      linkSync(from, to) {
+        if (to === asarPath && !path.basename(from).startsWith('.__asar_publish_tmp_')) {
+          const e = new Error('MOCK_CROSS_VOL_EXDEV'); e.code = 'EXDEV'; throw e;
+        }
+        if (to === asarPath && path.basename(from).startsWith('.__asar_publish_tmp_')) {
+          sameDirLinkUsed = true;
+        }
+        return fs.linkSync(from, to);
       },
       openSync(targetPath, flags, mode) {
-        if (targetPath === asarPath) {
+        if (targetPath === asarPath) directTargetOpened = true;
+        if (path.basename(targetPath).startsWith('.__asar_publish_tmp_')) {
           const expectedMask = fs.constants.O_CREAT | fs.constants.O_EXCL;
-          exclOpenedWithRightFlags = (flags & expectedMask) === expectedMask;
+          tmpExclOpened = (flags & expectedMask) === expectedMask;
         }
         return fs.openSync(targetPath, flags, mode);
       }
     }
   });
-  assert(exdevSuccessRes.status === 'applied' && exclOpenedWithRightFlags && !renameCalledToTarget, 'EXDEV 回退分支通过原子 O_CREAT|O_EXCL 完成置入且绝不回退两步 rename');
-  assert(isAsarPatched(asarPath) && fs.existsSync(formalMetaPath), 'EXDEV 独占创建写入并原子提交元数据后状态完整');
+  assert(
+    exdevSuccessRes.status === 'applied' && tmpExclOpened && !directTargetOpened && sameDirLinkUsed && !renameCalledToTarget,
+    '跨卷 EXDEV 时先独占写满同目录临时文件再同目录原子硬链接发布，绝不直接 open 目标或调用 rename'
+  );
+  assert(isAsarPatched(asarPath) && fs.existsSync(formalMetaPath), '跨卷 EXDEV 同目录临时验证发布并提交元数据后状态完整');
+  assert(!fs.readdirSync(resourcesDir).some(n => n.startsWith('.__asar_publish_tmp_')), '成功发布后不遗留同目录临时发布文件');
 
-  // 7j-2: ENOTSUP 回退独占创建正要打开 target 前一瞬间官方新版 B 到达：必须由 OS 内核原子抛出 EEXIST 保留 B
+  // 7j-2: 跨卷 EXDEV 下写满同目录临时文件后、正式发布前官方新版 B 到达：EEXIST 保留 B 并清理临时文件
   fs.copyFileSync(raceAAsar, asarPath);
-  let raceInExclAttempted = false;
+  let raceBeforePublishAttempted = false;
   let fallbackUsedRename = false;
   const enotsupRaceRes = install(testDir, {
     returnStatus: true,
@@ -725,22 +739,23 @@ contextBridge.exposeInMainWorld('api', { version: 'RACE_B_UNPACKED_IDENTICAL' })
         if (to === asarPath) fallbackUsedRename = true;
         return fs.renameSync(from, to);
       },
-      linkSync() {
-        const e = new Error('MOCK_ENOTSUP'); e.code = 'ENOTSUP'; throw e;
-      },
-      openSync(targetPath, flags, mode) {
-        if (targetPath === asarPath && !raceInExclAttempted) {
-          raceInExclAttempted = true;
-          fs.copyFileSync(raceBAsar, asarPath); // 模拟恰好在 open('wx') 瞬间官方到达新版 B
+      linkSync(from, to) {
+        if (to === asarPath && !path.basename(from).startsWith('.__asar_publish_tmp_')) {
+          const e = new Error('MOCK_ENOTSUP'); e.code = 'ENOTSUP'; throw e;
         }
-        return fs.openSync(targetPath, flags, mode);
+        if (to === asarPath && path.basename(from).startsWith('.__asar_publish_tmp_') && !raceBeforePublishAttempted) {
+          raceBeforePublishAttempted = true;
+          fs.copyFileSync(raceBAsar, asarPath); // 模拟同目录临时文件写满校验完、正要无覆盖发布时官方到达 B
+        }
+        return fs.linkSync(from, to);
       }
     }
   });
-  assert(raceInExclAttempted && !fallbackUsedRename && enotsupRaceRes.status === 'aborted_upstream_update', '不支持硬链接遇到并发新版 B 时由 O_CREAT|O_EXCL 原子截停且绝不调用覆写 rename');
-  assert(getAsarFingerprint(asarPath) === fpRaceB && !fs.existsSync(swapOldPath7), '不支持硬链接竞态中止后 100% 保留官方新版 B');
+  assert(raceBeforePublishAttempted && !fallbackUsedRename && enotsupRaceRes.status === 'aborted_upstream_update', '写满同目录临时文件后遇并发新版 B 必须由无覆盖发布原子截停');
+  assert(getAsarFingerprint(asarPath) === fpRaceB && !fs.existsSync(swapOldPath7), '同目录临时发布遇并发 B 后 100% 保留官方新版 B');
+  assert(!fs.readdirSync(resourcesDir).some(n => n.startsWith('.__asar_publish_tmp_')), '竞态中止后清理临时发布文件');
 
-  // 7j-3: commitStagedSwap 在 EXDEV + 并发新版 B 到达时同样通过 O_CREAT|O_EXCL 截停保留 B 并判 stale
+  // 7j-3: commitStagedSwap 在 EXDEV + 发布前并发新版 B 到达时同样保留 B 并判 stale
   fs.copyFileSync(raceAAsar, asarPath);
   fs.copyFileSync(patchedDummyAsar, stagedPath);
   fs.writeFileSync(stagedMetaPath, JSON.stringify({
@@ -754,17 +769,41 @@ contextBridge.exposeInMainWorld('api', { version: 'RACE_B_UNPACKED_IDENTICAL' })
     retryDelayMs: 0,
     fsOps: {
       writeFileSync: fs.writeFileSync.bind(fs),
-      linkSync() { const e = new Error('MOCK_EXDEV'); e.code = 'EXDEV'; throw e; },
-      openSync(targetPath, flags, mode) {
-        if (targetPath === asarPath && !stagedExclRace) {
+      linkSync(from, to) {
+        if (to === asarPath && !path.basename(from).startsWith('.__asar_publish_tmp_')) {
+          const e = new Error('MOCK_EXDEV'); e.code = 'EXDEV'; throw e;
+        }
+        if (to === asarPath && path.basename(from).startsWith('.__asar_publish_tmp_') && !stagedExclRace) {
           stagedExclRace = true;
           fs.copyFileSync(raceBAsar, asarPath);
         }
-        return fs.openSync(targetPath, flags, mode);
+        return fs.linkSync(from, to);
       }
     }
   });
-  assert(stagedExclRace && stagedExdevRaceRes.status === 'stale' && getAsarFingerprint(asarPath) === fpRaceB, 'staged EXDEV 并发到达新版 B 时保留 B 并判 stale');
+  assert(stagedExclRace && stagedExdevRaceRes.status === 'stale' && getAsarFingerprint(asarPath) === fpRaceB, 'staged EXDEV 发布前到达新版 B 时保留 B 并判 stale');
+
+  // 7j-4: 当连同目录硬链接也不可用（全域 ENOTSUP，无法安全无覆盖发布）时：
+  // 绝不向正式路径直接写入任何字节，走保住原包的失败路径且冷启动可恢复
+  fs.copyFileSync(raceAAsar, asarPath);
+  fs.writeFileSync(formalMetaPath, priorFormalMeta, 'utf8');
+  const globalUnsupRes = install(testDir, {
+    returnStatus: true,
+    throwOnConflict: true,
+    maxAttempts: 1,
+    retryDelayMs: 0,
+    fsOps: {
+      writeFileSync: fs.writeFileSync.bind(fs),
+      linkSync() {
+        const e = new Error('MOCK_GLOBAL_ENOTSUP'); e.code = 'ENOTSUP'; throw e;
+      }
+    }
+  });
+  assert(globalUnsupRes.status === 'error' && !fs.existsSync(asarPath), '无法无覆盖发布时走失败路径且正式路径绝不残留半截/未验证文件');
+  assert(fs.existsSync(swapOldPath7) && getAsarFingerprint(swapOldPath7) === fpRaceA, '无法无覆盖发布时原包 A 完整保留在 swap-old');
+  assert(fs.readFileSync(formalMetaPath, 'utf8') === priorFormalMeta, '无法无覆盖发布时旧正式元数据逐字完好');
+  assert(!fs.readdirSync(resourcesDir).some(n => n.startsWith('.__asar_publish_tmp_')), '无法安全发布回退时临时发布文件已清理');
+  fs.renameSync(swapOldPath7, asarPath);
 
   // 7k. 并发暂存内容变化时，来源校验、安装、元数据与清理严格绑定同一候选身份
   // 7k-1: 认领冻结候选 P 后，阶段 2 放置前并发进程篡改磁盘 staged 为未匹配错误包 D：
@@ -891,6 +930,205 @@ contextBridge.exposeInMainWorld('api', { version: 'RACE_B_UNPACKED_IDENTICAL' })
 
   fs.rmSync(largeDir, { recursive: true, force: true });
   fs.rmSync(noDepsRoot, { recursive: true, force: true });
+
+  // 7m. 进程在 EXDEV 回退写同目录临时文件仅写前 3 个字节时中断退出（绕过 JS catch/finally）：
+  // 正式路径不得出现 3 字节半个包，完整旧原包保留在 swap-old，元数据不变，且下次冷启动可自愈
+  fs.copyFileSync(raceAAsar, asarPath);
+  fs.copyFileSync(patchedDummyAsar, stagedPath);
+  fs.writeFileSync(stagedMetaPath, JSON.stringify({
+    sourceFingerprint: fpRaceA,
+    stagedFingerprint: fpPatchedDummy,
+    timestamp: Date.now()
+  }, null, 2), 'utf8');
+  fs.writeFileSync(formalMetaPath, priorFormalMeta, 'utf8');
+  const crashChildRes = spawnSync(process.execPath, [
+    '-e',
+    `const fs = require('fs');
+     const cli = require(${JSON.stringify(cliPath)});
+     cli.commitStagedSwap(${JSON.stringify(asarPath)}, {
+       maxAttempts: 1,
+       retryDelayMs: 0,
+       fsOps: {
+         renameSync: fs.renameSync.bind(fs),
+         linkSync() { const e = new Error('MOCK_EXDEV'); e.code = 'EXDEV'; throw e; },
+         openSync: fs.openSync.bind(fs),
+         closeSync: fs.closeSync.bind(fs),
+         writeSync(fd, buf, off, len, pos) {
+           const chunk = Math.min(3, len);
+           fs.writeSync(fd, buf, off, chunk, pos);
+           process.exit(1);
+         }
+       }
+     });`
+  ], { encoding: 'utf8' });
+  const publishTempsAfterCrash = fs.readdirSync(resourcesDir).filter(n => n.startsWith('.__asar_publish_tmp_'));
+  assert(crashChildRes.status === 1, '子进程写同目录临时文件 3 字节后模拟异常退出');
+  assert(!fs.existsSync(asarPath), '中断后正式路径 app.asar 绝不存在 3 字节半截残片');
+  assert(fs.existsSync(swapOldPath7) && getAsarFingerprint(swapOldPath7) === fpRaceA, '中断后完整旧官方包 A 仍完好保留在 app.asar.swap-old');
+  assert(fs.readFileSync(formalMetaPath, 'utf8') === priorFormalMeta, '中断后原有正式元数据完好保留未被篡改');
+  assert(publishTempsAfterCrash.length === 1 && fs.statSync(path.join(resourcesDir, publishTempsAfterCrash[0])).size === 3, '仅同目录临时文件留下 3 字节断片');
+
+  // 模拟下一次冷启动执行 CLI（如 status），触发 tryRecoverSwappedAsar 自愈复原并清掉残余临时文件
+  execSync(`node "${cliPath}" status --path "${testDir}"`, { stdio: 'ignore' });
+  assert(fs.existsSync(asarPath) && getAsarFingerprint(asarPath) === fpRaceA, '下一次冷启动成功将 swap-old 复原为完整原包 A');
+  assert(!fs.existsSync(swapOldPath7), '冷启动复原后 swap-old 清理干净');
+  assert(!fs.readdirSync(resourcesDir).some(n => n.startsWith('.__asar_publish_tmp_')), '冷启动复原同时清理中断遗留的同目录临时文件');
+
+  // 7n. 回滚移走正式路径后复核实际移走的包身份（覆盖 .staged 未占用与已被占用两条路径，且保留官方新版 B 字节）
+  // 注意 patchedDummyAsar (P) 与此处新到达的官方新版 rollbackRaceB (B_new) 字节严格不同
+  const rollbackRaceBAsar = path.join(resourcesDir, 'app.asar.rollbackRaceB');
+  fs.writeFileSync(path.join(mockSrcDir, 'dist', 'preload.js'), '"use strict";\n// ROLLBACK_RACE_B_DISTINCT_OFFICIAL\n', 'utf-8');
+  execSync(`${asarCli} pack "${mockSrcDir}" "${rollbackRaceBAsar}" --unpack-dir "{node_modules/external-tool}"`, { stdio: 'ignore' });
+  const fpRollbackRaceB = getAsarFingerprint(rollbackRaceBAsar);
+  assert(fpRollbackRaceB !== fpPatchedDummy && fpRollbackRaceB !== fpRaceA, '测试前置条件：rollbackRaceB 与候选 P 及旧原包 A 均不同');
+  const raceBBytes = fs.readFileSync(rollbackRaceBAsar);
+  const cleanupPreservedFiles = () => {
+    for (const f of fs.readdirSync(resourcesDir)) {
+      if (f.startsWith('app.asar.upstream-preserved-') || f.startsWith('.__asar_staged_candidate_')) {
+        fs.rmSync(path.join(resourcesDir, f), { force: true });
+      }
+    }
+  };
+
+  // 7n-1a: .staged 未被占用，回滚检查 asarPath 后、rename(asarPath, stagedPath) 前官方新版 B 到达；归位可用时把 B 放回正式路径并清除失效 stagedMeta
+  cleanupPreservedFiles();
+  fs.copyFileSync(raceAAsar, asarPath);
+  fs.copyFileSync(patchedDummyAsar, stagedPath);
+  fs.writeFileSync(stagedMetaPath, JSON.stringify({
+    sourceFingerprint: fpRaceA,
+    stagedFingerprint: fpPatchedDummy,
+    timestamp: Date.now()
+  }, null, 2), 'utf8');
+  fs.writeFileSync(formalMetaPath, priorFormalMeta, 'utf8');
+  let rbUnoccReplaced = false;
+  const rbUnoccRestoreOk = commitStagedSwap(asarPath, {
+    maxAttempts: 1,
+    retryDelayMs: 0,
+    fsOps: {
+      writeFileSync() { const e = new Error('MOCK_ENOSPC_7N1A'); e.code = 'ENOSPC'; throw e; },
+      renameSync(from, to) {
+        if (from === asarPath && to === stagedPath && !rbUnoccReplaced) {
+          rbUnoccReplaced = true;
+          fs.copyFileSync(rollbackRaceBAsar, asarPath);
+        }
+        return fs.renameSync(from, to);
+      }
+    }
+  });
+  assert(rbUnoccReplaced && rbUnoccRestoreOk.status === 'stale', '.staged 未占用时回滚移走 B 应立即复核检出并判 stale');
+  assert(fs.existsSync(asarPath) && fs.readFileSync(asarPath).equals(raceBBytes), '.staged 未占用时应把误移走的官方新版 B 安全归位回正式路径且字节 100% 一致');
+  assert(!fs.existsSync(stagedPath) && !fs.existsSync(stagedMetaPath) && !fs.existsSync(swapOldPath7), '.staged 未占用归位 B 后不残留混淆的 staged / stagedMeta / swap-old');
+
+  // 7n-1b: .staged 未被占用，回滚移走 B 后试图归位 B 到正式路径恰遇 EBUSY 锁定失败：绝不留在 .staged 旁挨旧 meta 且 B 字节完好保存在可恢复路径
+  cleanupPreservedFiles();
+  fs.copyFileSync(raceAAsar, asarPath);
+  fs.copyFileSync(patchedDummyAsar, stagedPath);
+  fs.writeFileSync(stagedMetaPath, JSON.stringify({
+    sourceFingerprint: fpRaceA,
+    stagedFingerprint: fpPatchedDummy,
+    timestamp: Date.now()
+  }, null, 2), 'utf8');
+  let rbUnoccFailReplaced = false;
+  const rbUnoccRestoreFail = applyStagedOnce(asarPath, {
+    maxAttempts: 1,
+    retryDelayMs: 0,
+    fsOps: {
+      writeFileSync() { const e = new Error('MOCK_ENOSPC_7N1B'); e.code = 'ENOSPC'; throw e; },
+      renameSync(from, to) {
+        if (from === asarPath && to === stagedPath && !rbUnoccFailReplaced) {
+          rbUnoccFailReplaced = true;
+          fs.copyFileSync(rollbackRaceBAsar, asarPath);
+        }
+        return fs.renameSync(from, to);
+      },
+      linkSync(from, to) {
+        if (to === asarPath && path.basename(from) !== 'app.asar.swap-old' && !path.basename(from).startsWith('.__asar_staged_candidate_')) {
+          const e = new Error('MOCK_EBUSY_RESTORE_7N1B'); e.code = 'EBUSY'; throw e;
+        }
+        return fs.linkSync(from, to);
+      }
+    }
+  });
+  const preserved1b = rbUnoccRestoreFail.result.recovery?.preservedUpstreamLocation;
+  assert(rbUnoccFailReplaced && rbUnoccRestoreFail.exitCode === 1 && rbUnoccRestoreFail.result.rollbackErrors.length === 1, '.staged 未占用归位 B 失败应返回可诊断回滚错误且退出码为 1');
+  assert(preserved1b && fs.existsSync(preserved1b) && fs.readFileSync(preserved1b).equals(raceBBytes), '归位失败时新版 B 字节完好保留在结果标明的可恢复路径，绝未丢失');
+  assert(!fs.existsSync(stagedPath) && !fs.existsSync(stagedMetaPath), '未占用场景归位失败时也不得把 B 误留 staged 或残留旧候选 stagedMeta');
+
+  // 7n-2a: .staged 已被并发新候选占用，回滚检查后 rename(asarPath, candidateWorkPath) 前官方新版 B 到达：归位回正式路径且保留外部新 staged
+  cleanupPreservedFiles();
+  fs.copyFileSync(raceAAsar, asarPath);
+  fs.copyFileSync(patchedDummyAsar, stagedPath);
+  fs.writeFileSync(stagedMetaPath, JSON.stringify({
+    sourceFingerprint: fpRaceA,
+    stagedFingerprint: fpPatchedDummy,
+    timestamp: Date.now()
+  }, null, 2), 'utf8');
+  const concurrentOtherStaged = Buffer.from('CONCURRENT_EXTERNAL_STAGED_S2');
+  let rbOccReplaced = false;
+  const rbOccRestoreOk = commitStagedSwap(asarPath, {
+    maxAttempts: 1,
+    retryDelayMs: 0,
+    onBeforePlacePatched() {
+      // 模拟认领完 candidate 后，另一并发进程改写了 .staged 为外部新版本 S2
+      fs.writeFileSync(stagedPath, concurrentOtherStaged);
+    },
+    fsOps: {
+      writeFileSync() { const e = new Error('MOCK_ENOSPC_7N2A'); e.code = 'ENOSPC'; throw e; },
+      renameSync(from, to) {
+        if (from === asarPath && path.basename(to).startsWith('.__asar_staged_candidate_') && !rbOccReplaced) {
+          rbOccReplaced = true;
+          fs.copyFileSync(rollbackRaceBAsar, asarPath);
+        }
+        return fs.renameSync(from, to);
+      }
+    }
+  });
+  assert(rbOccReplaced && rbOccRestoreOk.status === 'stale', '.staged 已被占用时回滚移走 B 应复核检出并判 stale');
+  assert(fs.existsSync(asarPath) && fs.readFileSync(asarPath).equals(raceBBytes), '.staged 已占用时被移走的官方新版 B 仍安全归位到正式路径且字节 100% 保留');
+  assert(fs.existsSync(stagedPath) && fs.readFileSync(stagedPath).equals(concurrentOtherStaged), '并发占用 .staged 的外部新文件未被误改');
+
+  // 7n-2b: .staged 已被占用，回滚把 B 移进私有路径后归位 formal 失败：finally 绝不能删掉私有/保留文件，B 字节完好留存且在结果标明可恢复路径
+  cleanupPreservedFiles();
+  fs.copyFileSync(raceAAsar, asarPath);
+  fs.copyFileSync(patchedDummyAsar, stagedPath);
+  fs.writeFileSync(stagedMetaPath, JSON.stringify({
+    sourceFingerprint: fpRaceA,
+    stagedFingerprint: fpPatchedDummy,
+    timestamp: Date.now()
+  }, null, 2), 'utf8');
+  let rbOccFailReplaced = false;
+  const rbOccRestoreFail = applyStagedOnce(asarPath, {
+    maxAttempts: 1,
+    retryDelayMs: 0,
+    onBeforePlacePatched() {
+      fs.writeFileSync(stagedPath, concurrentOtherStaged);
+    },
+    fsOps: {
+      writeFileSync() { const e = new Error('MOCK_ENOSPC_7N2B'); e.code = 'ENOSPC'; throw e; },
+      renameSync(from, to) {
+        if (from === asarPath && path.basename(to).startsWith('.__asar_staged_candidate_') && !rbOccFailReplaced) {
+          rbOccFailReplaced = true;
+          fs.copyFileSync(rollbackRaceBAsar, asarPath);
+        }
+        return fs.renameSync(from, to);
+      },
+      linkSync(from, to) {
+        if (to === asarPath && path.basename(from) === path.basename(stagedPath) === false && !path.basename(from).startsWith('.__asar_staged_candidate_v_none')) {
+          // 放行前置 placeFileNoOverwrite(candidateWorkPath -> asarPath)；仅拦截回滚期间把 B 归位到 asarPath
+          if (rbOccFailReplaced) {
+            const e = new Error('MOCK_EBUSY_RESTORE_7N2B'); e.code = 'EBUSY'; throw e;
+          }
+        }
+        return fs.linkSync(from, to);
+      }
+    }
+  });
+  const preserved2b = rbOccRestoreFail.result.recovery?.preservedUpstreamLocation;
+  assert(rbOccFailReplaced && rbOccRestoreFail.exitCode === 1 && rbOccRestoreFail.result.rollbackErrors.length === 1, '.staged 已占用归位 B 失败应报错退出');
+  assert(preserved2b && fs.existsSync(preserved2b) && fs.readFileSync(preserved2b).equals(raceBBytes), 'finally 绝不删除含 B 的私有/保全文件，B 字节 100% 留存并标明可恢复路径');
+  assert(fs.existsSync(stagedPath) && fs.readFileSync(stagedPath).equals(concurrentOtherStaged), '并发占用的 .staged 完好无损');
+  cleanupPreservedFiles();
+  fs.rmSync(rollbackRaceBAsar, { force: true });
 
   for (const cleanup of [stagedPath, stagedMetaPath, formalMetaPath, raceAAsar, raceBAsar, patchedDummyAsar, swapOldPath7]) {
     if (fs.existsSync(cleanup)) fs.rmSync(cleanup, { force: true });
