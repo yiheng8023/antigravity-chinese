@@ -74,6 +74,10 @@ test('reviewed component inventory catches omitted descriptions and changed upst
   const missingCardAction = { ...dictionary, exact: { ...dictionary.exact } };
   delete missingCardAction.exact['Deny with note'];
   assert.ok(checkInventory(missingCardAction, currentInventory).errors.some(e => e.includes('Deny with note')));
+  for (const file of ['app-2.35.0-ui.json', 'app-2.35.2-ui.json', 'app-2.36.0-ui.json', 'app-2.37.0-ui.json']) {
+    const res = checkInventory(dictionary, require('./fixtures/' + file));
+    assert.equal(res.ok, true, file + ': ' + res.errors.join('\n'));
+  }
 });
 
 function extension(dir, version = '1.9.0', suffix = '') {

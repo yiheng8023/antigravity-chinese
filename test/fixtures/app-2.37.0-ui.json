@@ -1,0 +1,85 @@
+{
+  "source": {
+    "version": "Antigravity App 2.37.0",
+    "platform": "Windows x64",
+    "sha256": "110e74988a8684d678b77d2bdea5ac2c49da0759a1cf051761ad05000af613a6",
+    "scope": "Model selector plan upgrade groups and footers, View Usage low-quota warning panel, dragged links and sidebar conversation mentions, chat plugin suggestion cards, and plugin sign-in unavailability fallback. DOM fixtures verify tier/model/plugin/mention title preservation alongside composed labels."
+  },
+  "ui": [
+    "Best of N Models",
+    "No models available",
+    "Not available on your plan",
+    ", not available, opens in your browser",
+    " (opens in your browser)",
+    "Upgrade for access",
+    "Higher limits on AI Pro",
+    "Start paid Pro for Argon & Neon",
+    "Higher limits on AI Ultra",
+    "Upgrade to AI Ultra",
+    "Upgrade for highest rate limits",
+    "Upgrade",
+    "Usage",
+    "View Usage",
+    "Refreshing...",
+    "No quota information available.",
+    "Daily limit",
+    "Weekly limit",
+    "View plans",
+    "Suggested plugin:",
+    "Plugins are unavailable until your organization's policy loads.",
+    "Plugins are disabled by your organization.",
+    "The plugin marketplace is disabled by your organization.",
+    "Couldn't load the suggested plugin.",
+    "The suggested plugin isn't in the marketplace.",
+    "Disabled. Open the plugin page to finish setup.",
+    "Sign in to finish setting up this plugin.",
+    "Sign in",
+    "Sign in needed",
+    "Sign-in is currently unavailable.",
+    "Try again",
+    "Checking access...",
+    "Resolving link…"
+  ],
+  "preserve": [
+    {
+      "text": "model-selector-plan-locked-item",
+      "kind": "technical",
+      "reason": "Protect the first child model name inside locked plan items while keeping upgrade accessibility hints localized."
+    },
+    {
+      "text": "model-selector-plan-name",
+      "kind": "technical",
+      "reason": "Preserve tier and account-supplied subscription names verbatim."
+    },
+    {
+      "text": "Starter Quota",
+      "kind": "technical",
+      "reason": "Keep the official tier name Starter Quota aligned with account views."
+    },
+    {
+      "text": "model-quota-panel",
+      "kind": "technical",
+      "reason": "Scope comma-joined quota reset translations while preserving unknown group names."
+    },
+    {
+      "text": "plugin-suggestion-card",
+      "kind": "technical",
+      "reason": "Limit card description translation inside chat suggestions to verified fixed setup status strings and official descriptions."
+    },
+    {
+      "text": "plugin-suggestion-card-unavailable",
+      "kind": "technical",
+      "reason": "Render organization policy and marketplace unavailability explanations cleanly in chat."
+    },
+    {
+      "text": "context-scope-mention",
+      "kind": "technical",
+      "reason": "Protect dragged conversation and link pill titles inside quotable mention containers."
+    },
+    {
+      "text": "entity-pill",
+      "kind": "technical",
+      "reason": "Preserve entity and dragged link display titles verbatim when rendered without data-uri."
+    }
+  ]
+}

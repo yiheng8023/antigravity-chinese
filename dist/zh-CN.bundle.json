@@ -1,6 +1,6 @@
 {
   "version": "3.3.67",
-  "buildTime": "2026-11-27T17:59:49.325Z",
+  "buildTime": "2026-12-01T09:50:06.495Z",
   "exact": {
     "Runs on this machine": "在此电脑上运行",
     "Runs in a cloud environment": "在云端环境中运行",
@@ -3643,6 +3643,8 @@
     "Sign in required": "需要登录",
     "Starting": "正在启动",
     "Restart": "重启",
+    "Sign-in is currently unavailable.": "当前暂无法登录。",
+    "Suggested plugin:": "推荐插件：",
     "Ask anything": "问点什么",
     "Conversation input": "会话输入区",
     "Subagent needs approval": "子智能体需要批准",
@@ -4836,7 +4838,19 @@
     "No message text": "没有消息文本",
     "Conversation turns": "会话轮次",
     "here": "此处",
-    "Failed to refresh credentials": "刷新凭据失败"
+    "Failed to refresh credentials": "刷新凭据失败",
+    "Not available on your plan": "当前套餐暂不支持",
+    ", not available, opens in your browser": "，当前暂不可用，将在浏览器中打开",
+    "(opens in your browser)": "（将在浏览器中打开）",
+    "Upgrade for access": "升级以获取使用权限",
+    "Higher limits on AI Pro": "升级 AI Pro 以获取更高配额",
+    "Start paid Pro for Argon & Neon": "开通付费 Pro 以使用 Argon 与 Neon",
+    "Higher limits on AI Ultra": "升级 AI Ultra 以获取更高配额",
+    "Upgrade to AI Ultra": "升级至 AI Ultra",
+    "Upgrade for highest rate limits": "升级以获取最高速率配额",
+    "Daily limit": "每日限额",
+    "Daily Limit": "每日限额",
+    "Checking access...": "正在检查访问权限..."
   },
   "patterns": [
     {

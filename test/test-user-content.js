@@ -2084,3 +2084,152 @@ test('2.35.2 Google Drive link title warnings and /btw empty input prompt transl
   assert.equal(document.querySelector('[data-testid="user-input-step"] span').textContent, 'Enter a side question after /btw');
   assert.equal(document.querySelector('pre code').textContent, "Couldn't load Google Drive link title");
 });
+
+test('2.37 model selector upgrade prompts and View Usage quota preserve model, tier and group names', async t => {
+  const { document, window } = await fixture(t, `
+    <div data-testid="model-selector-panel">
+      <div data-testid="model-selector-plan-locked-group">
+        <div data-testid="model-selector-plan-locked-header">Not available on your plan</div>
+        <button data-testid="model-selector-plan-locked-item" data-model-label="Settings">
+          <span class="flex-1 min-w-0 truncate text-sm text-left">Settings</span>
+          <span class="ml-auto flex shrink-0 items-center gap-1 text-xs"><div>New</div></span>
+          <span class="sr-only">, not available, opens in your browser</span>
+        </button>
+        <button data-testid="model-selector-upgrade-for-access">
+          <span id="upgrade-access">Upgrade for access</span>
+          <span class="sr-only"> (opens in your browser)</span>
+        </button>
+      </div>
+      <div data-testid="model-quota-panel">
+        <div class="!pt-1 !pb-0 !text-foreground" id="q-group-header">Settings</div>
+        <div>
+          <span id="q-known-title" class="truncate">Daily limit</span>
+          <span id="q-pct" class="font-medium text-warning">25<span></span></span>
+          <span id="q-known-detail" class="col-span-2 truncate text-muted-foreground">Daily limit, resets in 2h 35m</span>
+        </div>
+        <div>
+          <span id="q-window-title" class="truncate">5h limit</span>
+          <span id="q-window-detail" class="col-span-2 truncate text-muted-foreground">5h limit, resets in 4h</span>
+        </div>
+        <div>
+          <span id="q-unknown-title" class="truncate" title="Settings">Settings</span>
+          <span id="q-unknown-detail" class="col-span-2 truncate text-muted-foreground">Settings, resets in &lt;1m</span>
+        </div>
+        <button data-testid="model-quota-plan-footer">
+          <span>
+            <span data-testid="model-selector-plan-name">Starter Quota</span>
+            <span data-testid="model-selector-plan-subtitle">Higher limits on AI Pro</span>
+          </span>
+          <span id="quota-upgrade-btn">Upgrade to AI Ultra</span>
+          <span class="sr-only"> (opens in your browser)</span>
+        </button>
+      </div>
+      <button data-testid="model-selector-plan-footer">
+        <span>
+          <span data-testid="model-selector-plan-name">Settings</span>
+          <span data-testid="model-selector-plan-subtitle">Start paid Pro for Argon &amp; Neon</span>
+        </span>
+        <span id="footer-btn">Upgrade</span>
+        <span class="sr-only"> (opens in your browser)</span>
+      </button>
+    </div>`);
+
+  // React 将 `a, "% left"` 拆为相邻文本节点时的初始与动态数字更新均须完整保留 "% left" 上下文重译
+  const pctSpan = document.createElement('span');
+  pctSpan.className = 'font-medium text-warning';
+  pctSpan.append('25', '% left');
+  document.getElementById('q-pct').replaceWith(pctSpan);
+  await settle(window);
+
+  assert.equal(document.querySelector('[data-testid="model-selector-plan-locked-header"]').textContent, '当前套餐暂不支持');
+  const lockedItem = document.querySelector('[data-testid="model-selector-plan-locked-item"]');
+  assert.equal(lockedItem.firstElementChild.textContent, 'Settings');
+  assert.equal(lockedItem.querySelector('div').textContent, 'New');
+  assert.equal(lockedItem.lastElementChild.textContent, '，当前暂不可用，将在浏览器中打开');
+  assert.equal(document.getElementById('upgrade-access').textContent, '升级以获取使用权限');
+  assert.equal(document.querySelector('[data-testid="model-selector-upgrade-for-access"] .sr-only').textContent, ' （将在浏览器中打开）');
+  assert.equal(document.querySelector('[data-testid="model-quota-plan-footer"] .sr-only').textContent, ' （将在浏览器中打开）');
+  assert.equal(document.querySelector('[data-testid="model-selector-plan-footer"] .sr-only').textContent, ' （将在浏览器中打开）');
+
+  assert.equal(document.getElementById('q-group-header').textContent, 'Settings');
+  assert.equal(document.getElementById('q-known-title').textContent, '每日限额');
+  assert.equal(pctSpan.textContent, '剩余 25%');
+  assert.equal(document.getElementById('q-known-detail').textContent, '每日限额，2 小时 35 分钟后重置');
+  assert.equal(document.getElementById('q-window-title').textContent, '5 小时限额');
+  assert.equal(document.getElementById('q-window-detail').textContent, '5 小时限额，4 小时后重置');
+  assert.equal(document.getElementById('q-unknown-title').textContent, 'Settings');
+  assert.equal(document.getElementById('q-unknown-title').getAttribute('title'), 'Settings');
+  assert.equal(document.getElementById('q-unknown-detail').textContent, 'Settings，不到 1 分钟后重置');
+
+  pctSpan.firstChild.nodeValue = '18';
+  await settle(window);
+  assert.equal(pctSpan.textContent, '剩余 18%');
+
+  const planNames = [...document.querySelectorAll('[data-testid="model-selector-plan-name"]')];
+  assert.deepEqual(planNames.map(el => el.textContent), ['Starter Quota', 'Settings']);
+  assert.deepEqual([...document.querySelectorAll('[data-testid="model-selector-plan-subtitle"]')].map(el => el.textContent), [
+    '升级 AI Pro 以获取更高配额',
+    '开通付费 Pro 以使用 Argon 与 Neon'
+  ]);
+  assert.equal(document.getElementById('quota-upgrade-btn').textContent, '升级至 AI Ultra');
+  assert.equal(document.getElementById('footer-btn').textContent, '立即升级');
+});
+
+test('2.37 chat plugin suggestion cards, sign-in fallback and dragged mention pills preserve target titles and authors', async t => {
+  const { document, window } = await fixture(t, `
+    <div data-testid="agent-message"><div data-testid="planner-response-text"><div data-markdown-root>
+      <div data-testid="plugin-suggestion-card-unavailable">The plugin marketplace is disabled by your organization.</div>
+      <div data-testid="plugin-suggestion-card">
+        <div data-testid="customization-card" data-card-name="Settings">
+          <div class="font-medium text-foreground truncate">
+            <button type="button" aria-label="Open Settings"><span>Settings</span></button>
+          </div>
+          <div id="status-disabled" class="text-sm text-muted-foreground truncate">Disabled. Open the plugin page to finish setup.</div>
+          <button>Sign in</button>
+        </div>
+      </div>
+      <div data-testid="plugin-suggestion-card" id="card-custom">
+        <div data-testid="customization-card" data-card-name="Settings">
+          <div class="font-medium text-foreground truncate"><a aria-label="Open Settings">Settings</a></div>
+          <div id="custom-desc" class="text-sm text-muted-foreground truncate">Settings</div>
+          <span id="badge-disabled" title="Disabled. Open the plugin page to finish setup.">Disabled</span>
+        </div>
+      </div>
+      <span data-testid="plugin-card-fallback">Suggested plugin: <code>vendor/plugin</code></span>
+      <button id="prose-btn" title="Settings">Settings</button>
+    </div></div></div>
+    <div data-testid="plugin-detail">
+      <div><span>Sign-in is currently unavailable.</span><button id="retry-signin" aria-label="Retry loading sign-in for Settings">Try again</button></div>
+    </div>
+    <div data-testid="user-input-step">
+      <bdi id="mention-conv" class="context-scope-mention" data-quotable-inline="true"><span>Settings</span></bdi>
+      <bdi id="mention-link" class="context-scope-mention" data-quotable-inline="true"><span id="resolving">Resolving link…</span></bdi>
+      <button id="entity-pill" data-testid="entity-pill" data-quotable-inline="true" aria-label="Settings"><span>Settings</span></button>
+    </div>`);
+
+  assert.equal(document.querySelector('[data-testid="plugin-suggestion-card-unavailable"]').textContent, '你的组织已停用插件市场。');
+  assert.equal(document.querySelector('#status-disabled').textContent, '已禁用。请打开插件页面以完成配置。');
+  assert.equal(document.querySelector('#card-custom #custom-desc').textContent, 'Settings');
+  assert.equal(document.querySelector('#badge-disabled').textContent, '已禁用');
+  assert.equal(document.querySelector('#badge-disabled').getAttribute('title'), '已禁用。请打开插件页面以完成配置。');
+  assert.equal(document.querySelector('[data-testid="plugin-suggestion-card"] a').textContent, 'Settings');
+  assert.equal(document.querySelector('#prose-btn').textContent, 'Settings');
+  assert.equal(document.querySelector('#prose-btn').getAttribute('title'), 'Settings');
+  assert.equal(document.querySelector('[data-testid="plugin-card-fallback"] > code').textContent, 'vendor/plugin');
+  assert.equal(document.querySelector('[data-testid="plugin-card-fallback"]').firstChild.nodeValue.trim(), '推荐插件：');
+
+  const retryBtn = document.getElementById('retry-signin');
+  assert.equal(retryBtn.previousElementSibling.textContent, '当前暂无法登录。');
+  assert.equal(retryBtn.textContent, '重试');
+  assert.equal(retryBtn.getAttribute('aria-label'), '重试加载 Settings 的登录状态');
+
+  assert.equal(document.getElementById('mention-conv').textContent, 'Settings');
+  assert.equal(document.getElementById('resolving').textContent, '正在解析链接…');
+  assert.equal(document.getElementById('entity-pill').textContent, 'Settings');
+  assert.equal(document.getElementById('entity-pill').getAttribute('aria-label'), 'Settings');
+
+  // 拖入链接解析完成后变为网页或会话标题 "Settings"，必须立刻还原并保护原文
+  document.getElementById('resolving').textContent = 'Settings';
+  await settle(window);
+  assert.equal(document.getElementById('resolving').textContent, 'Settings');
+});
