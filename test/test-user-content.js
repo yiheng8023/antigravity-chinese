@@ -1002,6 +1002,85 @@ test('builtin slash command descriptions follow verified SYSTEM provenance, prot
   assert.equal(rtlDesc.textContent, 'Before');
 });
 
+test('protected builtin slash description roots preserve direct text and aria-label while sibling builtin rows still translate', async t => {
+  function attachOptionFiber(descEl, itemObj) {
+    const rootState = { current: null };
+    const root = { tag: 3, stateNode: rootState };
+    rootState.current = root;
+    const rowFiber = { memoizedProps: { item: itemObj }, return: root };
+    descEl.__reactFiber$fixture = { stateNode: descEl, return: rowFiber };
+  }
+  const makeSystemSlash = (name, text) => ({
+    item: { scopeItem: { case: 'slashCommand', value: { info: { name, type: 1 } } } },
+    getRenderInfo: () => ({ description: { text } })
+  });
+
+  const planSrc = 'Plan carefully before executing a task.';
+  const boostSrc = 'Invoke the Boost multi-agent orchestrator for complex tasks.';
+  const { document, window } = await fixture(t, `
+    <div role="listbox" data-mention-menu="">
+      <div role="option" id="opt-plan-code-root" aria-label="${planSrc}">
+        <span data-testid="menu-option-label">plan</span>
+        <code data-testid="menu-option-description" dir="auto" aria-label="${planSrc}">${planSrc}</code>
+      </div>
+      <div role="option" id="opt-plan-code-nested" aria-label="${planSrc}">
+        <span data-testid="menu-option-label">plan</span>
+        <code data-testid="menu-option-description" dir="auto" aria-label="${planSrc}"><span>${planSrc}</span></code>
+      </div>
+      <div role="option" id="opt-plan-editable-root" aria-label="${planSrc}">
+        <span data-testid="menu-option-label">plan</span>
+        <div data-testid="menu-option-description" contenteditable="true" dir="auto" aria-label="${planSrc}">${planSrc}</div>
+      </div>
+      <div role="option" id="opt-plan-skip-root" aria-label="${planSrc}">
+        <span data-testid="menu-option-label">plan</span>
+        <span data-testid="menu-option-description" data-ag-localization-skip="" dir="auto" aria-label="${planSrc}">${planSrc}</span>
+      </div>
+      <div role="option" id="opt-boost-normal" aria-label="${boostSrc}">
+        <span data-testid="menu-option-label">boost</span>
+        <span data-testid="menu-option-description" dir="auto" aria-label="${boostSrc}">${boostSrc}</span>
+      </div>
+    </div>`, {
+    builtinSlash: true,
+    beforeStart(doc) {
+      for (const id of ['opt-plan-code-root', 'opt-plan-code-nested', 'opt-plan-editable-root', 'opt-plan-skip-root']) {
+        attachOptionFiber(doc.querySelector(`#${id} [data-testid="menu-option-description"]`), makeSystemSlash('plan', planSrc));
+      }
+      attachOptionFiber(doc.querySelector('#opt-boost-normal [data-testid="menu-option-description"]'), makeSystemSlash('boost', boostSrc));
+    }
+  });
+
+  for (const id of ['opt-plan-code-root', 'opt-plan-code-nested', 'opt-plan-editable-root', 'opt-plan-skip-root']) {
+    const opt = document.getElementById(id);
+    const desc = opt.querySelector('[data-testid="menu-option-description"]');
+    assert.equal(desc.textContent, planSrc, `${id} should keep English description text`);
+    assert.equal(desc.getAttribute('aria-label'), planSrc, `${id} should keep English description aria-label`);
+    assert.equal(opt.getAttribute('aria-label'), planSrc, `${id} should keep English option aria-label`);
+  }
+
+  const boostOpt = document.getElementById('opt-boost-normal');
+  const boostDesc = boostOpt.querySelector('[data-testid="menu-option-description"]');
+  assert.equal(boostDesc.textContent, '调用 Boost 多智能体编排器处理复杂任务。');
+  assert.equal(boostDesc.getAttribute('aria-label'), '调用 Boost 多智能体编排器处理复杂任务。');
+  assert.equal(boostOpt.getAttribute('aria-label'), '调用 Boost 多智能体编排器处理复杂任务。');
+
+  // 动态给普通内置说明根节点加上/移除显式跳过标记与 contenteditable，仍能即时还原原文并可恢复翻译
+  boostDesc.setAttribute('data-ag-localization-skip', '');
+  await settle(window);
+  assert.equal(boostDesc.textContent, boostSrc);
+  assert.equal(boostDesc.getAttribute('aria-label'), boostSrc);
+  assert.equal(boostOpt.getAttribute('aria-label'), boostSrc);
+
+  boostDesc.removeAttribute('data-ag-localization-skip');
+  await settle(window);
+  assert.equal(boostDesc.textContent, '调用 Boost 多智能体编排器处理复杂任务。');
+  assert.equal(boostDesc.getAttribute('aria-label'), '调用 Boost 多智能体编排器处理复杂任务。');
+
+  boostDesc.setAttribute('contenteditable', 'true');
+  await settle(window);
+  assert.equal(boostDesc.textContent, boostSrc);
+  assert.equal(boostDesc.getAttribute('aria-label'), boostSrc);
+});
+
 test('complete shortcut rows translate descriptions and toggle labels while authored copies stay intact', async t => {
   const { document } = await fixture(t, `
     <section><h3>Submit Prompt (Alternate to Enter)</h3>

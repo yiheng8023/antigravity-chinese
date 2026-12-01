@@ -378,16 +378,12 @@
       isProjectDeletionDetails(wrapper.parentElement);
   }
 
-  function isProtectedBoundary(el) {
+  function isIntrinsicProtectedBoundary(el, testId) {
     if (IGNORED_TAGS[el.tagName]) return true;
     if (el.isContentEditable || el.getAttribute('contenteditable') === '' ||
         el.getAttribute('contenteditable') === 'true' || el.getAttribute('contenteditable') === 'plaintext-only') return true;
     if (isModelSelectorBoundary(el)) return true;
 
-    var testId = el.getAttribute('data-testid');
-    if (testId === 'menu-option-label' && el.closest('[data-mention-menu]')) return true;
-    if (testId === 'menu-option-description' &&
-        (el.getAttribute('dir') === 'rtl' || el.closest('[data-mention-menu]'))) return true;
     if ((CONTENT_TEST_IDS[testId] === 1 && !isCustomizationBreadcrumb(el)) || el.hasAttribute('data-ag-localization-skip') ||
         el.hasAttribute('data-markdown-root')) return true;
     if (el.hasAttribute('data-uri') && el.hasAttribute('data-quotable-inline')) return true;
@@ -418,6 +414,14 @@
       }
     }
     return isRemoteMetadata(el, testId) || isCustomizationContent(el) || isMcpServerContent(el);
+  }
+
+  function isProtectedBoundary(el) {
+    var testId = el.getAttribute('data-testid');
+    if (testId === 'menu-option-label' && el.closest('[data-mention-menu]')) return true;
+    if (testId === 'menu-option-description' &&
+        (el.getAttribute('dir') === 'rtl' || el.closest('[data-mention-menu]'))) return true;
+    return isIntrinsicProtectedBoundary(el, testId);
   }
 
   function isCustomizationBreadcrumb(el) {
@@ -1102,9 +1106,15 @@
   }
 
   function isProtectedSlashDescendant(el, rootDesc) {
-    for (var cur = el; cur && cur !== rootDesc; cur = cur.parentElement) {
-      if (cur.tagName === 'INPUT' || cur.tagName === 'TEXTAREA' ||
-          isProtectedBoundary(cur) || getMixedContentKind(cur)) {
+    for (var cur = el; cur; cur = cur.parentElement) {
+      if (cur.tagName === 'INPUT' || cur.tagName === 'TEXTAREA' || getMixedContentKind(cur)) {
+        return true;
+      }
+      if (cur === rootDesc) {
+        var rootTestId = cur.getAttribute ? cur.getAttribute('data-testid') : null;
+        return isIntrinsicProtectedBoundary(cur, rootTestId) || cur.getAttribute?.('dir') === 'rtl';
+      }
+      if (isProtectedBoundary(cur)) {
         return true;
       }
     }
@@ -1171,6 +1181,9 @@
     if (descEl.getAttribute('dir') === 'rtl' || !inMentionMenu ||
         getElementTranslationMode(descEl.parentElement) !== 2) {
       return { inMentionMenu: inMentionMenu, verified: false, entry: null, hasProtectedNode: false, menuTextNodes: [], row: row };
+    }
+    if (isProtectedSlashDescendant(descEl, descEl)) {
+      return { inMentionMenu: inMentionMenu, verified: false, entry: null, hasProtectedNode: true, menuTextNodes: [], row: row };
     }
     var labelEl = row?.querySelector('[data-testid="menu-option-label"]');
     if (!labelEl) {
@@ -1587,7 +1600,7 @@
         subtree: true,
         characterData: true,
         attributes: true,
-        attributeFilter: TRANSLATABLE_ATTRS.concat('data-model-label', 'class', 'dir', 'aria-selected')
+        attributeFilter: TRANSLATABLE_ATTRS.concat('data-model-label', 'class', 'dir', 'aria-selected', 'contenteditable', 'data-ag-localization-skip')
       });
       observing = true;
     }
