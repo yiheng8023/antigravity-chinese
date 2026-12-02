@@ -139,3 +139,76 @@ test('content ownership is rechecked after yielding and moving a queued node', a
   assert.equal(late.textContent, '设置');
   assert.equal(late.title, '设置');
 });
+
+test('switching a settings pane localizes its first paint while an older subtree is queued', async t => {
+  const { document, frame, drain } = await fixture(t);
+  const settings = document.createElement('div');
+  settings.className = 'settings-modal-backdrop';
+  settings.innerHTML = '<div class="settings-modal-container"><main><h2>Appearance</h2></main></div>';
+  document.body.appendChild(settings);
+  await turn();
+  await drain();
+  const background = document.createElement('div');
+  background.innerHTML = '<span>Settings</span>'.repeat(1200);
+  document.body.appendChild(background);
+  await turn();
+  await frame();
+  assert.equal(background.lastChild.textContent, 'Settings');
+
+  const pane = settings.querySelector('main');
+  pane.innerHTML = '<h2>General</h2><input placeholder="Search settings"><button>Save</button>' +
+    '<div data-testid="user-input-step">General</div>';
+  await turn();
+  // Observer delivery completes before the renderer can draw this frame.
+  assert.equal(pane.querySelector('h2').textContent, '通用');
+  assert.equal(pane.querySelector('input').placeholder, '搜索设置');
+  assert.equal(pane.querySelector('button').textContent, '保存');
+  assert.equal(pane.querySelector('[data-testid="user-input-step"]').textContent, 'General');
+  assert.equal(background.lastChild.textContent, 'Settings');
+  await drain();
+  assert.equal(background.lastChild.textContent, '设置');
+});
+
+test('foreground changes use a bounded first paint slice and translate again on reused nodes', async t => {
+  const { document, drain } = await fixture(t);
+  const portal = document.createElement('div');
+  portal.setAttribute('data-base-ui-portal', '');
+  portal.innerHTML = '<div data-testid="model-selector-panel"><h2>Usage</h2>' +
+    '<input placeholder="Search settings">' + '<span>Settings</span>'.repeat(700) + '</div>';
+  document.body.appendChild(portal);
+  await turn();
+  const rows = [...portal.querySelectorAll('span')];
+  assert.equal(portal.querySelector('h2').textContent, '用量');
+  const initial = rows.filter(row => row.textContent === '设置').length;
+  assert.ok(initial > 0 && initial < rows.length, `first observer pass translated ${initial} rows`);
+  await drain();
+  assert.ok(rows.every(row => row.textContent === '设置'));
+  portal.querySelector('h2').firstChild.data = 'General';
+  portal.querySelector('input').placeholder = 'Settings';
+  await turn();
+  assert.equal(portal.querySelector('h2').textContent, '通用');
+  assert.equal(portal.querySelector('input').placeholder, '设置');
+});
+
+test('a foreground mount does not rescan the same panel from its outer wrapper', async t => {
+  const { window, document, drain } = await fixture(t);
+  const backdrop = document.createElement('div');
+  backdrop.className = 'settings-modal-backdrop';
+  backdrop.innerHTML = '<div class="settings-modal-container"><h2>General</h2></div><style></style>';
+  const heading = backdrop.querySelector('h2');
+  const original = window.Element.prototype.getAttribute;
+  let reads = 0;
+  window.Element.prototype.getAttribute = function (name) {
+    if (this === heading && name === 'data-testid') reads++;
+    return original.call(this, name);
+  };
+  try {
+    document.body.appendChild(backdrop);
+    await turn();
+    const firstPass = reads;
+    assert.equal(heading.textContent, '通用');
+    assert.ok(firstPass > 0);
+    await drain();
+    assert.equal(reads, firstPass, `settings heading boundary reads rose from ${firstPass} to ${reads}`);
+  } finally { window.Element.prototype.getAttribute = original; }
+});

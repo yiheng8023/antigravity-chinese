@@ -1,0 +1,51 @@
+{
+  "source": {
+    "version": "Antigravity App 2.37.0",
+    "platform": "Windows x64",
+    "sha256": "110e74988a8684d678b77d2bdea5ac2c49da0759a1cf051761ad05000af613a6",
+    "scope": "Model plan and quota controls, drag-in link captions, plugin policies and sign-in, tool permissions, permission prompts and plan progress. DOM fixtures cover composed labels and dynamic content."
+  },
+  "ui": [
+    "Search settings",
+    "MCP tools",
+    "Plugin permissions",
+    "Changes plugins can make without asking.",
+    "Allowed by you",
+    "Nothing is always allowed. You'll be asked before this plugin makes changes.",
+    "Included with plugin",
+    "These come with the plugin and can't be revoked.",
+    "File access rules",
+    "Waiting for user input",
+    "Yes, allow this time",
+    "Yes, and always allow in this conversation",
+    "Yes, and always allow",
+    "Not available on your plan",
+    "Upgrade for access",
+    "Higher limits on AI Pro",
+    "Start paid Pro for Argon & Neon",
+    "Higher limits on AI Ultra",
+    "Upgrade to AI Ultra",
+    "Upgrade for highest rate limits",
+    "Upgrade",
+    "View plans",
+    "No models available",
+    "No quota information available.",
+    "Refreshing...",
+    "Resolving link…",
+    "Open conversation",
+    "Open linked conversation",
+    "Plugins are disabled by your organization.",
+    "The plugin marketplace is disabled by your organization.",
+    "Sign-in is currently unavailable.",
+    "Try again"
+  ],
+  "preserve": [
+    { "text": "Repo", "kind": "composed", "reason": "Translate the sidebar grouping choice and selected summary, preserving a repository or workspace named Repo." },
+    { "text": "step-plan-chip", "kind": "technical", "reason": "Scope counts and the accessibility label to the plan control." },
+    { "text": "ask-question-option-text", "kind": "technical", "reason": "Scope approval templates to the permission question and keep the full command intact." },
+    { "text": "(tell the agent what to do instead)", "kind": "composed", "reason": "Translate the fixed refusal placeholder only in the permission form." },
+    { "text": "model-selector-plan-locked-item", "kind": "technical", "reason": "Retain model names and badges; translate the fixed accessibility suffix." },
+    { "text": "model-selector-plan-name", "kind": "technical", "reason": "Keep server-supplied plan names and localize only the built-in Starter Quota caption." },
+    { "text": "% left", "kind": "composed", "reason": "Reorder the percentage as one display value in the quota panel." }
+  ]
+}
