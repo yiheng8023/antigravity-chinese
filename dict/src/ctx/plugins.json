@@ -1,4 +1,5 @@
 {
+  "Sign-in is currently unavailable.": "暂时无法登录。",
   "Plugins are unavailable until your organization's policy loads.": "正在加载组织策略，加载完成后才能使用插件。",
   "Plugins are disabled by your organization.": "你的组织已停用插件。",
   "The plugin marketplace is disabled by your organization.": "你的组织已停用插件市场。",

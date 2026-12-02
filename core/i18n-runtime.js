@@ -253,10 +253,14 @@
     'model-selector-orchestrator-model': 1,
     'webview-device-chooser-option': 1,
     'webview-download-filename': 1,
+    'permission-title': 1,
+    'permission-app-header': 1,
     'url-security-host': 1,
     'url-security-origin': 1,
     'plugin-detail-footer-author': 1,
     'plugin-detail-footer-version': 1,
+    'plugin-permission-name': 1,
+    'plugin-permission-default-row': 1,
     'plugin-hook-list': 1,
     'plugin-suggested-prompt-row': 1
   };
@@ -304,6 +308,8 @@
       }
     }
     return elem.hasAttribute('data-effort') ||
+      (elem.parentElement?.getAttribute('data-testid') === 'model-selector-plan-locked-item' &&
+        !elem.classList.contains('sr-only')) ||
       // The grouped row renders the effort label and model badge as siblings.
       (elem.classList.contains('agy-overlay-item') &&
         elem.firstElementChild?.firstElementChild?.getAttribute('data-testid') === 'model-selector-effort-group');
@@ -383,6 +389,9 @@
     if (el.isContentEditable || el.getAttribute('contenteditable') === '' ||
         el.getAttribute('contenteditable') === 'true' || el.getAttribute('contenteditable') === 'plaintext-only') return true;
     if (isModelSelectorBoundary(el)) return true;
+    if (el.tagName === 'STRONG' && isPermissionChoiceText(el.parentElement)) return true;
+    if (el.matches('[data-testid="permission-trigger-command"] > span.font-mono') ||
+        (el.matches('p.px-1[class~="pb-0.5"].text-secondary-foreground.leading-relaxed') && isPermissionQuestion(el))) return true;
 
     if ((CONTENT_TEST_IDS[testId] === 1 && !isCustomizationBreadcrumb(el)) || el.hasAttribute('data-ag-localization-skip') ||
         el.hasAttribute('data-markdown-root')) return true;
@@ -461,7 +470,8 @@
     if (marker && marker !== card && card.contains(marker) &&
         INLINE_REQUEST_UI_TEST_IDS[marker.getAttribute('data-testid')] === 1) return true;
     if (card.getAttribute('data-testid') === 'inline-permission-card') {
-      return el.matches('[role="radiogroup"], [data-testid="permission-download-details"] > dt');
+      return el.matches('[role="radiogroup"], [data-testid="permission-download-details"] > dt') ||
+        isPermissionChoiceText(el) || isPermissionWriteIn(el);
     }
 
     // The pending title, details, options and answered summary are supplied by
@@ -481,7 +491,7 @@
     var role = el.getAttribute('role');
     return el.tagName === 'BUTTON' || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' ||
       role === 'button' || role === 'status' || el.getAttribute('data-testid') === 'plan-command-fyi-alert' ||
-      isSideQuestionUi(el) || isTimestampUi(el) || isChangedFilesCardUi(el);
+      isSideQuestionUi(el) || isTimestampUi(el) || isChangedFilesCardUi(el) || isWorkSummaryUi(el);
   }
 
   function isChangedFilesCardUi(el) {
@@ -533,7 +543,42 @@
   function isWorkSummaryUi(el) {
     var testId = el.getAttribute('data-testid');
     return testId === 'worked-for-collapsible' || testId === 'tool-group-collapsible' ||
-      testId === 'progress-updates-collapsible';
+      testId === 'progress-updates-collapsible' || testId === 'step-plan-chip' ||
+      (el.tagName === 'DIV' && el.classList.contains('h-8') && el.classList.contains('select-none') &&
+        el.classList.contains('mt-0.5') && !!el.querySelector(':scope > span[data-screenshot-volatile]'));
+  }
+
+  function isPermissionQuestion(el) {
+    return !!el.closest('[data-testid="inline-permission-card"][data-permission-action], .no-focus-agent-input')
+      ?.querySelector('[data-testid="permission-title"]');
+  }
+
+  function isPermissionChoiceText(el) {
+    return el?.getAttribute('data-testid') === 'ask-question-option-text' && isPermissionQuestion(el);
+  }
+
+  function isPermissionWriteIn(el) {
+    return (el.getAttribute('data-testid') === 'ask-question-writein' ||
+      (el.tagName === 'SPAN' && el.nextElementSibling?.getAttribute('data-testid') === 'ask-question-writein')) &&
+      isPermissionQuestion(el);
+  }
+
+  function translatePermissionChoice(text, el) {
+    if (!isPermissionChoiceText(el)) return null;
+    if (el.querySelector(':scope > strong')) {
+      if (text === "Yes, and always allow '") return '是，始终允许「';
+      if (text === "' in this conversation") return '」（仅此会话）';
+      if (text === "'") return '」（全局）';
+    }
+    var choice = /^Yes, and always allow '([\s\S]+)'( in this conversation)?$/.exec(text);
+    return choice ? '是，始终允许「' + choice[1] + '」' + (choice[2] ? '（仅此会话）' : '（全局）') : null;
+  }
+
+  function translateStepPlan(text) {
+    var plan = /^(?:(\d+\/\d+) steps?)?(?: ?·? ?(\d+) failed)?(?: ?·? ?(\d+) skipped)?(?:\. (Show|Hide) plan)?$/.exec(text);
+    if (!plan || !plan[1] && !plan[2] && !plan[3]) return null;
+    var counts = [plan[1] && plan[1] + ' 步', plan[2] && plan[2] + ' 步失败', plan[3] && plan[3] + ' 步已跳过'];
+    return counts.filter(Boolean).join(' · ') + (plan[4] ? '。' + (plan[4] === 'Show' ? '展开计划' : '收起计划') : '');
   }
 
   var TOOL_SUMMARY_ACTIONS = { explored: '已浏览', ran: '已运行', edited: '已编辑' };
@@ -726,6 +771,33 @@
 
   function translateUiText(text, el) {
     var testId = el && el.getAttribute('data-testid');
+    if (text === 'Repo' && (el?.closest('[data-testid="group-by-option-repo"], ' +
+      '[data-testid="customize-group-by-option-repo"], [data-testid="customize-group-by"]') ||
+      el?.previousElementSibling?.getAttribute('data-testid') === 'group-by-submenu-trigger')) return '仓库';
+    if (el?.closest('[data-testid="step-plan-chip"]')) {
+      var plan = translateStepPlan(text);
+      if (plan) return plan;
+    }
+    if (text.startsWith('Yes, and always allow ') || text.startsWith("'")) {
+      var permissionChoice = translatePermissionChoice(text, el);
+      if (permissionChoice) return permissionChoice;
+    }
+    if (text === 'No' && el && isPermissionWriteIn(el)) return '否';
+    if (testId === 'model-selector-plan-locked-header') {
+      return text === 'Not available on your plan' ? translateSingleUnit(text) : text;
+    }
+    if (testId === 'model-selector-plan-name' ||
+        el?.matches('[data-testid="model-quota-plan-footer"] > span:first-child > span:first-child')) {
+      return text === 'Starter Quota' ? '入门额度' : text;
+    }
+    if (el?.classList.contains('sr-only') && el.closest('[data-testid="model-selector-plan-locked-item"], ' +
+      '[data-testid="model-selector-upgrade-for-access"], [data-testid="model-selector-plan-footer"], [data-testid="model-quota-plan-footer"]')) {
+      if (text === ', not available, opens in your browser') return '，当前方案不可用，将在浏览器中打开';
+      if (text === '(opens in your browser)') return '（将在浏览器中打开）';
+    }
+    if (/^\d+% left$/.test(text) && el?.closest('[data-testid="model-quota-panel"]')) {
+      return '剩余 ' + text.slice(0, -5);
+    }
     var floatingStatus = el?.closest('[data-testid="aux-pane-floating-composer-status"]');
     if (floatingStatus) return translateFloatingComposerStatus(text, floatingStatus.getAttribute('data-status-kind'));
     if (/^(?:\d+ ?)?(?:Comments?|Attached)$/.test(text) &&
@@ -987,6 +1059,17 @@
     if (!node || node.nodeType !== 3) return null;
     var edit = textEdits.get(node);
     return edit && edit.localized === node.nodeValue ? edit.source : node.nodeValue;
+  }
+
+  function translateModelQuotaFragments(el) {
+    if (el?.tagName !== 'SPAN' || el.childNodes.length !== 2 ||
+        !el.closest('[data-testid="model-quota-panel"]')) return false;
+    var [number, suffix] = el.childNodes;
+    var count = readOriginalText(number);
+    if (!/^\d+$/.test(count || '') || readOriginalText(suffix) !== '% left') return false;
+    writeLocalizedText(number, '剩余 ' + count, 'model-quota');
+    writeLocalizedText(suffix, '%', 'model-quota');
+    return true;
   }
 
   function translateSiteDataFragments(el) {
@@ -1314,8 +1397,9 @@
       return;
     }
     if (translateSiteDataFragments(parent)) return;
+    if (translateModelQuotaFragments(parent)) return;
     var edit = textEdits.get(node);
-    if (edit?.scope === 'site-data') {
+    if (edit?.scope === 'site-data' || edit?.scope === 'model-quota') {
       restoreLocalizedText(node);
       edit = undefined;
     }
@@ -1489,6 +1573,15 @@
             trans = translateToolSummary(val);
           } else if (attr === 'aria-label' && el.getAttribute('data-testid') === 'progress-updates-collapsible') {
             trans = translateUiText(val, el);
+          } else if (attr === 'aria-label' && el.getAttribute('data-testid') === 'step-plan-chip') {
+            trans = translateStepPlan(val);
+          } else if (attr === 'placeholder' && val === '(tell the agent what to do instead)' && isPermissionWriteIn(el)) {
+            trans = '（告诉智能体改做什么）';
+          } else if (attr === 'title' && el.getAttribute('data-testid') === 'permission-trigger-command') {
+            trans = val;
+          } else if (attr === 'aria-label' && val.startsWith('Retry loading sign-in for ') &&
+              el.tagName === 'BUTTON' && readOriginalText(el.previousElementSibling?.lastElementChild?.firstChild) === 'Sign-in is currently unavailable.') {
+            trans = '重试为 ' + val.slice('Retry loading sign-in for '.length) + ' 加载登录入口';
           } else if ((attr === 'title' || attr === 'aria-label') &&
               el.getAttribute('data-testid') === 'aux-pane-floating-composer-status') {
             var restoreSplit = ' — restore split view';
@@ -1532,6 +1625,7 @@
     if (translateOwnContent && translateBuiltinSlashDescription(el)) return;
     // 联合文本自愈：如果元素直接子节点全为纯文本节点且数量 > 1（常见于 React 碎片化模板拆分，如 "All ", e, "s run as Flash."）
     if (translateOwnContent && translateSiteDataFragments(el)) return;
+    if (translateOwnContent && translateModelQuotaFragments(el)) return;
     var first = el.firstChild;
     if (translateOwnContent && first && first.nextSibling) {
       var allText = true;
@@ -1642,16 +1736,29 @@
     reconnectObserver();
   }
 
-  // ---- 节流与去重：合并高频 mutation 到下一个 rAF ----
+  // Background translation is time-sliced. Small changes in a foreground UI
+  // surface can finish during observer delivery, before the browser paints.
   var pendingNodes = [];
   var observedDocumentPath = doc && doc.location ? doc.location.pathname : '';
   var pendingNodeSet = typeof Set !== 'undefined' ? new Set() : null;
   var scanJobs = [];
-  var pendingSettingsSidebar = null;
+  var foregroundSelector = '.settings-modal-container, [data-testid="model-selector-panel"], [data-testid="model-quota-panel"]';
+  var pendingForeground = new Set();
+  var foregroundJobs = [];
   var rafScheduled = false;
 
-  function enqueueNode(node) {
+  function enqueueNode(node, foregroundMount) {
     if (!node || (node.nodeType !== 1 && node.nodeType !== 3)) return;
+    if (foregroundMount) {
+      pendingForeground.add(node);
+      return;
+    }
+    var element = node.nodeType === 1 ? node : node.parentElement;
+    var surface = element?.closest(foregroundSelector);
+    if (surface) {
+      if (!pendingForeground.has(surface)) pendingForeground.add(pendingForeground.size < 500 ? node : surface);
+      return;
+    }
     if (pendingNodeSet) {
       if (pendingNodeSet.has(node) || pendingNodeSet.has(doc.documentElement)) return;
     }
@@ -1666,46 +1773,53 @@
     }
   }
 
+  function queueScanRoots(nodes, dedupe, jobs) {
+    for (var i = nodes.length - 1; i >= 0; i--) {
+      var node = nodes[i];
+      if (!node.isConnected) continue;
+      var ancestor = node.parentElement;
+      while (ancestor && !dedupe?.has(ancestor)) ancestor = ancestor.parentElement;
+      if (!ancestor) jobs.push(node);
+    }
+  }
+
+  function runScanSlice(includeBackground, limit) {
+    queueScanRoots(Array.from(pendingForeground), pendingForeground, foregroundJobs);
+    pendingForeground.clear();
+    if (includeBackground && !scanJobs.length && pendingNodes.length) {
+      queueScanRoots(pendingNodes, pendingNodeSet, scanJobs);
+      pendingNodes = [];
+      pendingNodeSet?.clear();
+    }
+    withScanContext(function () {
+      var clock = root.performance?.now ? function () { return root.performance.now(); } : Date.now;
+      var deadline = clock() + 6;
+      var processed = 0;
+      while ((foregroundJobs.length || includeBackground && scanJobs.length) &&
+          processed < limit && clock() < deadline) {
+        var jobs = foregroundJobs.length ? foregroundJobs : scanJobs;
+        var next = jobs.pop();
+        processed++;
+        if (!next.isConnected) continue;
+        try {
+          if (next.nodeType === 1) translateElement(next, undefined, jobs);
+          else if (next.nodeType === 3) translateTextNode(next);
+        } catch (e) { /* A transient bad node must not discard the remaining queue. */ }
+      }
+    });
+  }
+
+  function hasPendingTranslations() {
+    return pendingNodes.length || scanJobs.length || pendingForeground.size || foregroundJobs.length;
+  }
+
   function flushPendingNodes() {
     rafScheduled = false;
-    if (!pendingNodes.length && !scanJobs.length) return;
+    if (!hasPendingTranslations()) return;
     disconnectObserver();
-    try {
-      if (!scanJobs.length) {
-        for (var i = pendingNodes.length - 1; i >= 0; i--) {
-          var node = pendingNodes[i];
-          if (!node.isConnected) continue;
-          var ancestor = node.parentElement;
-          while (ancestor && !(pendingNodeSet && pendingNodeSet.has(ancestor))) ancestor = ancestor.parentElement;
-          if (!ancestor) scanJobs.push(node);
-        }
-        pendingNodes = [];
-        if (pendingNodeSet) pendingNodeSet.clear();
-      }
-      // A new desktop settings sidebar should not wait for an older subtree.
-      // It uses the same frame budget and content boundaries as other jobs.
-      if (pendingSettingsSidebar) {
-        if (pendingSettingsSidebar.isConnected) scanJobs.push(pendingSettingsSidebar);
-        pendingSettingsSidebar = null;
-      }
-      withScanContext(function () {
-        var clock = root.performance && root.performance.now ? function () { return root.performance.now(); } : Date.now;
-        var deadline = clock() + 6;
-        var processed = 0;
-        // Count DOM nodes, not roots: a single remounted dialog can contain
-        // thousands of descendants. Yield even when it is the only queue item.
-        while (scanJobs.length && processed < 200 && (!processed || clock() < deadline)) {
-          var next = scanJobs.pop();
-          if (!next.isConnected) continue;
-          try {
-            if (next.nodeType === 1) translateElement(next, undefined, scanJobs);
-            else if (next.nodeType === 3) translateTextNode(next);
-          } catch (e) { /* A transient bad node must not discard the remaining queue. */ }
-          processed++;
-        }
-      });
-    } finally { reconnectObserver(); }
-    if (pendingNodes.length || scanJobs.length) scheduleFlush();
+    try { runScanSlice(true, 200); }
+    finally { reconnectObserver(); }
+    if (hasPendingTranslations()) scheduleFlush();
   }
 
   function scheduleFlush() {
@@ -1798,8 +1912,15 @@
         var added = mutation.addedNodes;
         for (var j = 0; j < added.length; j++) {
           var child = added[j];
-          if (child.nodeType === 1 && child.classList.contains('settings-modal-backdrop')) {
-            pendingSettingsSidebar = child.querySelector('[data-testid="settings-sidebar"]');
+          if (child.nodeType === 1 && child.matches('.settings-modal-backdrop, [data-base-ui-portal]')) {
+            var surface = child.querySelector(foregroundSelector);
+            // A surface mounted as the first direct child gets reached first
+            // through its wrapper. Putting both on the queue scans it twice.
+            if (surface && child.firstElementChild === surface) {
+              enqueueNode(child, true);
+              continue;
+            }
+            if (surface) enqueueNode(surface);
           }
           enqueueNode(child);
         }
@@ -1825,7 +1946,16 @@
         enqueueMenuOptionDependents(mutation.target);
       }
     }
-    if (pendingNodes.length > 0) scheduleFlush();
+    if (hasPendingTranslations()) scheduleFlush();
+  }
+
+  function handleMutations(mutations) {
+    recordMutations(mutations);
+    if (!pendingForeground.size) return;
+    disconnectObserver();
+    try { runScanSlice(false, 320); }
+    finally { reconnectObserver(); }
+    if (hasPendingTranslations()) scheduleFlush();
   }
 
   function recheckMentionMenuEntries(fromPoll) {
@@ -1861,7 +1991,7 @@
 
     var MutationObserverClass = root.MutationObserver || (typeof MutationObserver !== 'undefined' ? MutationObserver : null);
     if (MutationObserverClass) {
-      observer = new MutationObserverClass(recordMutations);
+      observer = new MutationObserverClass(handleMutations);
 
       reconnectObserver();
     }
