@@ -2204,3 +2204,77 @@ test('2.35.2 Google Drive link title warnings and /btw empty input prompt transl
   assert.equal(document.querySelector('[data-testid="user-input-step"] span').textContent, 'Enter a side question after /btw');
   assert.equal(document.querySelector('pre code').textContent, "Couldn't load Google Drive link title");
 });
+
+test('App 2.37.0 translates quota windows and reset durations while protecting unknown group names', async t => {
+  const { document } = await fixture(t, `
+    <div data-testid="model-quota-panel">
+      <div class="flex items-center justify-between gap-2 px-2 pb-1">
+        <span id="quota-header">Usage</span>
+        <span data-testid="model-quota-refreshing"><span class="sr-only">Refreshing...</span></span>
+      </div>
+      <div>
+        <div id="unknown-group">Settings</div>
+        <div class="grid">
+          <span id="single-bucket-group" class="truncate">Default</span>
+          <span><span>25</span>% left</span>
+          <span id="daily-reset" class="col-span-2 truncate text-muted-foreground">Daily limit, resets in 5h 12m</span>
+        </div>
+        <div class="grid">
+          <span id="weekly-title" class="truncate">Weekly limit</span>
+          <span><span id="weekly-pct">80% left</span></span>
+          <span id="reset-under-1m" class="col-span-2 truncate text-muted-foreground">5h limit, resets in &lt;1m</span>
+        </div>
+        <div class="grid">
+          <span id="days-reset" class="col-span-2 truncate text-muted-foreground">Resets in 2d 3h</span>
+        </div>
+      </div>
+    </div>`);
+  assert.equal(document.querySelector('#quota-header').textContent, '用量');
+  assert.equal(document.querySelector('[data-testid="model-quota-refreshing"] .sr-only').textContent, '正在刷新...');
+  assert.equal(document.querySelector('#unknown-group').textContent, 'Settings');
+  assert.equal(document.querySelector('#single-bucket-group').textContent, 'Default');
+  assert.equal(document.querySelector('#daily-reset').textContent, '每日限额，5 小时 12 分钟后重置');
+  assert.equal(document.querySelector('#weekly-title').textContent, '周限额');
+  assert.equal(document.querySelector('#weekly-pct').textContent, '剩余 80%');
+  assert.equal(document.querySelector('#reset-under-1m').textContent, '5 小时限额，不到 1 分钟后重置');
+  assert.equal(document.querySelector('#days-reset').textContent, '2 天 3 小时后重置');
+});
+
+test('App 2.37.0 protects URI-less quotable inline pills while translating pending Resolving link… mentions', async t => {
+  const { document } = await fixture(t, `
+    <div data-testid="agent-message">
+      <div class="prose">
+        <bdi id="mention-settings" class="context-scope-mention" data-quotable-inline="true"><span>Settings</span></bdi>
+        <bdi id="mention-resolving" class="context-scope-mention" data-quotable-inline="true"><span>Resolving link…</span></bdi>
+        <a id="entity-pill" data-testid="entity-pill" data-quotable-inline="true" aria-label="Settings"><span>Open</span></a>
+        <div id="plugin-fallback" data-testid="plugin-card-fallback">Suggested plugin: <a href="customization://test/foo"><code>test/foo</code></a></div>
+        <div id="plugin-unavail" data-testid="plugin-suggestion-card-unavailable">Couldn't load the suggested plugin.</div>
+        <div id="plugin-custom-lock" data-testid="plugin-suggestion-card-unavailable"><span>Settings</span></div>
+        <div data-testid="plugin-suggestion-card">
+          <div data-testid="customization-card" data-card-name="Settings">
+            <div class="font-medium text-foreground truncate">
+              <button id="open-plugin" type="button" aria-label="Open Settings">Settings</button>
+            </div>
+            <div id="third-party-desc" class="text-sm text-muted-foreground line-clamp-2 mt-1">Default</div>
+            <button id="add-plugin" type="button" aria-label="Add Settings">Add</button>
+            <span id="disabled-badge" class="pointer-events-none" title="Disabled. Open the plugin page to finish setup.">Disabled</span>
+          </div>
+        </div>
+      </div>
+    </div>`);
+  assert.equal(document.querySelector('#mention-settings').textContent, 'Settings');
+  assert.equal(document.querySelector('#mention-resolving').textContent, '正在解析链接…');
+  assert.equal(document.querySelector('#entity-pill').textContent, 'Open');
+  assert.equal(document.querySelector('#entity-pill').getAttribute('aria-label'), 'Settings');
+  assert.equal(document.querySelector('#plugin-fallback').firstChild.nodeValue.trim(), '推荐插件：');
+  assert.equal(document.querySelector('#plugin-fallback code').textContent, 'test/foo');
+  assert.equal(document.querySelector('#plugin-unavail').textContent, '无法加载推荐插件。');
+  assert.equal(document.querySelector('#plugin-custom-lock span').textContent, 'Settings');
+  assert.equal(document.querySelector('#open-plugin').textContent, 'Settings');
+  assert.equal(document.querySelector('#open-plugin').getAttribute('aria-label'), '打开 Settings');
+  assert.equal(document.querySelector('#third-party-desc').textContent, 'Default');
+  assert.equal(document.querySelector('#add-plugin').textContent, '添加');
+  assert.equal(document.querySelector('#add-plugin').getAttribute('aria-label'), '添加 Settings');
+  assert.equal(document.querySelector('#disabled-badge').textContent, '已禁用');
+  assert.equal(document.querySelector('#disabled-badge').getAttribute('title'), '已禁用。请打开插件页面以完成配置。');
+});

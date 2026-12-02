@@ -1204,5 +1204,8 @@
   "No message text": "没有消息文本",
   "Conversation turns": "会话轮次",
   "here": "此处",
-  "Failed to refresh credentials": "刷新凭据失败"
+  "Failed to refresh credentials": "刷新凭据失败",
+  "Daily limit": "每日限额",
+  "Daily Limit": "每日限额",
+  "Checking access...": "正在检查访问权限..."
 }
