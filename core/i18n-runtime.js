@@ -425,11 +425,15 @@
     return isRemoteMetadata(el, testId) || isCustomizationContent(el) || isMcpServerContent(el);
   }
 
+  function isPureRtlDescription(el) {
+    return !!el && el.getAttribute?.('dir') === 'rtl' && el.firstElementChild?.getAttribute?.('dir') !== 'ltr';
+  }
+
   function isProtectedBoundary(el) {
     var testId = el.getAttribute('data-testid');
     if (testId === 'menu-option-label' && el.closest('[data-mention-menu]')) return true;
     if (testId === 'menu-option-description' &&
-        (el.getAttribute('dir') === 'rtl' || el.closest('[data-mention-menu]'))) return true;
+        (isPureRtlDescription(el) || el.closest('[data-mention-menu]'))) return true;
     return isIntrinsicProtectedBoundary(el, testId);
   }
 
@@ -1195,7 +1199,7 @@
       }
       if (cur === rootDesc) {
         var rootTestId = cur.getAttribute ? cur.getAttribute('data-testid') : null;
-        return isIntrinsicProtectedBoundary(cur, rootTestId) || cur.getAttribute?.('dir') === 'rtl';
+        return isIntrinsicProtectedBoundary(cur, rootTestId) || isPureRtlDescription(cur);
       }
       if (isProtectedBoundary(cur)) {
         return true;
@@ -1257,11 +1261,34 @@
     }
   }
 
+  function applyHighlightedMenuTranslation(textNodes, trans, scope) {
+    if (!textNodes.length) return false;
+    if (textNodes.length === 1) {
+      writeLocalizedText(textNodes[0], trans, scope);
+      return true;
+    }
+    var midSrc = textNodes.length === 3 ? readOriginalText(textNodes[1]) : '';
+    var hlTrim = midSrc ? midSrc.trim() : '';
+    var hitIdx = hlTrim ? trans.indexOf(hlTrim) : -1;
+    if (textNodes.length === 3 && hitIdx !== -1 && (hlTrim.length >= 2 || scope === 'builtin-slash-description')) {
+      writeLocalizedText(textNodes[0], trans.slice(0, hitIdx), scope);
+      writeLocalizedText(textNodes[1], hlTrim, scope);
+      writeLocalizedText(textNodes[2], trans.slice(hitIdx + hlTrim.length), scope);
+    } else {
+      // 无法将搜索高亮的英文子串映射到中文译文或命中多处碎片时，保住 React 文本节点并将完整译文落在首节点
+      writeLocalizedText(textNodes[0], trans, scope);
+      for (var i = 1; i < textNodes.length; i++) {
+        writeLocalizedText(textNodes[i], '', scope);
+      }
+    }
+    return true;
+  }
+
   function verifyBuiltinSlashEntry(descEl) {
     if (!builtinSlashDescriptions || !descEl) return { inMentionMenu: false, verified: false, entry: null, hasProtectedNode: false, menuTextNodes: [] };
     var inMentionMenu = !!descEl.closest?.('[data-mention-menu]');
     var row = descEl.closest('[role="option"]') || descEl.parentElement;
-    if (descEl.getAttribute('dir') === 'rtl' || !inMentionMenu ||
+    if (isPureRtlDescription(descEl) || !inMentionMenu ||
         getElementTranslationMode(descEl.parentElement) !== 2) {
       return { inMentionMenu: inMentionMenu, verified: false, entry: null, hasProtectedNode: false, menuTextNodes: [], row: row };
     }
@@ -1305,7 +1332,7 @@
     }
     var normalized = normalizeWhitespace(menuSource);
     var verified = !descEl.dispatchEvent(new root.CustomEvent('agy-localization-check-builtin-slash-description', {
-      detail: { name: cmdName, source: normalized },
+      detail: JSON.stringify({ name: cmdName, source: normalized }),
       cancelable: true
     })) && !!entry && normalized === entry.source;
 
@@ -1335,31 +1362,7 @@
     var entry = check.entry;
     var menuTextNodes = check.menuTextNodes;
     var menuTrans = entry.translation;
-    var activeTranslated = false;
-
-    if (menuTextNodes.length > 1) {
-      if (menuTextNodes.length === 3) {
-        var midEdit = textEdits.get(menuTextNodes[1]);
-        var midSrc = (midEdit && midEdit.localized === menuTextNodes[1].nodeValue
-          ? midEdit.source
-          : menuTextNodes[1].nodeValue) || '';
-        var hitIdx = midSrc && midSrc.trim() ? menuTrans.indexOf(midSrc) : -1;
-        if (hitIdx !== -1) {
-          writeLocalizedText(menuTextNodes[0], menuTrans.slice(0, hitIdx), 'builtin-slash-description');
-          writeLocalizedText(menuTextNodes[1], midSrc, 'builtin-slash-description');
-          writeLocalizedText(menuTextNodes[2], menuTrans.slice(hitIdx + midSrc.length), 'builtin-slash-description');
-          activeTranslated = true;
-        } else {
-          // 无法将搜索高亮片段可靠映射到译文时，保留带高亮的原文，清空搜索恢复单文本节点后再译回中文
-          restoreBuiltinSlashDescription(descEl);
-        }
-      } else {
-        restoreBuiltinSlashDescription(descEl);
-      }
-    } else {
-      writeLocalizedText(menuTextNodes[0], menuTrans, 'builtin-slash-description');
-      activeTranslated = true;
-    }
+    var activeTranslated = applyHighlightedMenuTranslation(menuTextNodes, menuTrans, 'builtin-slash-description');
 
     // 统一按条目来源处理 descEl 自身、其内部元素及所属选项行的无障碍/title 属性：
     // 只有原值严格等于内置说明源码的属性随内置条目译为中文，其余属性与后代属性一律保护还原。

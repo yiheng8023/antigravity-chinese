@@ -906,12 +906,13 @@ test('builtin slash command descriptions follow verified SYSTEM provenance, prot
   assert.equal(rtlDesc.textContent, 'Before');
   assert.equal(rtlDesc.getAttribute('aria-label'), 'Before');
 
-  // 1. 输入搜索词：无法映射英文高亮词（如 task）时保留带高亮原文不清空高亮文本；可精确保留英文关键词（如 Boost）时重排译文
-  planDesc.innerHTML = '<span>Plan carefully before executing a </span><span class="hl">task</span><span>.</span>';
-  boostDesc.innerHTML = '<span>Invoke the </span><span class="hl">Boost</span><span> multi-agent orchestrator for complex tasks.</span>';
+  // 1. 输入英文搜索词产生高亮碎片（如 task / com）：不能保留英文，须在保住 React 节点前提下输出完整中文译文；
+  //    搜索词恰好保留在译文中（如 Boost）时，精确重排译文保留高亮片段
+  planDesc.innerHTML = '<span><span>Plan carefully before executing a </span><span class="hl" data-testid="fuzzy-match-highlight">task</span><span>.</span></span>';
+  boostDesc.innerHTML = '<span>Invoke the </span><span class="hl" data-testid="fuzzy-match-highlight">Boost</span><span> multi-agent orchestrator for complex tasks.</span>';
   await settle(window);
-  assert.equal(planDesc.textContent, planSrc);
-  assert.equal(planDesc.querySelector('span.hl').textContent, 'task');
+  assert.equal(planDesc.textContent, '在执行任务前仔细制定计划。');
+  assert.equal(planDesc.querySelectorAll('span.hl').length, 1);
   assert.equal(boostDesc.textContent, '调用 Boost 多智能体编排器处理复杂任务。');
   assert.equal(boostDesc.querySelector('span.hl').textContent, 'Boost');
 
@@ -939,6 +940,23 @@ test('builtin slash command descriptions follow verified SYSTEM provenance, prot
   await settle(window);
   assert.equal(boostDesc.querySelector('code').textContent, 'Invoke the ');
   assert.equal(boostDesc.textContent, boostSrc);
+
+  // 4b. 多处英文高亮碎片及 anchorEnd (dir="rtl" > span[dir="ltr"]) 包装下同样完整译为中文；切回自定义技能时无损恢复完整英文原文
+  boostDesc.innerHTML = '<span><span>Invoke the Boost multi-agent </span><span class="hl">or</span><span>chestrator for </span><span class="hl">com</span><span>plex tasks.</span></span>';
+  await settle(window);
+  assert.equal(boostDesc.textContent, '调用 Boost 多智能体编排器处理复杂任务。');
+  planDesc.setAttribute('dir', 'rtl');
+  planDesc.innerHTML = '<span dir="ltr"><span>Plan carefully before executing a </span><span class="hl">task</span><span>.</span></span>';
+  await settle(window);
+  assert.equal(planDesc.textContent, '在执行任务前仔细制定计划。');
+  planRowFiber.memoizedProps.item = makeRecipeSkill('plan', planSrc);
+  translate(planDesc);
+  assert.equal(planDesc.textContent, planSrc);
+  planRowFiber.memoizedProps.item = makeSystemSlash('plan', planSrc);
+  planDesc.setAttribute('dir', 'auto');
+  planDesc.innerHTML = '<span><span>Plan carefully before executing a </span><span class="hl">task</span><span>.</span></span>';
+  await settle(window);
+  assert.equal(planDesc.textContent, '在执行任务前仔细制定计划。');
 
   // 5. 清空搜索词恢复单文本节点，译文继续保持正常
   planDesc.textContent = planSrc;
@@ -1079,6 +1097,80 @@ test('protected builtin slash description roots preserve direct text and aria-la
   await settle(window);
   assert.equal(boostDesc.textContent, boostSrc);
   assert.equal(boostDesc.getAttribute('aria-label'), boostSrc);
+});
+
+test('builtin slash descriptions serialize CustomEvent detail across Electron contextIsolation, translate /com highlights and /btw recipe', async t => {
+  function attachOptionFiber(descEl, itemObj) {
+    const rootState = { current: null };
+    const root = { tag: 3, stateNode: rootState };
+    rootState.current = root;
+    const rowFiber = { memoizedProps: { item: itemObj }, return: root };
+    descEl.__reactFiber$fixture = { stateNode: descEl, return: rowFiber };
+  }
+  const makeSystemSlash = (name, text) => ({
+    item: { scopeItem: { case: 'slashCommand', value: { info: { name, type: 1 } } } },
+    getRenderInfo: () => ({ description: { text } })
+  });
+  const makeRecipe = (recipeId, title, description) => ({
+    item: { scopeItem: { case: 'recipe', value: { recipeId, title, description } } },
+    getRenderInfo: () => ({ description: { text: description } })
+  });
+
+  const goalSrc = 'Run until the specified goal is completely finished.';
+  const boostSrc = 'Invoke the Boost multi-agent orchestrator for complex tasks.';
+  const btwSrc = 'Ask a quick question without interrupting the main conversation.';
+  let sawObjectDetail = false;
+  let sawStringDetail = false;
+
+  const { document } = await fixture(t, `
+    <div role="listbox" data-mention-menu="">
+      <div role="option" id="opt-goal-com">
+        <span data-testid="menu-option-label">goal</span>
+        <span data-testid="menu-option-description" dir="auto"><span><span>Run until the specified goal is </span><span class="font-semibold text-primary" data-testid="fuzzy-match-highlight">com</span><span>pletely finished.</span></span></span>
+      </div>
+      <div role="option" id="opt-boost-com">
+        <span data-testid="menu-option-label">boost</span>
+        <span data-testid="menu-option-description" dir="auto"><span><span>Invoke the Boost multi-agent orchestrator for </span><span class="font-semibold text-primary" data-testid="fuzzy-match-highlight">com</span><span>plex tasks.</span></span></span>
+      </div>
+      <div role="option" id="opt-btw-builtin">
+        <span data-testid="menu-option-label">btw</span>
+        <span data-testid="menu-option-description" dir="auto">${btwSrc}</span>
+      </div>
+      <div role="option" id="opt-btw-custom">
+        <span data-testid="menu-option-label">btw</span>
+        <span data-testid="menu-option-description" dir="auto">${btwSrc}</span>
+      </div>
+    </div>`, {
+    builtinSlash: true,
+    beforeStart(doc) {
+      // 模拟 Electron contextIsolation: true 跨隔离世界：普通对象 detail 在主世界丢失变为 null，仅纯字符串可穿透
+      const win = doc.defaultView;
+      const OrigCustomEvent = win.CustomEvent;
+      win.CustomEvent = function (type, init) {
+        if (type === 'agy-localization-check-builtin-slash-description' && init && 'detail' in init) {
+          if (typeof init.detail === 'string') {
+            sawStringDetail = true;
+          } else {
+            sawObjectDetail = true;
+            init = { ...init, detail: null };
+          }
+        }
+        return new OrigCustomEvent(type, init);
+      };
+      attachOptionFiber(doc.querySelector('#opt-goal-com [data-testid="menu-option-description"]'), makeSystemSlash('goal', goalSrc));
+      attachOptionFiber(doc.querySelector('#opt-boost-com [data-testid="menu-option-description"]'), makeSystemSlash('boost', boostSrc));
+      attachOptionFiber(doc.querySelector('#opt-btw-builtin [data-testid="menu-option-description"]'), makeRecipe('btw', 'btw', btwSrc));
+      attachOptionFiber(doc.querySelector('#opt-btw-custom [data-testid="menu-option-description"]'), makeRecipe('file:///custom/btw.md', 'btw', btwSrc));
+    }
+  });
+
+  assert.equal(sawObjectDetail, false, 'must not rely on non-primitive object detail across Electron contextIsolation');
+  assert.equal(sawStringDetail, true, 'must pass JSON string detail for contextIsolation compatibility');
+  assert.equal(document.querySelector('#opt-goal-com [data-testid="menu-option-description"]').textContent, '持续运行直到指定目标完全达成。');
+  assert.equal(document.querySelector('#opt-boost-com [data-testid="menu-option-description"]').textContent, '调用 Boost 多智能体编排器处理复杂任务。');
+  assert.equal(document.querySelector('#opt-goal-com [data-testid="fuzzy-match-highlight"]').tagName, 'SPAN');
+  assert.equal(document.querySelector('#opt-btw-builtin [data-testid="menu-option-description"]').textContent, '在不打断主对话的前提下快速提出一个旁路问题。');
+  assert.equal(document.querySelector('#opt-btw-custom [data-testid="menu-option-description"]').textContent, btwSrc);
 });
 
 test('complete shortcut rows translate descriptions and toggle labels while authored copies stay intact', async t => {

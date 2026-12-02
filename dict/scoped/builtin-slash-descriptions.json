@@ -34,5 +34,9 @@
   "boost": {
     "source": "Invoke the Boost multi-agent orchestrator for complex tasks.",
     "translation": "调用 Boost 多智能体编排器处理复杂任务。"
+  },
+  "btw": {
+    "source": "Ask a quick question without interrupting the main conversation.",
+    "translation": "在不打断主对话的前提下快速提出一个旁路问题。"
   }
 }
