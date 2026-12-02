@@ -909,6 +909,126 @@ test('2.35.2 work and tool summaries preserve the collapse state and quoted text
   assert.equal(tools.getAttribute('aria-label'), summary.textContent);
 });
 
+test('2.37 approval choices, waiting status and step counts preserve their dynamic content', async t => {
+  const { window, document } = await fixture(t, `
+    <div data-testid="agent-response"><div>
+      <button id="plan" data-testid="step-plan-chip" aria-expanded="false" aria-label="8/10 steps · 1 failed · 1 skipped. Show plan"><span>8/10 steps · 1 failed · 1 skipped</span></button>
+      <div id="waiting" class="mt-0.5 px-2 h-8 text-muted-foreground select-none flex items-center">Waiting for user input<span data-screenshot-volatile>..</span></div>
+      <div class="prose"><button data-testid="step-plan-chip">10/10 steps</button><code>Waiting for user input</code></div>
+    </div></div>
+    <div class="no-focus-agent-input">
+      <span data-testid="permission-title">Allow Publish release?</span>
+      <p id="reason" class="px-1 pb-0.5 text-sm text-secondary-foreground leading-relaxed">Open</p>
+      <pre>git commit --message 'Open'</pre>
+      <div data-testid="permission-trigger-command" title="Open">Command: <span class="font-mono">Open</span></div>
+      <div id="conversation" data-testid="ask-question-option-text">Yes, and always allow '<strong>Open</strong>' in this conversation</div>
+      <div id="global" data-testid="ask-question-option-text">Yes, and always allow '<strong>git commit --message 'Open'</strong>'</div>
+      <div><span id="deny">No</span><textarea data-testid="ask-question-writein" placeholder="(tell the agent what to do instead)">Open</textarea></div>
+    </div>
+    <div class="no-focus-agent-input">
+      <div id="ordinary" data-testid="ask-question-option-text">Yes, and always allow '<strong>git status</strong>'</div>
+      <span id="other-no">No</span><textarea data-testid="ask-question-writein" placeholder="(tell the agent what to do instead)"></textarea>
+    </div>`);
+  const plan = document.getElementById('plan');
+  assert.equal(plan.textContent, '8/10 步 · 1 步失败 · 1 步已跳过');
+  assert.equal(plan.getAttribute('aria-label'), '8/10 步 · 1 步失败 · 1 步已跳过。展开计划');
+  assert.equal(document.getElementById('waiting').textContent, '正在等待用户输入..');
+  assert.equal(document.querySelector('.prose button').textContent, '10/10 steps');
+  assert.equal(document.querySelector('.prose code').textContent, 'Waiting for user input');
+  assert.equal(document.getElementById('conversation').textContent, '是，始终允许「Open」（仅此会话）');
+  assert.equal(document.getElementById('global').textContent, "是，始终允许「git commit --message 'Open'」（全局）");
+  assert.equal(document.getElementById('reason').textContent, 'Open');
+  assert.equal(document.querySelector('[data-testid="permission-trigger-command"]').title, 'Open');
+  assert.equal(document.querySelector('[data-testid="permission-trigger-command"] > span').textContent, 'Open');
+  assert.equal(document.querySelector('[data-testid="permission-title"]').textContent, 'Allow Publish release?');
+  assert.equal(document.querySelector('pre').textContent, "git commit --message 'Open'");
+  assert.equal(document.getElementById('deny').textContent, '否');
+  const [denial, ordinary] = document.querySelectorAll('textarea');
+  assert.equal(denial.placeholder, '（告诉智能体改做什么）');
+  assert.equal(denial.value, 'Open');
+  assert.equal(document.getElementById('ordinary').textContent, "Yes, and always allow 'git status'");
+  assert.equal(document.getElementById('other-no').textContent, 'No');
+  assert.equal(ordinary.placeholder, '(tell the agent what to do instead)');
+  plan.setAttribute('aria-expanded', 'true');
+  plan.setAttribute('aria-label', '10/10 steps. Hide plan');
+  plan.firstElementChild.textContent = '10/10 steps';
+  await settle(window);
+  assert.equal(plan.textContent, '10/10 步');
+  assert.equal(plan.getAttribute('aria-expanded'), 'true');
+  assert.equal(plan.getAttribute('aria-label'), '10/10 步。收起计划');
+});
+
+test('2.37 model upgrade and tool settings translate chrome while retaining model names and badges', async t => {
+  const { window, document } = await fixture(t, `
+    <div class="settings-modal-container"><div>MCP tools</div>
+      <div data-testid="plugin-permissions-row"><span>Plugin permissions</span><span>Changes plugins can make without asking.</span></div>
+    </div>
+    <div data-testid="model-selector-panel">
+      <div data-testid="model-selector-plan-locked-group">
+        <div data-testid="model-selector-plan-locked-header">Not available on your plan</div>
+        <button data-testid="model-selector-plan-locked-item" data-model-label="Open"><span>Open</span><span>New</span><span class="sr-only">, not available, opens in your browser</span></button>
+        <button data-testid="model-selector-upgrade-for-access"><span>Upgrade for access</span><span class="sr-only"> (opens in your browser)</span></button>
+      </div>
+      <button data-testid="model-selector-plan-footer"><span><span data-testid="model-selector-plan-name">Starter Quota</span><span data-testid="model-selector-plan-subtitle">Higher limits on AI Pro</span></span><span>Upgrade</span></button>
+    </div>
+    <div data-testid="model-quota-panel"><span id="quota"></span><button data-testid="model-quota-plan-footer"><span><span>Open</span><span>Higher limits on AI Ultra</span></span><span>Upgrade to AI Ultra</span></button></div>
+    <div id="sign-in"><div><span>Sign-in is currently unavailable.</span></div><button aria-label="Retry loading sign-in for Open">Try again</button></div>
+    <div class="prose"><span>20% left</span><span>Plugin permissions</span></div>`);
+  const quota = document.getElementById('quota');
+  quota.append(document.createTextNode('20'), document.createTextNode('% left'));
+  await settle(window);
+  const find = id => document.querySelector('[data-testid="' + id + '"]');
+  assert.equal(document.querySelector('.settings-modal-container > div').textContent, 'MCP 工具');
+  assert.equal(find('plugin-permissions-row').textContent, '插件权限插件无需询问即可进行的更改。');
+  assert.equal(find('model-selector-plan-locked-header').textContent, '当前方案不可用');
+  assert.deepEqual([...find('model-selector-plan-locked-item').children].map(el => el.textContent), ['Open', 'New', '，当前方案不可用，将在浏览器中打开']);
+  assert.equal(find('model-selector-plan-locked-item').dataset.modelLabel, 'Open');
+  assert.equal(find('model-selector-upgrade-for-access').textContent.trim(), '升级以使用 （将在浏览器中打开）');
+  assert.equal(find('model-selector-plan-name').textContent, '入门额度');
+  assert.equal(find('model-selector-plan-subtitle').textContent, 'AI Pro 提供更高额度');
+  assert.equal(find('model-quota-plan-footer').textContent, 'OpenAI Ultra 提供更高额度升级至 AI Ultra');
+  assert.equal(quota.textContent, '剩余 20%');
+  assert.equal(document.querySelector('#sign-in button').getAttribute('aria-label'), '重试为 Open 加载登录入口');
+  assert.equal(document.querySelector('#sign-in button').textContent, '重试');
+  assert.equal(document.querySelector('.prose').textContent, '20% leftPlugin permissions');
+});
+
+test('2.37 plugin grants and sidebar repository grouping keep names and stored values intact', async t => {
+  const { document } = await fixture(t, `
+    <div class="settings-modal-container">
+      <section data-testid="plugin-permissions-allowed">
+        <div>Allowed by you</div><div>Nothing is always allowed. You'll be asked before this plugin makes changes.</div>
+      </section>
+      <section data-testid="plugin-permissions-included">
+        <div>Included with plugin</div><div>These come with the plugin and can't be revoked.</div>
+        <div data-testid="plugin-permission-default-row" title="Open">Open</div>
+      </section>
+      <div data-testid="plugin-permission-name">Open</div>
+    </div>
+    <div role="menu"><div role="menuitem"><span data-testid="group-by-submenu-trigger">Group By</span><span class="ml-auto pl-2 truncate text-muted-foreground">Repo</span></div>
+      <div role="menuitemradio" data-value="repo" aria-checked="true"><span data-testid="group-by-option-repo">Repo</span></div>
+      <div data-testid="customize-group-by"><span>Group By</span><span>Repo</span></div>
+      <div data-testid="customize-group-by-option-repo" data-value="repo">Repo</div>
+    </div>
+    <div data-testid="project-header" data-project-label>Repo</div><pre>Repo</pre>`);
+  const find = id => document.querySelector('[data-testid="' + id + '"]');
+  assert.equal(find('plugin-permissions-allowed').firstElementChild.textContent, '你已允许');
+  assert.equal(find('plugin-permissions-allowed').lastElementChild.textContent, '当前没有设为始终允许的操作。此插件进行更改前会先征求你的同意。');
+  assert.equal(find('plugin-permissions-included').firstElementChild.textContent, '插件自带');
+  assert.equal(find('plugin-permission-default-row').textContent, 'Open');
+  assert.equal(find('plugin-permission-default-row').title, 'Open');
+  assert.equal(find('plugin-permission-name').textContent, 'Open');
+  assert.equal(find('group-by-submenu-trigger').nextElementSibling.textContent, '仓库');
+  assert.equal(find('group-by-option-repo').textContent, '仓库');
+  assert.equal(find('group-by-option-repo').parentElement.getAttribute('aria-checked'), 'true');
+  assert.equal(find('group-by-option-repo').parentElement.dataset.value, 'repo');
+  assert.equal(find('customize-group-by').lastElementChild.textContent, '仓库');
+  assert.equal(find('customize-group-by-option-repo').textContent, '仓库');
+  assert.equal(find('customize-group-by-option-repo').dataset.value, 'repo');
+  assert.equal(find('project-header').textContent, 'Repo');
+  assert.equal(document.querySelector('pre').textContent, 'Repo');
+});
+
 test('2.35.2 browser popovers translate status, preserving host, certificate and file data', async t => {
   const { window, document, translate } = await fixture(t, `
     <button data-testid="url-security-indicator" data-security-level="secure"
