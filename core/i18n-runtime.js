@@ -1341,15 +1341,16 @@
   }
 
   function translateResolvingMentionText(node) {
+    var edit = textEdits.get(node);
+    if (readOriginalText(node) !== 'Resolving link…') {
+      if (edit?.scope === 'resolving-link') restoreLocalizedText(node);
+      return false;
+    }
     var parent = node?.parentElement;
     var pill = parent?.closest('[data-quotable-inline]');
     if (!pill || parent.closest('.animate-spin') || isHardProtectedInlineContainer(pill) ||
-        readOriginalText(node) !== 'Resolving link…') {
-      if (textEdits.get(node)?.scope === 'resolving-link') restoreLocalizedText(node);
-      return false;
-    }
-    if (!isResolvingLinkPill(pill)) {
-      if (textEdits.get(node)?.scope === 'resolving-link') restoreLocalizedText(node);
+        !isResolvingLinkPill(pill)) {
+      if (edit?.scope === 'resolving-link') restoreLocalizedText(node);
       return false;
     }
     var localized = translateSingleUnit('Resolving link…');
@@ -1415,15 +1416,30 @@
     return false;
   }
 
+  function isPluginSuggestionCardTextCandidate(trimmed) {
+    return Object.hasOwn(PLUGIN_CARD_UNAVAILABLE_MESSAGES, trimmed) ||
+      Object.hasOwn(PLUGIN_SUGGESTION_BADGE_LABELS, trimmed) ||
+      trimmed === 'Suggested plugin:' ||
+      trimmed === 'Disabled. Open the plugin page to finish setup.' ||
+      trimmed === 'Sign in to finish setting up this plugin.';
+  }
+
   function translatePluginSuggestionCardText(node) {
+    var original = readOriginalText(node);
+    var trimmed = original && original.trim();
+    var edit = textEdits.get(node);
+    if (!trimmed || !isPluginSuggestionCardTextCandidate(trimmed)) {
+      if (edit?.scope === 'plugin-suggestion-card') restoreLocalizedText(node);
+      return false;
+    }
     var parent = node?.parentElement;
     var container = parent?.closest('[data-testid="plugin-suggestion-card"], ' +
       '[data-testid="plugin-suggestion-card-unavailable"], [data-testid="plugin-card-fallback"]');
-    if (!container || isHardProtectedInlineContainer(parent)) return false;
+    if (!container || isHardProtectedInlineContainer(parent)) {
+      if (edit?.scope === 'plugin-suggestion-card') restoreLocalizedText(node);
+      return false;
+    }
     var containerId = container.getAttribute('data-testid');
-    var original = readOriginalText(node);
-    var trimmed = original && original.trim();
-    if (!trimmed) return false;
     var localized = null;
     if (containerId === 'plugin-suggestion-card-unavailable') {
       if (parent === container && Object.hasOwn(PLUGIN_CARD_UNAVAILABLE_MESSAGES, trimmed)) {
@@ -1447,7 +1463,7 @@
       }
     }
     if (!localized) {
-      if (textEdits.get(node)?.scope === 'plugin-suggestion-card') restoreLocalizedText(node);
+      if (edit?.scope === 'plugin-suggestion-card') restoreLocalizedText(node);
       return false;
     }
     writeLocalizedText(node, original.replace(trimmed, localized), 'plugin-suggestion-card');
@@ -1464,16 +1480,34 @@
     if (Object.keys(edits).length === 0) attributeEdits.delete(el);
   }
 
+  function hasPluginSuggestionActionPrefix(value) {
+    for (var i = 0; i < PLUGIN_SUGGESTION_ACTION_PREFIXES.length; i++) {
+      if (value.startsWith(PLUGIN_SUGGESTION_ACTION_PREFIXES[i][0])) return true;
+    }
+    return false;
+  }
+
   function translatePluginSuggestionCardAttributes(el) {
-    var card = el?.closest?.('[data-testid="plugin-suggestion-card"]');
+    if (!el?.getAttribute) return false;
+    var existingEdits = attributeEdits.get(el);
+    var titleAttr = el.getAttribute('title');
+    var ariaAttr = el.getAttribute('aria-label');
+    var isActionEl = el.tagName === 'BUTTON' || el.tagName === 'A' || el.getAttribute('role') === 'button';
+    if (!existingEdits &&
+        titleAttr !== 'Sign in to finish setting up this plugin.' &&
+        titleAttr !== 'Disabled. Open the plugin page to finish setup.' &&
+        !(isActionEl && ariaAttr && hasPluginSuggestionActionPrefix(ariaAttr))) {
+      return false;
+    }
+    var card = el.closest?.('[data-testid="plugin-suggestion-card"]');
     if (!card || isHardProtectedInlineContainer(el)) return false;
     var cardName = card.querySelector('[data-testid="customization-card"][data-card-name]')
       ?.getAttribute('data-card-name');
     var handled = false;
     for (var attr of ['title', 'aria-label']) {
-      var current = el.getAttribute(attr);
+      var current = attr === 'title' ? titleAttr : ariaAttr;
       if (!current) continue;
-      var edit = attributeEdits.get(el)?.[attr];
+      var edit = existingEdits?.[attr];
       var source = edit?.localized === current ? edit.source : current;
       var localized = null;
       if (attr === 'title') {
@@ -1482,8 +1516,7 @@
         } else if (source === 'Disabled. Open the plugin page to finish setup.' && isPluginStatusBadge(el, 'Disabled')) {
           localized = translateSingleUnit(source);
         }
-      } else if (attr === 'aria-label' && cardName &&
-          (el.tagName === 'BUTTON' || el.tagName === 'A' || el.getAttribute('role') === 'button')) {
+      } else if (attr === 'aria-label' && cardName && isActionEl) {
         for (var i = 0; i < PLUGIN_SUGGESTION_ACTION_PREFIXES.length; i++) {
           var prefix = PLUGIN_SUGGESTION_ACTION_PREFIXES[i];
           if (source === prefix[0] + cardName) {
