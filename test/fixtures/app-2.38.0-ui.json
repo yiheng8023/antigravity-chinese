@@ -3,7 +3,7 @@
     "version": "Antigravity App 2.38.0",
     "platform": "Windows x64",
     "sha256": "5c455c02c5337713c3985d452f9b6bf7a476c07af6baf57f826097d41ea4dbd3",
-    "scope": "Automation and offline authorization, account privacy and cloud data, cloud permissions and environment settings, side-panel search and artifact export, context usage, queued messages, browser data controls, seasonal dismiss and voice feedback. DOM fixtures cover composed labels and user content."
+    "scope": "Automation and offline authorization, account privacy and cloud data, cloud permissions and environment settings, side-panel search and artifact export, context usage, queued messages, browser data controls, seasonal dismiss, voice picker and feedback, credential expiry, plugin OAuth recovery and computer preview. DOM fixtures cover composed labels and user content."
   },
   "ui": [
     "Plugin permissions",
@@ -59,6 +59,25 @@
     "Cleared built-in browser history",
     "Import selected",
     "Additional voice call feedback",
+    "Good voice call",
+    "Bad voice call",
+    "Thanks for the feedback",
+    "What did you like? Select any that apply (optional).",
+    "What was off? Select any that apply (optional).",
+    "What did you like about this call? (optional)",
+    "Tell us anything else here (optional)",
+    "Refresh all credentials",
+    "Credentials expiring soon. Refresh credentials to keep this automation running",
+    "Credentials expired. This automation will not run until credentials are refreshed",
+    "Reconnect account",
+    "Disconnect account",
+    "If your server requires an OAuth redirect URI, register:",
+    "Copy OAuth redirect URI",
+    "A password or secure field is on screen.",
+    "This app is not allowed in previews.",
+    "This page is not allowed in previews.",
+    "The window title matches a privacy rule.",
+    "Hidden by the preview policy.",
     "Search tabs, files and more",
     "Export Artifact",
     "Failed to export artifact",
@@ -95,6 +114,11 @@
   ],
   "expected": {
     "Plugin permissions": "插件权限",
+    "Good voice call": "通话体验好",
+    "Bad voice call": "通话体验差",
+    "Credentials expired. This automation will not run until credentials are refreshed": "凭据已过期。刷新凭据后，此自动化任务才能继续运行。",
+    "Copy OAuth redirect URI": "复制 OAuth 重定向 URI",
+    "The window title matches a privacy rule.": "窗口标题命中了隐私规则。",
     "File access rules": "文件访问规则",
     "Hide name and email": "隐藏姓名和邮箱",
     "Context and quota indicator": "上下文与额度指示器",
@@ -115,6 +139,41 @@
     "Only this conversation uses this preset.": "此权限预设仅用于当前会话。"
   },
   "preserve": [
+    {
+      "text": "voice-picker",
+      "kind": "technical",
+      "reason": "Scope the two entry variants, voice descriptions and accessible navigation to the voice picker."
+    },
+    {
+      "text": "voice-picker-use",
+      "kind": "composed",
+      "reason": "Translate the confirmation prefix while retaining the original voice name used for selection."
+    },
+    {
+      "text": "voice-chat-marker",
+      "kind": "composed",
+      "reason": "Translate the start and stop wording around the original local timestamp and duration values."
+    },
+    {
+      "text": "voice-call-feedback-details",
+      "kind": "technical",
+      "reason": "Translate ratings and optional prompts while keeping feedback values and control identifiers."
+    },
+    {
+      "text": "cloud-trigger-credential-warning",
+      "kind": "composed",
+      "reason": "Translate the warning and its countdown while preserving trigger names and the original time values."
+    },
+    {
+      "text": "dynamic-oauth-callback-uri-hint",
+      "kind": "technical",
+      "reason": "Translate the instructions and copy action while retaining the exact redirect URI."
+    },
+    {
+      "text": "data-agy-badge",
+      "kind": "technical",
+      "reason": "Translate preview badges and hints while preserving status and reason codes."
+    },
     {
       "text": "data-mention-menu",
       "kind": "technical",
