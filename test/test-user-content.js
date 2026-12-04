@@ -244,6 +244,243 @@ test('2.38 settings badge and sidebar and appearance controls translate without 
   assert.equal(document.getElementById('authored').textContent, 'SubtitleFrom settingsSeasonal touches');
 });
 
+test('2.38 voice picker follows every profile and retains the voice selected by the user', async t => {
+  const voices = [
+    ['Fola', 'Clear and friendly', '清晰友好'],
+    ['Arlo', 'Confident and clear', '自信清晰'],
+    ['Cleo', 'Warm and engaging', '温暖有感染力'],
+    ['Finn', 'Warm and approachable', '温暖亲切'],
+    ['Gero', 'Clear and friendly', '清晰友好'],
+    ['Lora', 'Clear and friendly', '清晰友好'],
+    ['Neno', 'Deep and velvety', '低沉柔滑'],
+    ['Olin', 'Light and precise', '轻盈精准'],
+    ['Tari', 'Confident and clear', '自信清晰']
+  ];
+  const frames = translationFrames();
+  const { window, document } = await fixture(t, '<p>Clear and friendly</p><button aria-label="Next voice"></button>', frames);
+  const dialog = document.createElement('section');
+  dialog.dataset.testid = 'voice-picker';
+  dialog.innerHTML = `
+    <h2>Choose Antigravity's Voice</h2>
+    <div id="subtitle">Powered by Gemini Live · You can change this in <button data-testid="voice-picker-settings-link">Settings</button> later.</div>
+    <button data-testid="voice-picker-close" aria-label="Close"></button>
+    <button data-testid="voice-picker-prev" aria-label="Previous voice" aria-disabled="true"></button>
+    <button data-testid="voice-picker-next" aria-label="Next voice"></button>
+    <div aria-live="polite"><div data-testid="voice-picker-name"></div><div id="tone"></div></div>
+    <div role="group" aria-label="Voices"></div>
+    <button data-testid="voice-picker-use"></button>`;
+  const subtitle = dialog.querySelector('#subtitle');
+  subtitle.firstChild.replaceWith(
+    document.createTextNode('Powered by Gemini Live · '),
+    document.createTextNode('You can change this in'), document.createTextNode(' '));
+  const tone = dialog.querySelector('#tone');
+  const byTestId = id => dialog.querySelector('[data-testid="voice-picker-' + id + '"]');
+  const group = dialog.querySelector('[role="group"]');
+  const controls = voices.map(([name], index) => {
+    const button = document.createElement('button');
+    button.dataset.testid = 'voice-picker-dot-' + index;
+    button.setAttribute('aria-label', `${name}, voice ${index + 1} of ${voices.length}`);
+    group.append(button);
+    return button;
+  });
+  const use = byTestId('use');
+  let selected;
+  let active;
+  use.addEventListener('click', () => { selected = voices[active][0]; });
+  document.body.append(dialog);
+
+  for (const [index, [name, source, expected]] of voices.entries()) {
+    active = index;
+    byTestId('name').textContent = name;
+    tone.textContent = source;
+    use.replaceChildren(document.createTextNode('Use '), document.createTextNode(name));
+    controls[index].setAttribute('aria-current', 'true');
+    if (index) controls[index - 1].setAttribute('aria-current', 'false');
+    await frames.waitForTranslation(window);
+    assert.equal(dialog.querySelector('h2').textContent, '选择 Antigravity 的语音');
+    assert.equal(byTestId('name').textContent, name);
+    assert.equal(tone.textContent, expected);
+    assert.equal(use.textContent, '使用 ' + name);
+    assert.equal(controls[index].getAttribute('aria-label'), `${name}，第 ${index + 1} 个语音，共 9 个`);
+    assert.equal(controls[index].getAttribute('aria-current'), 'true');
+    use.click();
+    assert.equal(selected, name);
+  }
+  assert.equal(subtitle.textContent, '由 Gemini Live 提供支持 · 稍后可在 设置 中更改。');
+  assert.equal(byTestId('close').getAttribute('aria-label'), '关闭');
+  assert.equal(byTestId('prev').getAttribute('aria-label'), '上一个语音');
+  assert.equal(byTestId('prev').getAttribute('aria-disabled'), 'true');
+  assert.equal(byTestId('next').getAttribute('aria-label'), '下一个语音');
+  assert.equal(group.getAttribute('aria-label'), '语音列表');
+  assert.equal(document.querySelector('p').textContent, 'Clear and friendly');
+  assert.equal(document.querySelector('body > button').getAttribute('aria-label'), 'Next voice');
+
+  // The settings entry hides the subtitle. The product name can also vary by account.
+  subtitle.remove();
+  dialog.querySelector('h2').textContent = "Choose Jetski's Voice";
+  byTestId('name').textContent = 'Settings';
+  use.replaceChildren(document.createTextNode('Use '), document.createTextNode('Settings'));
+  await frames.waitForTranslation(window);
+  assert.equal(dialog.querySelector('h2').textContent, '选择 Jetski 的语音');
+  assert.equal(byTestId('name').textContent, 'Settings');
+  assert.equal(use.textContent, '使用 Settings');
+});
+
+test('2.38 voice markers and feedback localize when mounted after a call', async t => {
+  const frames = translationFrames();
+  const { window, document } = await fixture(t, '<span id="outside">Rate call</span>', frames);
+  const panel = document.createElement('section');
+  panel.innerHTML = `
+    <span data-testid="voice-chat-marker"><svg></svg>Started voice chat · 12:34 PM</span>
+    <span data-testid="voice-chat-marker">Stopped voice chat · 2m 04s</span>
+    <div data-testid="voice-call-feedback">
+      <span>Rate call</span>
+      <button aria-label="Good voice call" aria-pressed="true"></button>
+      <button aria-label="Bad voice call" aria-pressed="false"></button>
+      <div data-testid="voice-call-feedback-details">
+        <div>What did you like? Select any that apply (optional).</div>
+        <button data-testid="voice-call-feedback-chip-accurate" aria-pressed="true">Accurate</button>
+        <textarea aria-label="Additional voice call feedback" placeholder="What did you like about this call? (optional)">Accurate</textarea>
+      </div>
+    </div>
+    <button data-testid="voice-call-feedback-chip-unrelated">Accurate</button>
+    <div data-testid="user-input-step">Stopped voice chat · 2m 04s</div>`;
+  document.body.append(panel);
+  await frames.waitForTranslation(window);
+  const text = selector => document.querySelector(selector).textContent;
+  const feedback = panel.querySelector('[data-testid="voice-call-feedback"]');
+  const details = feedback.lastElementChild;
+  const [up, down, chip] = feedback.querySelectorAll('button');
+  const input = feedback.querySelector('textarea');
+  assert.deepEqual([...panel.querySelectorAll('[data-testid="voice-chat-marker"]')].map(node => node.textContent),
+    ['已开始语音通话 · 12:34 PM', '已结束语音通话 · 2 分钟 04 秒']);
+  assert.equal(feedback.firstElementChild.textContent, '评价通话');
+  assert.deepEqual([up, down].map(button => button.getAttribute('aria-label')), ['通话体验好', '通话体验差']);
+  assert.deepEqual([up, down, chip].map(button => button.getAttribute('aria-pressed')), ['true', 'false', 'true']);
+  assert.equal(details.firstElementChild.textContent, '你喜欢哪些方面？可多选，也可以跳过。');
+  assert.equal(chip.textContent, '回答准确');
+  assert.equal(input.placeholder, '你喜欢这次通话的哪些方面？（选填）');
+
+  details.firstElementChild.textContent = 'What was off? Select any that apply (optional).';
+  chip.textContent = 'Made things up';
+  chip.setAttribute('data-testid', 'voice-call-feedback-chip-made_things_up');
+  input.placeholder = 'Tell us anything else here (optional)';
+  await frames.waitForTranslation(window);
+  assert.equal(details.firstElementChild.textContent, '哪些方面有问题？可多选，也可以跳过。');
+  assert.equal(chip.textContent, '编造内容');
+  assert.equal(input.placeholder, '还有什么想补充的？（选填）');
+  assert.equal(input.getAttribute('aria-label'), '其他语音通话反馈');
+  assert.equal(input.value, 'Accurate');
+  const thanks = document.createElement('span');
+  thanks.textContent = 'Thanks for the feedback';
+  feedback.replaceWith(thanks);
+  await frames.waitForTranslation(window);
+  assert.equal(thanks.textContent, '感谢你的反馈');
+  assert.equal(text('#outside'), 'Rate call');
+  assert.equal(text('[data-testid="voice-call-feedback-chip-unrelated"]'), 'Accurate');
+  assert.equal(text('[data-testid="user-input-step"]'), 'Stopped voice chat · 2m 04s');
+});
+
+test('2.38 cloud automation expiry localizes duration and expired states while preserving trigger data', async t => {
+  const upcoming = 'Credentials expire in 2d 0h 7m. Refresh credentials to keep this automation running';
+  const expired = 'Credentials expired. This automation will not run until credentials are refreshed';
+  const frames = translationFrames();
+  const { window, document } = await fixture(t, `
+    <div data-testid="cloud-trigger-row" data-trigger-id="local-id">
+      <span class="text-foreground truncate">Refresh all credentials</span>
+      <p class="truncate text-muted-foreground">${expired}</p>
+      <span role="img" aria-label="${upcoming}" data-testid="cloud-trigger-credential-warning" data-credential-status="expiring_soon"></span>
+    </div>
+    <div role="tooltip">${upcoming}</div>
+    <button>Refresh all credentials</button>
+    <div data-testid="user-input-step">${upcoming}</div>`, frames);
+  const warning = document.querySelector('[role="img"]');
+  const tooltip = document.querySelector('[role="tooltip"]');
+  assert.equal(warning.getAttribute('aria-label'), '凭据将在 2 天 0 小时 7 分钟 后过期。请刷新凭据以继续运行此自动化任务。');
+  assert.equal(tooltip.textContent, warning.getAttribute('aria-label'));
+  assert.equal(document.querySelector('button').textContent, '刷新所有凭据');
+  assert.equal(document.querySelector('[data-trigger-id] span').textContent, 'Refresh all credentials');
+  assert.equal(document.querySelector('[data-trigger-id] p').textContent, expired);
+  assert.equal(document.querySelector('[data-testid="user-input-step"]').textContent, upcoming);
+
+  const states = [
+    ['expiring_soon', upcoming.replace('2d 0h 7m', '42s'), '凭据将在 42 秒 后过期。请刷新凭据以继续运行此自动化任务。'],
+    ['expiring_soon', 'Credentials expiring soon. Refresh credentials to keep this automation running', '凭据即将过期。请刷新凭据以继续运行此自动化任务。'],
+    ['expired', expired, '凭据已过期。刷新凭据后，此自动化任务才能继续运行。']
+  ];
+  for (const [status, source, expected] of states) {
+    warning.dataset.credentialStatus = status;
+    warning.setAttribute('aria-label', source);
+    tooltip.textContent = source;
+    await frames.waitForTranslation(window);
+    assert.equal(warning.getAttribute('aria-label'), expected);
+    assert.equal(tooltip.textContent, expected);
+    assert.equal(warning.dataset.credentialStatus, status);
+  }
+});
+
+test('2.38 plugin connection recovery translates actions without translating plugin names or OAuth URIs', async t => {
+  const callback = 'https://example.invalid/callback?source=Settings';
+  const { document, translate } = await fixture(t, `
+    <section id="expired-host">
+      <div><svg></svg><span>Your connection expired. Enter your server hostname to reconnect.</span></div>
+      <button aria-label="Reconnect Settings">Reconnect</button>
+    </section>
+    <section id="new-url">
+      <div><span>Enter your server URL to connect an account.</span></div>
+      <button aria-label="Connect Profile">Connect</button>
+    </section>
+    <div data-testid="dynamic-oauth-callback-uri-hint">
+      <div><span>If your server requires an OAuth redirect URI, register:</span>
+      <button data-testid="dynamic-oauth-copy-callback-uri" aria-label="Copy OAuth redirect URI">Copy</button></div>
+      <code data-testid="dynamic-oauth-callback-uri">${callback}</code>
+    </div>
+    <div class="justify-between min-w-0" id="account">
+      <div class="min-w-0"><span class="truncate">Settings</span></div>
+      <div class="flex-shrink-0">
+        <button aria-label="Reconnect Settings">Reconnect</button>
+        <button aria-label="Disconnect Settings">Disconnect</button>
+      </div>
+    </div>
+    <button id="outside" aria-label="Reconnect Settings">Reconnect</button>`);
+  const label = selector => document.querySelector(selector).getAttribute('aria-label');
+  assert.equal(document.querySelector('#expired-host span').textContent, '连接已过期。请输入服务器主机名以重新连接。');
+  assert.equal(document.querySelector('#new-url span').textContent, '请输入服务器网址以连接账号。');
+  assert.equal(label('#expired-host button'), '重新连接 Settings');
+  assert.equal(label('#new-url button'), '连接 Profile');
+  assert.equal(label('#account button:first-child'), '重新连接 Settings');
+  assert.equal(label('#account button:last-child'), '断开连接 Settings');
+  translate(document.querySelector('#account'));
+  assert.equal(document.querySelector('#account span').textContent, 'Settings');
+  assert.equal(label('#outside'), 'Reconnect Settings');
+  assert.equal(label('[data-testid="dynamic-oauth-copy-callback-uri"]'), '复制 OAuth 重定向 URI');
+  assert.equal(document.querySelector('[data-testid="dynamic-oauth-callback-uri-hint"] span').textContent,
+    '如果服务器要求 OAuth 重定向 URI，请注册以下地址：');
+  assert.equal(document.querySelector('code').textContent, callback);
+});
+
+test('2.38 computer preview badges translate visible status and hints without changing status data', async t => {
+  const { document } = await fixture(t, `
+    <div data-agy-badge="minimized">Minimized</div>
+    <div data-agy-badge="starting">Starting preview…</div>
+    <div data-agy-badge="ended">Stream ended</div>
+    <div data-agy-badge="waiting">Waiting for video…</div>
+    <div data-agy-badge="redacted" data-agy-redact-reason="secure_field" title="A password or secure field is on screen."><svg></svg>Hidden by policy</div>
+    <div data-agy-badge="redacted" data-agy-redact-reason="future_rule" title="Hidden by policy (future_rule).">Hidden by policy</div>
+    <div id="outside" title="Hidden by policy (future_rule).">Hidden by policy</div>`);
+  const badges = Array.from(document.querySelectorAll('[data-agy-badge]'));
+  assert.deepEqual(badges.map(badge => [badge.dataset.agyBadge, badge.textContent]), [
+    ['minimized', '已最小化'], ['starting', '正在启动预览…'], ['ended', '预览已结束'],
+    ['waiting', '正在等待画面…'], ['redacted', '已按策略隐藏'], ['redacted', '已按策略隐藏']
+  ]);
+  assert.equal(badges[4].title, '屏幕上显示着密码或其他受保护的字段。');
+  assert.equal(badges[4].dataset.agyRedactReason, 'secure_field');
+  assert.equal(badges[5].title, '已按策略隐藏（future_rule）。');
+  assert.equal(badges[5].dataset.agyRedactReason, 'future_rule');
+  assert.equal(document.querySelector('#outside').title, 'Hidden by policy (future_rule).');
+  assert.equal(document.querySelector('#outside').textContent, 'Hidden by policy');
+});
+
 test('2.35 sentence case setting titles and split plan labels localize without changing user text', async t => {
   const cases = [
     ['Prevent sleep', '阻止系统休眠'],
@@ -463,18 +700,7 @@ test('2.34 conversation permission presets translate labels and accessible names
 });
 
 test('2.34 settings permission rows and portaled options distinguish presets from other selects', async t => {
-  const frames = [];
-  const turn = () => new Promise(resolve => setImmediate(resolve));
-  async function drainTranslation(window) {
-    // Let the mutation observer schedule work before stepping through the frames.
-    await turn();
-    for (let i = 0; frames.length && i < 100; i++) {
-      for (const callback of frames.splice(0)) callback(window.performance.now());
-      await turn();
-    }
-    assert.equal(frames.length, 0, 'permission menu translation should finish within 100 frames');
-  }
-
+  const frames = translationFrames();
   const row = (id, name, description, value) => `
     <span id="dropdown-label-${id}">${name}</span><span id="dropdown-description-${id}">${description}</span>
     <button class="agy-select-trigger" aria-labelledby="dropdown-label-${id} dropdown-value-${id}" aria-describedby="dropdown-description-${id}">
@@ -488,13 +714,7 @@ test('2.34 settings permission rows and portaled options distinguish presets fro
     row('model', 'Remote', 'Select a model.', 'Auto') + `
     <select aria-labelledby="dropdown-label-local" aria-describedby="dropdown-description-local">
       <option value="Auto">Auto</option><option value="Turbo">Turbo</option></select>
-    <div data-select-popup></div>`, {
-    beforeStart(doc) {
-      doc.defaultView.requestAnimationFrame = callback => frames.push(callback);
-      doc.defaultView.setInterval = () => 0;
-    },
-    waitForInitialTranslation: drainTranslation
-  });
+    <div data-select-popup></div>`, frames);
   const value = id => document.getElementById('dropdown-value-' + id);
   assert.deepEqual(['project', 'local', 'remote', 'model'].map(id => value(id).textContent),
     ['自动审查', '完全权限', '完全权限', 'Auto']);
@@ -505,13 +725,13 @@ test('2.34 settings permission rows and portaled options distinguish presets fro
   popup.innerHTML = option('Auto', 'Automatically decide if commands run.') +
     option('Turbo (disabled by admin)', 'Run all commands without restrictions.') +
     option('Turbo', 'Run all commands without restrictions.') + option('Turbo', 'Video playback speed.');
-  await drainTranslation(window);
+  await frames.waitForTranslation(window);
   const labels = [...popup.querySelectorAll('.truncate')];
   assert.deepEqual(labels.map(el => el.textContent), ['自动审查', '完全权限（管理员已禁用）', '完全权限', '极速']);
   // Reuse text nodes between the two selects after both descriptions have been localized.
   labels[2].appendChild(labels[3].firstChild);
   labels[3].appendChild(labels[2].firstChild);
-  await drainTranslation(window);
+  await frames.waitForTranslation(window);
   assert.deepEqual(labels.slice(2).map(el => el.textContent), ['完全权限', '极速']);
 });
 
@@ -799,6 +1019,26 @@ function settle(window) {
   return new Promise(resolve => window.setTimeout(resolve, 40));
 }
 
+function translationFrames() {
+  const pending = [];
+  const turn = () => new Promise(resolve => setImmediate(resolve));
+  return {
+    beforeStart(doc) {
+      doc.defaultView.requestAnimationFrame = callback => pending.push(callback);
+      doc.defaultView.setInterval = () => 0;
+    },
+    async waitForTranslation(window) {
+      // Let the mutation observer enqueue work before running the animation frames.
+      await turn();
+      for (let i = 0; pending.length && i < 100; i++) {
+        for (const callback of pending.splice(0)) callback(window.performance.now());
+        await turn();
+      }
+      assert.equal(pending.length, 0, 'translation should finish within 100 frames');
+    }
+  };
+}
+
 test('2.35 browser toolbar and tab menu localize fixed text and preserve security summaries', async t => {
   const { document } = await fixture(t, `
     <button data-testid="webview-url-bar-inspect-button" title="Inspect element to comment" aria-label="Inspect element to comment"></button>
@@ -920,6 +1160,7 @@ test('2.35.2 active side question chrome translates with original quotes and con
 });
 
 test('2.36 floating composer translates controls and tracks draft visibility without changing drafts', async t => {
+  const frames = translationFrames();
   const { document, window } = await fixture(t, `
     <div data-testid="aux-pane-floating-composer" aria-label="Conversation input">
       <button data-testid="aux-pane-floating-composer-trigger" aria-labelledby="preview" aria-expanded="false">
@@ -932,7 +1173,7 @@ test('2.36 floating composer translates controls and tracks draft visibility wit
         title="2 tasks running" aria-label="2 tasks running — restore split view"><span>2 tasks running</span></button>
       <button id="working" data-testid="aux-pane-floating-composer-status" data-status-kind="working"
         title="Settings" aria-label="Settings — restore split view"><span>Settings</span></button>
-    </div>`);
+    </div>`, frames);
   const get = id => document.getElementById(id);
   assert.equal(get('preview').textContent, '问点什么');
   assert.equal(get('preview').parentElement.getAttribute('aria-expanded'), 'false');
@@ -951,11 +1192,11 @@ test('2.36 floating composer translates controls and tracks draft visibility wit
 
   get('preview').className = 'opacity-90';
   get('comments').firstChild.data = '5';
-  await settle(window);
+  await frames.waitForTranslation(window);
   assert.equal(get('preview').textContent, 'Ask anything');
   assert.equal(get('comments').textContent, '5 条评论');
   get('preview').className = 'opacity-60';
-  await settle(window);
+  await frames.waitForTranslation(window);
   assert.equal(get('preview').textContent, '问点什么');
 });
 
@@ -993,7 +1234,7 @@ async function fixture(t, html, options = {}) {
   if (options.pluginDescriptions) window.eval(`(${installOfficialPluginDescriptionSourceCheck})(${JSON.stringify(officialPluginDescriptions)})`);
   if (options.modelQuota) window.eval(`(${installModelQuotaSourceCheck})();`);
   window.eval(runtime);
-  await (options.waitForInitialTranslation || settle)(window);
+  await (options.waitForTranslation || settle)(window);
   return { window, document: window.document, translate: window.__AGY_TRANSLATE_EL__ };
 }
 
