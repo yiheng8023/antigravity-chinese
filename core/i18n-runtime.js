@@ -2058,14 +2058,20 @@
     }
   }
 
-  function enqueueDynamicScopeDependents(target) {
+  function enqueueDynamicScopeDependents(target, classMutation) {
     var el = target?.nodeType === 1 ? target : target?.parentElement;
     if (!el?.closest) return;
-    var pill = el.closest('[data-quotable-inline]');
-    if (pill) enqueueNode(pill);
-    var suggestionCard = el.closest('[data-testid="plugin-suggestion-card"]');
-    if (suggestionCard && (el.closest('span.pointer-events-none, [class*="rounded"], button') || el === suggestionCard)) {
-      enqueueNode(suggestionCard);
+    if (classMutation) {
+      var pill = el.closest('[data-quotable-inline]');
+      if (pill) enqueueNode(pill);
+      return;
+    }
+    var scope = el.closest('[data-quotable-inline], [data-testid="plugin-suggestion-card"]');
+    if (!scope) return;
+    if (scope.hasAttribute('data-quotable-inline')) {
+      enqueueNode(scope);
+    } else if (el === scope || el.closest('span.pointer-events-none, [class*="rounded"], button')) {
+      enqueueNode(scope);
     }
   }
 
@@ -2080,7 +2086,7 @@
       var mutation = mutations[i];
       if (mutation.type === 'childList') {
         enqueuePermissionPresetDependents(mutation.target);
-        enqueueDynamicScopeDependents(mutation.target);
+        enqueueDynamicScopeDependents(mutation.target, false);
         var added = mutation.addedNodes;
         for (var j = 0; j < added.length; j++) {
           var child = added[j];
@@ -2098,13 +2104,13 @@
         }
       } else if (mutation.type === 'characterData') {
         enqueuePermissionPresetDependents(mutation.target.parentElement);
-        enqueueDynamicScopeDependents(mutation.target.parentElement);
+        enqueueDynamicScopeDependents(mutation.target.parentElement, false);
         // Writes made while observing belong to the renderer, even when the value is unchanged.
         textEdits.delete(mutation.target);
         mutation.target._agyOriginal = undefined;
         enqueueNode(mutation.target);
       } else if (mutation.type === 'attributes') {
-        enqueueDynamicScopeDependents(mutation.target);
+        enqueueDynamicScopeDependents(mutation.target, mutation.attributeName === 'class');
         if (mutation.attributeName === 'class' && !isFloatingComposerPreview(mutation.target)) continue;
         var edits = attributeEdits.get(mutation.target);
         if (edits) delete edits[mutation.attributeName];

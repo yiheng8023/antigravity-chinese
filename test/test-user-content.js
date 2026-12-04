@@ -2837,6 +2837,8 @@ test('App 2.37.0 protects dynamic Blocked disabledReason while translating fixed
   assert.equal(get('blocked-badge').textContent, '已受阻');
   assert.equal(get('blocked-badge').getAttribute('title'), signInTitle);
   assert.equal(get('blocked-card-desc').textContent, signInTitle);
+  assert.equal(get('open-blocked').textContent, 'Settings');
+  assert.equal(get('open-blocked').getAttribute('aria-label'), '打开 Settings');
 
   // 动态切变为 Blocked 后，先前翻译过的 title 和描述立即还原为原文
   get('signin-badge').firstChild.data = 'Blocked';
