@@ -246,6 +246,7 @@
     'transcript-line-text': 1,
     'voice-transcript-summary-lead': 1,
     'voice-transcript-summary-point': 1,
+    'voice-picker-name': 1,
     'image-strip-tile': 1,
     'image-strip-viewer-caption': 1,
     'image-strip-viewer-thumbnail': 1,
@@ -856,6 +857,21 @@
     }
   }
 
+  var voicePickerLabels = {
+    "Choose Antigravity's Voice": '选择 Antigravity 的语音',
+    "Choose Jetski's Voice": '选择 Jetski 的语音',
+    'Clear and friendly': '清晰友好',
+    'Confident and clear': '自信清晰',
+    'Warm and engaging': '温暖有感染力',
+    'Warm and approachable': '温暖亲切',
+    'Deep and velvety': '低沉柔滑',
+    'Light and precise': '轻盈精准',
+    'Powered by Gemini Live ·': '由 Gemini Live 提供支持 ·',
+    'You can change this in': '稍后可在',
+    'later.': '中更改。',
+    'Previous voice': '上一个语音',
+    'Next voice': '下一个语音'
+  };
   var voiceFeedbackChoices = {
     'Misheard me': '没听清我的话',
     'Made things up': '编造内容',
@@ -915,6 +931,9 @@
 
   function translateUiText(text, el) {
     var testId = el && el.getAttribute('data-testid');
+    if (Object.hasOwn(voicePickerLabels, text) && el?.closest('[data-testid="voice-picker"]')) {
+      return voicePickerLabels[text];
+    }
     if (text === 'Rate call' && el?.closest('[data-testid="voice-call-feedback"]')) return '评价通话';
     if (testId?.startsWith('voice-call-feedback-chip-') && Object.hasOwn(voiceFeedbackChoices, text) &&
         el.closest('[data-testid="voice-call-feedback-details"]')) {
@@ -1439,9 +1458,15 @@
       return;
     }
 
+    var previous = node.previousSibling;
+    // React renders the voice identifier separately from the translated button prefix.
+    if (previous?.nodeType === 3 && parent.getAttribute('data-testid') === 'voice-picker-use' &&
+        readOriginalText(previous) === 'Use ') {
+      restoreLocalizedText(node);
+      return;
+    }
     // React emits the alias/path as a separate text node after the fixed SSH
     // prefix. Preserve it even when it matches a menu label such as "Open".
-    var previous = node.previousSibling;
     if (previous && previous.nodeType === 3 && parent?.classList &&
         (parent.classList.contains('text-foreground') || parent.classList.contains('text-muted-foreground'))) {
       var prefix = (textEdits.get(previous)?.source || previous.nodeValue).trim();
@@ -1555,6 +1580,7 @@
       }
     }
 
+    var testId = el.getAttribute('data-testid');
     // 翻译属性
     for (var i = 0; translateOwnContent && i < TRANSLATABLE_ATTRS.length; i++) {
       var attr = TRANSLATABLE_ATTRS[i];
@@ -1577,6 +1603,14 @@
             trans = translateUiText(val, el);
           } else if (attr === 'aria-label' && el.getAttribute('data-testid') === 'step-plan-chip') {
             trans = translateStepPlan(val);
+          } else if (attr === 'aria-label' && testId?.startsWith('voice-picker-') &&
+              el.closest('[data-testid="voice-picker"]')) {
+            if ((testId === 'voice-picker-prev' && val === 'Previous voice') ||
+                (testId === 'voice-picker-next' && val === 'Next voice')) trans = voicePickerLabels[val];
+            if (testId.startsWith('voice-picker-dot-')) {
+              var voicePosition = val.match(/^(.+), voice (\d+) of (\d+)$/);
+              if (voicePosition) trans = voicePosition[1] + '，第 ' + voicePosition[2] + ' 个语音，共 ' + voicePosition[3] + ' 个';
+            }
           } else if (attr === 'placeholder' && val === '(tell the agent what to do instead)' && isPermissionWriteIn(el)) {
             trans = '（告诉智能体改做什么）';
           } else if (attr === 'title' && el.getAttribute('data-testid') === 'permission-trigger-command') {

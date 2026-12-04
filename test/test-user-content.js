@@ -243,6 +243,88 @@ test('2.38 settings badge and sidebar and appearance controls translate without 
   assert.equal(document.getElementById('authored').textContent, 'SubtitleFrom settingsSeasonal touches');
 });
 
+test('2.38 voice picker follows every profile and retains the voice selected by the user', async t => {
+  const voices = [
+    ['Fola', 'Clear and friendly', '清晰友好'],
+    ['Arlo', 'Confident and clear', '自信清晰'],
+    ['Cleo', 'Warm and engaging', '温暖有感染力'],
+    ['Finn', 'Warm and approachable', '温暖亲切'],
+    ['Gero', 'Clear and friendly', '清晰友好'],
+    ['Lora', 'Clear and friendly', '清晰友好'],
+    ['Neno', 'Deep and velvety', '低沉柔滑'],
+    ['Olin', 'Light and precise', '轻盈精准'],
+    ['Tari', 'Confident and clear', '自信清晰']
+  ];
+  const frames = translationFrames();
+  const { window, document } = await fixture(t, '<p>Clear and friendly</p><button aria-label="Next voice"></button>', frames);
+  const dialog = document.createElement('section');
+  dialog.dataset.testid = 'voice-picker';
+  dialog.innerHTML = `
+    <h2>Choose Antigravity's Voice</h2>
+    <div id="subtitle">Powered by Gemini Live · You can change this in <button data-testid="voice-picker-settings-link">Settings</button> later.</div>
+    <button data-testid="voice-picker-close" aria-label="Close"></button>
+    <button data-testid="voice-picker-prev" aria-label="Previous voice" aria-disabled="true"></button>
+    <button data-testid="voice-picker-next" aria-label="Next voice"></button>
+    <div aria-live="polite"><div data-testid="voice-picker-name"></div><div id="tone"></div></div>
+    <div role="group" aria-label="Voices"></div>
+    <button data-testid="voice-picker-use"></button>`;
+  const subtitle = dialog.querySelector('#subtitle');
+  subtitle.firstChild.replaceWith(
+    document.createTextNode('Powered by Gemini Live · '),
+    document.createTextNode('You can change this in'), document.createTextNode(' '));
+  const tone = dialog.querySelector('#tone');
+  const byTestId = id => dialog.querySelector('[data-testid="voice-picker-' + id + '"]');
+  const group = dialog.querySelector('[role="group"]');
+  const controls = voices.map(([name], index) => {
+    const button = document.createElement('button');
+    button.dataset.testid = 'voice-picker-dot-' + index;
+    button.setAttribute('aria-label', `${name}, voice ${index + 1} of ${voices.length}`);
+    group.append(button);
+    return button;
+  });
+  const use = byTestId('use');
+  let selected;
+  let active;
+  use.addEventListener('click', () => { selected = voices[active][0]; });
+  document.body.append(dialog);
+
+  for (const [index, [name, source, expected]] of voices.entries()) {
+    active = index;
+    byTestId('name').textContent = name;
+    tone.textContent = source;
+    use.replaceChildren(document.createTextNode('Use '), document.createTextNode(name));
+    controls[index].setAttribute('aria-current', 'true');
+    if (index) controls[index - 1].setAttribute('aria-current', 'false');
+    await frames.waitForTranslation(window);
+    assert.equal(dialog.querySelector('h2').textContent, '选择 Antigravity 的语音');
+    assert.equal(byTestId('name').textContent, name);
+    assert.equal(tone.textContent, expected);
+    assert.equal(use.textContent, '使用 ' + name);
+    assert.equal(controls[index].getAttribute('aria-label'), `${name}，第 ${index + 1} 个语音，共 9 个`);
+    assert.equal(controls[index].getAttribute('aria-current'), 'true');
+    use.click();
+    assert.equal(selected, name);
+  }
+  assert.equal(subtitle.textContent, '由 Gemini Live 提供支持 · 稍后可在 设置 中更改。');
+  assert.equal(byTestId('close').getAttribute('aria-label'), '关闭');
+  assert.equal(byTestId('prev').getAttribute('aria-label'), '上一个语音');
+  assert.equal(byTestId('prev').getAttribute('aria-disabled'), 'true');
+  assert.equal(byTestId('next').getAttribute('aria-label'), '下一个语音');
+  assert.equal(group.getAttribute('aria-label'), '语音列表');
+  assert.equal(document.querySelector('p').textContent, 'Clear and friendly');
+  assert.equal(document.querySelector('body > button').getAttribute('aria-label'), 'Next voice');
+
+  // The settings entry hides the subtitle. The product name can also vary by account.
+  subtitle.remove();
+  dialog.querySelector('h2').textContent = "Choose Jetski's Voice";
+  byTestId('name').textContent = 'Settings';
+  use.replaceChildren(document.createTextNode('Use '), document.createTextNode('Settings'));
+  await frames.waitForTranslation(window);
+  assert.equal(dialog.querySelector('h2').textContent, '选择 Jetski 的语音');
+  assert.equal(byTestId('name').textContent, 'Settings');
+  assert.equal(use.textContent, '使用 Settings');
+});
+
 test('2.38 voice markers and feedback localize when mounted after a call', async t => {
   const frames = translationFrames();
   const { window, document } = await fixture(t, '<span id="outside">Rate call</span>', frames);

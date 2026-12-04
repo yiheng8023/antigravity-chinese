@@ -3,7 +3,7 @@
     "version": "Antigravity App 2.38.0",
     "platform": "Windows x64",
     "sha256": "5c455c02c5337713c3985d452f9b6bf7a476c07af6baf57f826097d41ea4dbd3",
-    "scope": "Automation and offline authorization, account privacy and cloud data, cloud permissions and environment settings, side-panel search and artifact export, context usage, queued messages, browser data controls, seasonal dismiss, voice feedback, credential expiry, plugin OAuth recovery and computer preview. DOM fixtures cover composed labels and user content."
+    "scope": "Automation and offline authorization, account privacy and cloud data, cloud permissions and environment settings, side-panel search and artifact export, context usage, queued messages, browser data controls, seasonal dismiss, voice picker and feedback, credential expiry, plugin OAuth recovery and computer preview. DOM fixtures cover composed labels and user content."
   },
   "ui": [
     "Plugin permissions",
@@ -139,6 +139,16 @@
     "Only this conversation uses this preset.": "此权限预设仅用于当前会话。"
   },
   "preserve": [
+    {
+      "text": "voice-picker",
+      "kind": "technical",
+      "reason": "Scope the two entry variants, voice descriptions and accessible navigation to the voice picker."
+    },
+    {
+      "text": "voice-picker-use",
+      "kind": "composed",
+      "reason": "Translate the confirmation prefix while retaining the original voice name used for selection."
+    },
     {
       "text": "voice-chat-marker",
       "kind": "composed",
