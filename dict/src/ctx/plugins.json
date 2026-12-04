@@ -1,5 +1,13 @@
 {
   "Sign-in is currently unavailable.": "暂时无法登录。",
+  "Your connection expired. Enter your server hostname to reconnect.": "连接已过期。请输入服务器主机名以重新连接。",
+  "Your connection expired. Enter your server URL to reconnect.": "连接已过期。请输入服务器网址以重新连接。",
+  "Enter your server hostname to connect an account.": "请输入服务器主机名以连接账号。",
+  "Enter your server URL to connect an account.": "请输入服务器网址以连接账号。",
+  "Reconnect account": "重新连接账号",
+  "Disconnect account": "断开账号连接",
+  "If your server requires an OAuth redirect URI, register:": "如果服务器要求 OAuth 重定向 URI，请注册以下地址：",
+  "Copy OAuth redirect URI": "复制 OAuth 重定向 URI",
   "Plugins are unavailable until your organization's policy loads.": "正在加载组织策略，加载完成后才能使用插件。",
   "Plugins are disabled by your organization.": "你的组织已停用插件。",
   "The plugin marketplace is disabled by your organization.": "你的组织已停用插件市场。",

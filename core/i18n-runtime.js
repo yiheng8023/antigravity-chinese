@@ -449,6 +449,13 @@
     if (el.classList.contains('agy-hover-label') && el.matches(newTabItemRows + ' > span.agy-hover-label')) return true;
     if (el.matches('span.truncate') &&
         el.closest('[data-site][data-testid="browser-site-data-site"], [data-site][data-testid="browser-site-data-chrome-site"]')) return true;
+    if (el.classList.contains('truncate') &&
+        el.matches('span.text-foreground, p.text-muted-foreground') &&
+        el.closest('[data-testid="cloud-trigger-row"]')) return true;
+    if (el.matches('div.justify-between.min-w-0 > div.min-w-0 > span.truncate')) {
+      var disconnect = el.parentElement.nextElementSibling?.querySelector(':scope.flex-shrink-0 > button:last-child');
+      if (disconnect && readOriginalAriaLabel(disconnect) === 'Disconnect ' + readOriginalText(el.firstChild)) return true;
+    }
     if ((CONTENT_TEST_IDS[testId] === 1 && !isCustomizationBreadcrumb(el)) || el.hasAttribute('data-ag-localization-skip') ||
         el.hasAttribute('data-markdown-root')) return true;
     if (el.hasAttribute('data-uri') && el.hasAttribute('data-quotable-inline')) return true;
@@ -849,8 +856,87 @@
     }
   }
 
+  var voiceFeedbackChoices = {
+    'Misheard me': '没听清我的话',
+    'Made things up': '编造内容',
+    'Too wordy': '回答太啰嗦',
+    'Too slow': '回复太慢',
+    "Didn't do it": '没完成任务',
+    'Call dropped': '通话中断',
+    'Cut me off': '打断我说话',
+    'Got it done': '完成了任务',
+    'Clear answers': '回答清晰',
+    'Understood me': '理解了我的意思',
+    'Accurate': '回答准确',
+    'Natural voice': '声音自然',
+    'Fast replies': '回复迅速'
+  };
+  var computerPreviewStatuses = {
+    minimized: ['Minimized', '已最小化'],
+    redacted: ['Hidden by policy', '已按策略隐藏'],
+    starting: ['Starting preview…', '正在启动预览…'],
+    ended: ['Stream ended', '预览已结束'],
+    waiting: ['Waiting for video…', '正在等待画面…']
+  };
+
+  function translateAutomationCredentialExpiry(text) {
+    if (!text.startsWith('Credentials expire in ')) return null;
+    var expiry = text.match(/^Credentials expire in (\d+[dhms](?: \d+[hms]){0,2})\. Refresh credentials to keep this automation running$/);
+    if (!expiry) return null;
+    var units = { d: '天', h: '小时', m: '分钟', s: '秒' };
+    var duration = expiry[1].replace(/(\d+)([dhms])/g, function (_, value, unit) {
+      return value + ' ' + units[unit];
+    });
+    return '凭据将在 ' + duration + ' 后过期。请刷新凭据以继续运行此自动化任务。';
+  }
+
+  function translatePluginConnectionAccessibility(value, el) {
+    if (el.tagName !== 'BUTTON') return null;
+    var match = value.match(/^(Retry loading sign-in for|Reconnect|Disconnect|Connect) (.+)$/);
+    if (!match) return null;
+    var message = readOriginalText(el.previousElementSibling?.lastElementChild?.firstChild);
+    if (match[1] === 'Retry loading sign-in for' && message === 'Sign-in is currently unavailable.') {
+      return '重试为 ' + match[2] + ' 加载登录入口';
+    }
+    if (match[1] === 'Reconnect' && /^Your connection expired\. Enter your server (?:hostname|URL) to reconnect\.$/.test(message || '')) {
+      return '重新连接 ' + match[2];
+    }
+    if (match[1] === 'Connect' && /^Enter your server (?:hostname|URL) to connect an account\.$/.test(message || '')) {
+      return '连接 ' + match[2];
+    }
+    var actions = el.parentElement;
+    if ((match[1] === 'Reconnect' || match[1] === 'Disconnect') &&
+        actions?.matches('div.flex-shrink-0') && actions.parentElement?.matches('div.justify-between.min-w-0')) {
+      var account = readOriginalText(actions.previousElementSibling?.querySelector('span.truncate')?.firstChild);
+      if (account === match[2]) return (match[1] === 'Reconnect' ? '重新连接 ' : '断开连接 ') + account;
+    }
+    return null;
+  }
+
   function translateUiText(text, el) {
     var testId = el && el.getAttribute('data-testid');
+    if (text === 'Rate call' && el?.closest('[data-testid="voice-call-feedback"]')) return '评价通话';
+    if (testId?.startsWith('voice-call-feedback-chip-') && Object.hasOwn(voiceFeedbackChoices, text) &&
+        el.closest('[data-testid="voice-call-feedback-details"]')) {
+      return voiceFeedbackChoices[text];
+    }
+    if (testId === 'voice-chat-marker') {
+      if (text === 'Started voice chat ·') return '已开始语音通话';
+      if (text.startsWith('Started voice chat · ')) return '已开始语音通话 · ' + text.slice('Started voice chat · '.length);
+      var stoppedCall = text.match(/^Stopped voice chat · (?:(\d+)m )?(\d+)s$/);
+      if (stoppedCall) {
+        var callMinutes = stoppedCall[1] ? stoppedCall[1] + ' 分钟 ' : '';
+        return '已结束语音通话 · ' + callMinutes + stoppedCall[2] + ' 秒';
+      }
+    }
+    if (el?.hasAttribute('data-agy-badge')) {
+      var status = el.getAttribute('data-agy-badge');
+      if (Object.hasOwn(computerPreviewStatuses, status) && computerPreviewStatuses[status][0] === text) {
+        return computerPreviewStatuses[status][1];
+      }
+    }
+    var credentialExpiry = translateAutomationCredentialExpiry(text);
+    if (credentialExpiry) return credentialExpiry;
     if (text === 'This Conversation' && el?.closest('[data-testid="permissions-project-options"]')) return '此会话';
     if (text === 'Cloud' && isCloudPermissionLabel(el)) return '云端';
     if (text === 'Key' && el?.matches('label[for="cred-raw-env"]')) return '变量名';
@@ -1295,14 +1381,18 @@
     }
   }
 
+  function readOriginalAriaLabel(el) {
+    var current = el.getAttribute('aria-label');
+    var edit = attributeEdits.get(el)?.['aria-label'];
+    return edit && edit.localized === current ? edit.source : current;
+  }
+
   function getLocalizedModelSelectorLabel(el) {
     if (el.getAttribute('data-testid') !== 'model-selector-trigger' ||
         getElementTranslationMode(el.parentElement) !== 2) return null;
     var model = el.getAttribute('data-model-label');
     if (!model) return null;
-    var current = el.getAttribute('aria-label');
-    var edit = attributeEdits.get(el)?.['aria-label'];
-    var source = edit && edit.localized === current ? edit.source : current;
+    var source = readOriginalAriaLabel(el);
     var prefix = 'Select model, current: ' + model;
     var localized = '选择模型，当前：' + model;
     if (source === prefix) return localized;
@@ -1493,9 +1583,13 @@
             trans = val;
           } else if (attr === 'title' && el.getAttribute('data-testid') === 'artifact-row' && el.matches(newTabItemRows)) {
             trans = val;
-          } else if (attr === 'aria-label' && val.startsWith('Retry loading sign-in for ') &&
-              el.tagName === 'BUTTON' && readOriginalText(el.previousElementSibling?.lastElementChild?.firstChild) === 'Sign-in is currently unavailable.') {
-            trans = '重试为 ' + val.slice('Retry loading sign-in for '.length) + ' 加载登录入口';
+          } else if (attr === 'aria-label' && /^(?:Retry loading sign-in for|Reconnect|Disconnect|Connect) /.test(val)) {
+            trans = translatePluginConnectionAccessibility(val, el) ?? trans;
+          } else if (attr === 'aria-label' && el.getAttribute('data-testid') === 'cloud-trigger-credential-warning') {
+            trans = translateAutomationCredentialExpiry(val) ?? trans;
+          } else if (attr === 'title' && el.getAttribute('data-agy-badge') === 'redacted') {
+            var reason = el.getAttribute('data-agy-redact-reason');
+            if (reason && val === 'Hidden by policy (' + reason + ').') trans = '已按策略隐藏（' + reason + '）。';
           } else if ((attr === 'title' || attr === 'aria-label') &&
               el.getAttribute('data-testid') === 'aux-pane-floating-composer-status') {
             var restoreSplit = ' — restore split view';

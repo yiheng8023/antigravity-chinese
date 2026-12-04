@@ -15,7 +15,7 @@
   <a href="README.md">简体中文</a> | <a href="README.en.md">English</a>
 </p>
 
-Source version **v3.3.69** targets **Antigravity App 2.38.0 / VS Code extension 1.14.0**. This update localizes automation conversation modes and offline prompts, account privacy, context usage, browser data controls, cloud environment settings, and side-panel search. It also preserves file names and conversation content in highlighted search results.
+Source version **v3.3.70** targets **Antigravity App 2.38.0 / VS Code extension 1.14.0**. This update localizes voice call markers and feedback, cloud automation credential expiry, plugin OAuth connection prompts, and computer preview status and privacy messages.
 
 This community project provides local Chinese patches, backup and restore for the desktop app and VS Code extension, plus an optional Chinese interaction plugin. Verified summaries from the Google and partner catalogs use the same translation in Featured, Marketplace, Installed, plugin details, and settings. Plugin names, publisher-authored command and skill instructions, custom content, and unmatched fields retain their original text. See the [2.35.0 maintenance record](docs/maintenance/antigravity-2.35.0.md) for UI and installation coverage and the [Linux portable installation record](docs/maintenance/linux-portable-install.md) for portable path support.
 

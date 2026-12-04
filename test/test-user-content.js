@@ -243,6 +243,159 @@ test('2.38 settings badge and sidebar and appearance controls translate without 
   assert.equal(document.getElementById('authored').textContent, 'SubtitleFrom settingsSeasonal touches');
 });
 
+test('2.38 voice markers and feedback localize when mounted after a call', async t => {
+  const { window, document } = await fixture(t, '<span id="outside">Rate call</span>');
+  const panel = document.createElement('section');
+  panel.innerHTML = `
+    <span data-testid="voice-chat-marker"><svg></svg>Started voice chat · 12:34 PM</span>
+    <span data-testid="voice-chat-marker">Stopped voice chat · 2m 04s</span>
+    <div data-testid="voice-call-feedback">
+      <span>Rate call</span>
+      <button aria-label="Good voice call" aria-pressed="true"></button>
+      <button aria-label="Bad voice call" aria-pressed="false"></button>
+      <div data-testid="voice-call-feedback-details">
+        <div>What did you like? Select any that apply (optional).</div>
+        <button data-testid="voice-call-feedback-chip-accurate" aria-pressed="true">Accurate</button>
+        <textarea aria-label="Additional voice call feedback" placeholder="What did you like about this call? (optional)">Accurate</textarea>
+      </div>
+    </div>
+    <button data-testid="voice-call-feedback-chip-unrelated">Accurate</button>
+    <div data-testid="user-input-step">Stopped voice chat · 2m 04s</div>`;
+  document.body.append(panel);
+  await settle(window);
+  const text = selector => document.querySelector(selector).textContent;
+  const feedback = panel.querySelector('[data-testid="voice-call-feedback"]');
+  const details = feedback.lastElementChild;
+  const [up, down, chip] = feedback.querySelectorAll('button');
+  const input = feedback.querySelector('textarea');
+  assert.deepEqual([...panel.querySelectorAll('[data-testid="voice-chat-marker"]')].map(node => node.textContent),
+    ['已开始语音通话 · 12:34 PM', '已结束语音通话 · 2 分钟 04 秒']);
+  assert.equal(feedback.firstElementChild.textContent, '评价通话');
+  assert.deepEqual([up, down].map(button => button.getAttribute('aria-label')), ['通话体验好', '通话体验差']);
+  assert.deepEqual([up, down, chip].map(button => button.getAttribute('aria-pressed')), ['true', 'false', 'true']);
+  assert.equal(details.firstElementChild.textContent, '你喜欢哪些方面？可多选，也可以跳过。');
+  assert.equal(chip.textContent, '回答准确');
+  assert.equal(input.placeholder, '你喜欢这次通话的哪些方面？（选填）');
+
+  details.firstElementChild.textContent = 'What was off? Select any that apply (optional).';
+  chip.textContent = 'Made things up';
+  chip.setAttribute('data-testid', 'voice-call-feedback-chip-made_things_up');
+  input.placeholder = 'Tell us anything else here (optional)';
+  await settle(window);
+  assert.equal(details.firstElementChild.textContent, '哪些方面有问题？可多选，也可以跳过。');
+  assert.equal(chip.textContent, '编造内容');
+  assert.equal(input.placeholder, '还有什么想补充的？（选填）');
+  assert.equal(input.getAttribute('aria-label'), '其他语音通话反馈');
+  assert.equal(input.value, 'Accurate');
+  const thanks = document.createElement('span');
+  thanks.textContent = 'Thanks for the feedback';
+  feedback.replaceWith(thanks);
+  await settle(window);
+  assert.equal(thanks.textContent, '感谢你的反馈');
+  assert.equal(text('#outside'), 'Rate call');
+  assert.equal(text('[data-testid="voice-call-feedback-chip-unrelated"]'), 'Accurate');
+  assert.equal(text('[data-testid="user-input-step"]'), 'Stopped voice chat · 2m 04s');
+});
+
+test('2.38 cloud automation expiry localizes duration and expired states while preserving trigger data', async t => {
+  const upcoming = 'Credentials expire in 2d 0h 7m. Refresh credentials to keep this automation running';
+  const expired = 'Credentials expired. This automation will not run until credentials are refreshed';
+  const { window, document } = await fixture(t, `
+    <div data-testid="cloud-trigger-row" data-trigger-id="local-id">
+      <span class="text-foreground truncate">Refresh all credentials</span>
+      <p class="truncate text-muted-foreground">${expired}</p>
+      <span role="img" aria-label="${upcoming}" data-testid="cloud-trigger-credential-warning" data-credential-status="expiring_soon"></span>
+    </div>
+    <div role="tooltip">${upcoming}</div>
+    <button>Refresh all credentials</button>
+    <div data-testid="user-input-step">${upcoming}</div>`);
+  const warning = document.querySelector('[role="img"]');
+  const tooltip = document.querySelector('[role="tooltip"]');
+  assert.equal(warning.getAttribute('aria-label'), '凭据将在 2 天 0 小时 7 分钟 后过期。请刷新凭据以继续运行此自动化任务。');
+  assert.equal(tooltip.textContent, warning.getAttribute('aria-label'));
+  assert.equal(document.querySelector('button').textContent, '刷新所有凭据');
+  assert.equal(document.querySelector('[data-trigger-id] span').textContent, 'Refresh all credentials');
+  assert.equal(document.querySelector('[data-trigger-id] p').textContent, expired);
+  assert.equal(document.querySelector('[data-testid="user-input-step"]').textContent, upcoming);
+
+  const states = [
+    ['expiring_soon', upcoming.replace('2d 0h 7m', '42s'), '凭据将在 42 秒 后过期。请刷新凭据以继续运行此自动化任务。'],
+    ['expiring_soon', 'Credentials expiring soon. Refresh credentials to keep this automation running', '凭据即将过期。请刷新凭据以继续运行此自动化任务。'],
+    ['expired', expired, '凭据已过期。刷新凭据后，此自动化任务才能继续运行。']
+  ];
+  for (const [status, source, expected] of states) {
+    warning.dataset.credentialStatus = status;
+    warning.setAttribute('aria-label', source);
+    tooltip.textContent = source;
+    await settle(window);
+    assert.equal(warning.getAttribute('aria-label'), expected);
+    assert.equal(tooltip.textContent, expected);
+    assert.equal(warning.dataset.credentialStatus, status);
+  }
+});
+
+test('2.38 plugin connection recovery translates actions without translating plugin names or OAuth URIs', async t => {
+  const callback = 'https://example.invalid/callback?source=Settings';
+  const { document, translate } = await fixture(t, `
+    <section id="expired-host">
+      <div><svg></svg><span>Your connection expired. Enter your server hostname to reconnect.</span></div>
+      <button aria-label="Reconnect Settings">Reconnect</button>
+    </section>
+    <section id="new-url">
+      <div><span>Enter your server URL to connect an account.</span></div>
+      <button aria-label="Connect Profile">Connect</button>
+    </section>
+    <div data-testid="dynamic-oauth-callback-uri-hint">
+      <div><span>If your server requires an OAuth redirect URI, register:</span>
+      <button data-testid="dynamic-oauth-copy-callback-uri" aria-label="Copy OAuth redirect URI">Copy</button></div>
+      <code data-testid="dynamic-oauth-callback-uri">${callback}</code>
+    </div>
+    <div class="justify-between min-w-0" id="account">
+      <div class="min-w-0"><span class="truncate">Settings</span></div>
+      <div class="flex-shrink-0">
+        <button aria-label="Reconnect Settings">Reconnect</button>
+        <button aria-label="Disconnect Settings">Disconnect</button>
+      </div>
+    </div>
+    <button id="outside" aria-label="Reconnect Settings">Reconnect</button>`);
+  const label = selector => document.querySelector(selector).getAttribute('aria-label');
+  assert.equal(document.querySelector('#expired-host span').textContent, '连接已过期。请输入服务器主机名以重新连接。');
+  assert.equal(document.querySelector('#new-url span').textContent, '请输入服务器网址以连接账号。');
+  assert.equal(label('#expired-host button'), '重新连接 Settings');
+  assert.equal(label('#new-url button'), '连接 Profile');
+  assert.equal(label('#account button:first-child'), '重新连接 Settings');
+  assert.equal(label('#account button:last-child'), '断开连接 Settings');
+  translate(document.querySelector('#account'));
+  assert.equal(document.querySelector('#account span').textContent, 'Settings');
+  assert.equal(label('#outside'), 'Reconnect Settings');
+  assert.equal(label('[data-testid="dynamic-oauth-copy-callback-uri"]'), '复制 OAuth 重定向 URI');
+  assert.equal(document.querySelector('[data-testid="dynamic-oauth-callback-uri-hint"] span').textContent,
+    '如果服务器要求 OAuth 重定向 URI，请注册以下地址：');
+  assert.equal(document.querySelector('code').textContent, callback);
+});
+
+test('2.38 computer preview badges translate visible status and hints without changing status data', async t => {
+  const { document } = await fixture(t, `
+    <div data-agy-badge="minimized">Minimized</div>
+    <div data-agy-badge="starting">Starting preview…</div>
+    <div data-agy-badge="ended">Stream ended</div>
+    <div data-agy-badge="waiting">Waiting for video…</div>
+    <div data-agy-badge="redacted" data-agy-redact-reason="secure_field" title="A password or secure field is on screen."><svg></svg>Hidden by policy</div>
+    <div data-agy-badge="redacted" data-agy-redact-reason="future_rule" title="Hidden by policy (future_rule).">Hidden by policy</div>
+    <div id="outside" title="Hidden by policy (future_rule).">Hidden by policy</div>`);
+  const badges = Array.from(document.querySelectorAll('[data-agy-badge]'));
+  assert.deepEqual(badges.map(badge => [badge.dataset.agyBadge, badge.textContent]), [
+    ['minimized', '已最小化'], ['starting', '正在启动预览…'], ['ended', '预览已结束'],
+    ['waiting', '正在等待画面…'], ['redacted', '已按策略隐藏'], ['redacted', '已按策略隐藏']
+  ]);
+  assert.equal(badges[4].title, '屏幕上显示着密码或其他受保护的字段。');
+  assert.equal(badges[4].dataset.agyRedactReason, 'secure_field');
+  assert.equal(badges[5].title, '已按策略隐藏（future_rule）。');
+  assert.equal(badges[5].dataset.agyRedactReason, 'future_rule');
+  assert.equal(document.querySelector('#outside').title, 'Hidden by policy (future_rule).');
+  assert.equal(document.querySelector('#outside').textContent, 'Hidden by policy');
+});
+
 test('2.35 sentence case setting titles and split plan labels localize without changing user text', async t => {
   const cases = [
     ['Prevent sleep', '阻止系统休眠'],
