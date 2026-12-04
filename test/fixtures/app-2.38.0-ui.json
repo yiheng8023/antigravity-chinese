@@ -1,0 +1,189 @@
+{
+  "source": {
+    "version": "Antigravity App 2.38.0",
+    "platform": "Windows x64",
+    "sha256": "5c455c02c5337713c3985d452f9b6bf7a476c07af6baf57f826097d41ea4dbd3",
+    "scope": "Automation and offline authorization, account privacy and cloud data, cloud permissions and environment settings, side-panel search and artifact export, context usage, queued messages, browser data controls, seasonal dismiss and voice feedback. DOM fixtures cover composed labels and user content."
+  },
+  "ui": [
+    "Plugin permissions",
+    "File access rules",
+    "Context Window",
+    "Resolving link…",
+    "Cookies and site data",
+    "Runs in",
+    "Same conversation each run",
+    "New conversation each run",
+    "Each run continues this automation’s latest unarchived conversation, or starts one if there is none.",
+    "Hide name and email",
+    "Hide your name, email, and profile photo from the greeting, settings, and feedback screens.",
+    "Context and quota indicator",
+    "Show how full the context window is next to the send button. Click it for a breakdown and to see your model quota.",
+    "Instructions and tools",
+    "Compacted since the last response; counts update after the next one.",
+    "Send after the current tool call.",
+    "Hide snow",
+    "Hide Seasonal Touches",
+    "Browsing data",
+    "Clear history, cookies and site data from the built-in browser, or manage cookies for each site.",
+    "Cookies by Site",
+    "Clear Browsing Data?",
+    "Choose what to clear from the built-in browser. It can't be undone.",
+    "Visited URLs and autocomplete suggestions.",
+    "Cookies and other site data",
+    "Cookies, site storage and cache. Signs you out of all sites in the built-in browser and reloads its open tabs.",
+    "An agent is using the built-in browser. Clearing its data signs the agent out of sites and may interrupt its task.",
+    "Couldn't clear browsing data. Try again.",
+    "Loading cookies…",
+    "Couldn't load cookies.",
+    "No sites have cookies in the built-in browser.",
+    "Sites with cookies",
+    "Search sites...",
+    "Search sites",
+    "Back to Cookies by Site",
+    "Import from Chrome",
+    "Search Chrome sites",
+    "Select Chrome profile",
+    "Chrome profile",
+    "No local Chrome profile available. Managed and work profiles are excluded.",
+    "No sites have cookies in this Chrome profile.",
+    "Loading Chrome profiles…",
+    "Loading Chrome sites…",
+    "Sites in Chrome",
+    "Sign in directly on Google.",
+    "Signed in here · Available in Chrome",
+    "Signed in in Chrome",
+    "Choose sites to sign into using your Chrome sessions. Nothing is selected until you choose it.",
+    "Cookies the built-in browser stores for each site. Deleting a site's cookies usually signs you out of it. Other site data (local storage, IndexedDB, cache) is cleared only by Browsing data → Clear.",
+    "Cleared built-in browser data",
+    "Cleared built-in browser history",
+    "Import selected",
+    "Additional voice call feedback",
+    "Search tabs, files and more",
+    "Export Artifact",
+    "Failed to export artifact",
+    "A bash script run in your cloud environment after cloning repositories (or configure interactively in chat with /env-setup).",
+    "Network secrets",
+    "Environment variables",
+    "Never exposed inside your environment. Injected by the proxy only on requests to allowed hosts.",
+    "Available directly inside your environment. Code running in the environment can read these values.",
+    "+ Add secret",
+    "+ Add variable",
+    "No global network secrets saved yet.",
+    "No global environment variables saved yet.",
+    "No network secrets saved for this project yet.",
+    "No environment variables saved for this project yet.",
+    "Add Network Secret",
+    "Add Environment Variable",
+    "Allowed hosts",
+    "Paste a single KEY=VALUE line or fill fields below",
+    "Delete Environment Variable",
+    "Delete Network Secret",
+    "Connect an account so the agent can run automations while you're offline.",
+    "Set up or change a remote automation in chat",
+    "Describe what should run and when — the agent will ask any follow-up questions and configure the schedule for you.",
+    "Set up remote automation in chat",
+    "Set up in chat",
+    "From settings",
+    "Your This Computer setting",
+    "Subtitle",
+    "Show Automations",
+    "Show Plugins",
+    "Seasonal touches",
+    "Small holiday details through Jan 1",
+    "Only this conversation uses this preset."
+  ],
+  "expected": {
+    "Plugin permissions": "插件权限",
+    "File access rules": "文件访问规则",
+    "Hide name and email": "隐藏姓名和邮箱",
+    "Context and quota indicator": "上下文与额度指示器",
+    "Same conversation each run": "每次沿用同一会话",
+    "New conversation each run": "每次新建会话",
+    "Clear Browsing Data?": "清除浏览数据？",
+    "Search tabs, files and more": "搜索标签页、文件等内容",
+    "Export Artifact": "导出产物",
+    "Network secrets": "网络密钥",
+    "Environment variables": "环境变量",
+    "Never exposed inside your environment. Injected by the proxy only on requests to allowed hosts.": "密钥不会暴露在环境中。只有请求发往允许的主机时，代理才会注入密钥。",
+    "Connect an account so the agent can run automations while you're offline.": "连接账号后，智能体可在你离线时运行自动化任务。",
+    "Set up in chat": "在对话中设置",
+    "From settings": "沿用设置",
+    "Show Automations": "显示自动化",
+    "Show Plugins": "显示插件",
+    "Seasonal touches": "节日特效",
+    "Only this conversation uses this preset.": "此权限预设仅用于当前会话。"
+  },
+  "preserve": [
+    {
+      "text": "data-mention-menu",
+      "kind": "technical",
+      "reason": "Keep mention names and paths, provider previews and recent commands in their source form."
+    },
+    {
+      "text": "fast-pick-viewport",
+      "kind": "technical",
+      "reason": "Keep file paths, code snippets and conversation data while translating picker controls."
+    },
+    {
+      "text": "browser-site-data-site",
+      "kind": "technical",
+      "reason": "Keep the site identifier when translating cookie counts or actions."
+    },
+    {
+      "text": "browser-site-data-no-match",
+      "kind": "technical",
+      "reason": "Translate the message around the original search query."
+    },
+    {
+      "text": "context-usage-indicator",
+      "kind": "technical",
+      "reason": "Translate the accessible caption while retaining the source percentage."
+    },
+    {
+      "text": "schedule-editor-conversation-mode",
+      "kind": "technical",
+      "reason": "Translate the visible option labels while retaining the continue/new values."
+    },
+    {
+      "text": "side-panel-new-tab-view",
+      "kind": "technical",
+      "reason": "Keep the displayed result names and original click targets while translating search and action controls."
+    },
+    {
+      "text": "environment-network-secrets-section",
+      "kind": "technical",
+      "reason": "Localize fixed credential controls and keep account and project credential data in its source form."
+    },
+    {
+      "text": "command-setup-script-input",
+      "kind": "technical",
+      "reason": "Translate the script label and the sample prefix while preserving Bash text and /env-setup."
+    },
+    {
+      "text": "confirm-delete-all-user-data",
+      "kind": "composed",
+      "reason": "The seven text fragments represent one deletion warning. Preserve its scope and the unaffected desktop and account data."
+    },
+    {
+      "text": "remote-automation-oauth-consent-callout",
+      "kind": "composed",
+      "reason": "Localize the offline authorization message, retaining the provided account or provider names."
+    },
+    {
+      "text": "data-select-popup",
+      "kind": "technical",
+      "reason": "Translate the visible preset options before the portal first paints. Keep the original values passed to its selection handler."
+    },
+    {
+      "text": "permissions-project-options",
+      "kind": "composed",
+      "reason": "Translate the fixed This Conversation heading within the permission menu while preserving identical authored titles."
+    },
+    {
+      "text": "context-usage-panel",
+      "kind": "composed",
+      "reason": "Format the split token count in the context panel without changing the source numbers or ordinary text."
+    }
+  ]
+}

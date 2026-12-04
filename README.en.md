@@ -15,7 +15,7 @@
   <a href="README.md">简体中文</a> | <a href="README.en.md">English</a>
 </p>
 
-Source version **v3.3.68** targets **Antigravity App 2.37.0 / VS Code extension 1.13.0**. This update localizes model upgrade and quota prompts, the plugin sign-in notice, tool permissions, approval choices, and plan progress.
+Source version **v3.3.69** targets **Antigravity App 2.38.0 / VS Code extension 1.14.0**. This update localizes automation conversation modes and offline prompts, account privacy, context usage, browser data controls, cloud environment settings, and side-panel search. It also preserves file names and conversation content in highlighted search results.
 
 This community project provides local Chinese patches, backup and restore for the desktop app and VS Code extension, plus an optional Chinese interaction plugin. Verified summaries from the Google and partner catalogs use the same translation in Featured, Marketplace, Installed, plugin details, and settings. Plugin names, publisher-authored command and skill instructions, custom content, and unmatched fields retain their original text. See the [2.35.0 maintenance record](docs/maintenance/antigravity-2.35.0.md) for UI and installation coverage and the [Linux portable installation record](docs/maintenance/linux-portable-install.md) for portable path support.
 
@@ -25,13 +25,13 @@ VS Code extension updates overwrite the local patch. After an extension update, 
 
 | Surface | Implementation | Verified scope |
 | --- | --- | --- |
-| Antigravity App | ASAR preload, native menu/dialog text, versioned backup and restore | See the maintenance record for the Windows x64 2.37.0 frontend review and candidate checks. See the portable installation record for the Linux x64 2.33.0 lifecycle. |
-| VS Code extension | Manifest, native menu and notification translation, local Webview proxy, separate backup/restore | See the [1.13.0 maintenance record](docs/maintenance/antigravity-2.33.1.md) for Windows installation, restoration and UI checks. |
+| Antigravity App | ASAR preload, native menu/dialog text, versioned backup and restore | See the maintenance record for the Windows x64 2.38.0 frontend review and candidate checks. See the portable installation record for the Linux x64 2.33.0 lifecycle. |
+| VS Code extension | Manifest, native menu and notification translation, local Webview proxy, separate backup/restore | Installation, repeat installation and restore passed on a copy of 1.14.0 on Windows. See the [1.13.0 maintenance record](docs/maintenance/antigravity-2.33.1.md) for the live UI checks. |
 | Community Chinese plugin | Chinese interaction rules and maintenance diagnostics | Optional, maintained by the antigravity-chinese community |
 | Standalone IDE and other IDE extensions | No dedicated localization installer | No adaptation claim |
 | Antigravity CLI | Preserves upstream behavior | CLI binaries and terminal UI are unchanged |
 
-See the [2.37.0 maintenance record](docs/maintenance/antigravity-2.37.0.md) for verification details. Gradually rolled-out features depend on account availability.
+See the [2.38.0 maintenance record](docs/maintenance/antigravity-2.38.0.md) for verification details. Gradually rolled-out features depend on account availability.
 
 ## Installation and use
 
