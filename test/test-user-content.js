@@ -244,7 +244,8 @@ test('2.38 settings badge and sidebar and appearance controls translate without 
 });
 
 test('2.38 voice markers and feedback localize when mounted after a call', async t => {
-  const { window, document } = await fixture(t, '<span id="outside">Rate call</span>');
+  const frames = translationFrames();
+  const { window, document } = await fixture(t, '<span id="outside">Rate call</span>', frames);
   const panel = document.createElement('section');
   panel.innerHTML = `
     <span data-testid="voice-chat-marker"><svg></svg>Started voice chat · 12:34 PM</span>
@@ -262,7 +263,7 @@ test('2.38 voice markers and feedback localize when mounted after a call', async
     <button data-testid="voice-call-feedback-chip-unrelated">Accurate</button>
     <div data-testid="user-input-step">Stopped voice chat · 2m 04s</div>`;
   document.body.append(panel);
-  await settle(window);
+  await frames.waitForTranslation(window);
   const text = selector => document.querySelector(selector).textContent;
   const feedback = panel.querySelector('[data-testid="voice-call-feedback"]');
   const details = feedback.lastElementChild;
@@ -281,7 +282,7 @@ test('2.38 voice markers and feedback localize when mounted after a call', async
   chip.textContent = 'Made things up';
   chip.setAttribute('data-testid', 'voice-call-feedback-chip-made_things_up');
   input.placeholder = 'Tell us anything else here (optional)';
-  await settle(window);
+  await frames.waitForTranslation(window);
   assert.equal(details.firstElementChild.textContent, '哪些方面有问题？可多选，也可以跳过。');
   assert.equal(chip.textContent, '编造内容');
   assert.equal(input.placeholder, '还有什么想补充的？（选填）');
@@ -290,7 +291,7 @@ test('2.38 voice markers and feedback localize when mounted after a call', async
   const thanks = document.createElement('span');
   thanks.textContent = 'Thanks for the feedback';
   feedback.replaceWith(thanks);
-  await settle(window);
+  await frames.waitForTranslation(window);
   assert.equal(thanks.textContent, '感谢你的反馈');
   assert.equal(text('#outside'), 'Rate call');
   assert.equal(text('[data-testid="voice-call-feedback-chip-unrelated"]'), 'Accurate');
@@ -300,6 +301,7 @@ test('2.38 voice markers and feedback localize when mounted after a call', async
 test('2.38 cloud automation expiry localizes duration and expired states while preserving trigger data', async t => {
   const upcoming = 'Credentials expire in 2d 0h 7m. Refresh credentials to keep this automation running';
   const expired = 'Credentials expired. This automation will not run until credentials are refreshed';
+  const frames = translationFrames();
   const { window, document } = await fixture(t, `
     <div data-testid="cloud-trigger-row" data-trigger-id="local-id">
       <span class="text-foreground truncate">Refresh all credentials</span>
@@ -308,7 +310,7 @@ test('2.38 cloud automation expiry localizes duration and expired states while p
     </div>
     <div role="tooltip">${upcoming}</div>
     <button>Refresh all credentials</button>
-    <div data-testid="user-input-step">${upcoming}</div>`);
+    <div data-testid="user-input-step">${upcoming}</div>`, frames);
   const warning = document.querySelector('[role="img"]');
   const tooltip = document.querySelector('[role="tooltip"]');
   assert.equal(warning.getAttribute('aria-label'), '凭据将在 2 天 0 小时 7 分钟 后过期。请刷新凭据以继续运行此自动化任务。');
@@ -327,7 +329,7 @@ test('2.38 cloud automation expiry localizes duration and expired states while p
     warning.dataset.credentialStatus = status;
     warning.setAttribute('aria-label', source);
     tooltip.textContent = source;
-    await settle(window);
+    await frames.waitForTranslation(window);
     assert.equal(warning.getAttribute('aria-label'), expected);
     assert.equal(tooltip.textContent, expected);
     assert.equal(warning.dataset.credentialStatus, status);
@@ -615,18 +617,7 @@ test('2.34 conversation permission presets translate labels and accessible names
 });
 
 test('2.34 settings permission rows and portaled options distinguish presets from other selects', async t => {
-  const frames = [];
-  const turn = () => new Promise(resolve => setImmediate(resolve));
-  async function drainTranslation(window) {
-    // Let the mutation observer schedule work before stepping through the frames.
-    await turn();
-    for (let i = 0; frames.length && i < 100; i++) {
-      for (const callback of frames.splice(0)) callback(window.performance.now());
-      await turn();
-    }
-    assert.equal(frames.length, 0, 'permission menu translation should finish within 100 frames');
-  }
-
+  const frames = translationFrames();
   const row = (id, name, description, value) => `
     <span id="dropdown-label-${id}">${name}</span><span id="dropdown-description-${id}">${description}</span>
     <button class="agy-select-trigger" aria-labelledby="dropdown-label-${id} dropdown-value-${id}" aria-describedby="dropdown-description-${id}">
@@ -640,13 +631,7 @@ test('2.34 settings permission rows and portaled options distinguish presets fro
     row('model', 'Remote', 'Select a model.', 'Auto') + `
     <select aria-labelledby="dropdown-label-local" aria-describedby="dropdown-description-local">
       <option value="Auto">Auto</option><option value="Turbo">Turbo</option></select>
-    <div data-select-popup></div>`, {
-    beforeStart(doc) {
-      doc.defaultView.requestAnimationFrame = callback => frames.push(callback);
-      doc.defaultView.setInterval = () => 0;
-    },
-    waitForInitialTranslation: drainTranslation
-  });
+    <div data-select-popup></div>`, frames);
   const value = id => document.getElementById('dropdown-value-' + id);
   assert.deepEqual(['project', 'local', 'remote', 'model'].map(id => value(id).textContent),
     ['自动审查', '完全权限', '完全权限', 'Auto']);
@@ -657,13 +642,13 @@ test('2.34 settings permission rows and portaled options distinguish presets fro
   popup.innerHTML = option('Auto', 'Automatically decide if commands run.') +
     option('Turbo (disabled by admin)', 'Run all commands without restrictions.') +
     option('Turbo', 'Run all commands without restrictions.') + option('Turbo', 'Video playback speed.');
-  await drainTranslation(window);
+  await frames.waitForTranslation(window);
   const labels = [...popup.querySelectorAll('.truncate')];
   assert.deepEqual(labels.map(el => el.textContent), ['自动审查', '完全权限（管理员已禁用）', '完全权限', '极速']);
   // Reuse text nodes between the two selects after both descriptions have been localized.
   labels[2].appendChild(labels[3].firstChild);
   labels[3].appendChild(labels[2].firstChild);
-  await drainTranslation(window);
+  await frames.waitForTranslation(window);
   assert.deepEqual(labels.slice(2).map(el => el.textContent), ['完全权限', '极速']);
 });
 
@@ -951,6 +936,26 @@ function settle(window) {
   return new Promise(resolve => window.setTimeout(resolve, 40));
 }
 
+function translationFrames() {
+  const pending = [];
+  const turn = () => new Promise(resolve => setImmediate(resolve));
+  return {
+    beforeStart(doc) {
+      doc.defaultView.requestAnimationFrame = callback => pending.push(callback);
+      doc.defaultView.setInterval = () => 0;
+    },
+    async waitForTranslation(window) {
+      // Let the mutation observer enqueue work before running the animation frames.
+      await turn();
+      for (let i = 0; pending.length && i < 100; i++) {
+        for (const callback of pending.splice(0)) callback(window.performance.now());
+        await turn();
+      }
+      assert.equal(pending.length, 0, 'translation should finish within 100 frames');
+    }
+  };
+}
+
 test('2.35 browser toolbar and tab menu localize fixed text and preserve security summaries', async t => {
   const { document } = await fixture(t, `
     <button data-testid="webview-url-bar-inspect-button" title="Inspect element to comment" aria-label="Inspect element to comment"></button>
@@ -1072,6 +1077,7 @@ test('2.35.2 active side question chrome translates with original quotes and con
 });
 
 test('2.36 floating composer translates controls and tracks draft visibility without changing drafts', async t => {
+  const frames = translationFrames();
   const { document, window } = await fixture(t, `
     <div data-testid="aux-pane-floating-composer" aria-label="Conversation input">
       <button data-testid="aux-pane-floating-composer-trigger" aria-labelledby="preview" aria-expanded="false">
@@ -1084,7 +1090,7 @@ test('2.36 floating composer translates controls and tracks draft visibility wit
         title="2 tasks running" aria-label="2 tasks running — restore split view"><span>2 tasks running</span></button>
       <button id="working" data-testid="aux-pane-floating-composer-status" data-status-kind="working"
         title="Settings" aria-label="Settings — restore split view"><span>Settings</span></button>
-    </div>`);
+    </div>`, frames);
   const get = id => document.getElementById(id);
   assert.equal(get('preview').textContent, '问点什么');
   assert.equal(get('preview').parentElement.getAttribute('aria-expanded'), 'false');
@@ -1103,11 +1109,11 @@ test('2.36 floating composer translates controls and tracks draft visibility wit
 
   get('preview').className = 'opacity-90';
   get('comments').firstChild.data = '5';
-  await settle(window);
+  await frames.waitForTranslation(window);
   assert.equal(get('preview').textContent, 'Ask anything');
   assert.equal(get('comments').textContent, '5 条评论');
   get('preview').className = 'opacity-60';
-  await settle(window);
+  await frames.waitForTranslation(window);
   assert.equal(get('preview').textContent, '问点什么');
 });
 
@@ -1144,7 +1150,7 @@ async function fixture(t, html, options = {}) {
   options.beforeStart?.(window.document);
   if (options.pluginDescriptions) window.eval(`(${installOfficialPluginDescriptionSourceCheck})(${JSON.stringify(officialPluginDescriptions)})`);
   window.eval(runtime);
-  await (options.waitForInitialTranslation || settle)(window);
+  await (options.waitForTranslation || settle)(window);
   return { window, document: window.document, translate: window.__AGY_TRANSLATE_EL__ };
 }
 
