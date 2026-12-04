@@ -169,6 +169,45 @@ test('switching a settings pane localizes its first paint while an older subtree
   assert.equal(background.lastChild.textContent, '设置');
 });
 
+test('permission select mounted in a separate portal is translated before its first frame', async t => {
+  const { document, frame, drain } = await fixture(t);
+  const background = document.createElement('div');
+  background.innerHTML = '<span>Settings</span>'.repeat(1200);
+  document.body.append(background);
+  await turn();
+  await frame();
+  assert.equal(background.lastChild.textContent, 'Settings');
+
+  const portal = document.createElement('div');
+  portal.setAttribute('data-base-ui-portal', '');
+  portal.innerHTML = `<div class="z-[6000]">
+    <div data-select-popup="" class="agy-overlay">
+      <div role="listbox">
+        <div role="option" class="agy-overlay-item" data-value="Auto">
+          <div><div class="truncate">Auto</div><span class="text-muted-foreground">Automatically decide if commands run.</span></div>
+        </div>
+        <div role="option" class="agy-overlay-item" data-value="Turbo">
+          <div><div class="truncate">Turbo</div><span class="text-muted-foreground">Run all commands without restrictions.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  document.body.append(portal);
+  await turn();
+  const options = [...portal.querySelectorAll('[role="option"]')];
+  assert.deepEqual(options.map(el => el.querySelector('.truncate').textContent), ['自动审查', '完全权限']);
+  assert.deepEqual(options.map(el => el.querySelector('.text-muted-foreground').textContent),
+    ['自动决定是否运行命令。', '无限制运行所有命令。']);
+  assert.deepEqual(options.map(el => el.dataset.value), ['Auto', 'Turbo']);
+  assert.equal(background.lastChild.textContent, 'Settings');
+  const label = options[0].querySelector('.truncate');
+  label.firstChild.data = 'Auto';
+  await turn();
+  assert.equal(label.textContent, '自动审查');
+  await drain();
+  assert.equal(background.lastChild.textContent, '设置');
+});
+
 test('foreground changes use a bounded first paint slice and translate again on reused nodes', async t => {
   const { document, drain } = await fixture(t);
   const portal = document.createElement('div');

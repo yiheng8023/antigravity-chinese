@@ -15,7 +15,7 @@
   <a href="README.md">简体中文</a> | <a href="README.en.md">English</a>
 </p>
 
-Source version **v3.3.68** targets **Antigravity App 2.37.0 / VS Code extension 1.13.0**. This update localizes model upgrade and quota prompts, the plugin sign-in notice, tool permissions, approval choices, and plan progress.
+Source version **v3.3.69** targets **Antigravity App 2.38.0 / VS Code extension 1.14.0**. This update localizes automation conversation modes and offline prompts, account privacy, context usage, browser data controls, cloud environment settings, and side-panel search. It also preserves file names and conversation content in highlighted search results.
 
 This community project provides local Chinese patches, backup and restore for the desktop app and VS Code extension, plus an optional Chinese interaction plugin. Verified summaries from the Google and partner catalogs use the same translation in Featured, Marketplace, Installed, plugin details, and settings. Plugin names, publisher-authored command and skill instructions, custom content, and unmatched fields retain their original text. See the [2.35.0 maintenance record](docs/maintenance/antigravity-2.35.0.md) for UI and installation coverage and the [Linux portable installation record](docs/maintenance/linux-portable-install.md) for portable path support.
 
@@ -25,13 +25,13 @@ VS Code extension updates overwrite the local patch. After an extension update, 
 
 | Surface | Implementation | Verified scope |
 | --- | --- | --- |
-| Antigravity App | ASAR preload, native menu/dialog text, versioned backup and restore | See the maintenance record for the Windows x64 2.37.0 frontend review and candidate checks. See the portable installation record for the Linux x64 2.33.0 lifecycle. |
-| VS Code extension | Manifest, native menu and notification translation, local Webview proxy, separate backup/restore | See the [1.13.0 maintenance record](docs/maintenance/antigravity-2.33.1.md) for Windows installation, restoration and UI checks. |
+| Antigravity App | ASAR preload, native menu/dialog text, versioned backup and restore | See the maintenance record for the Windows x64 2.38.0 frontend review and candidate checks. See the portable installation record for the Linux x64 2.33.0 lifecycle. |
+| VS Code extension | Manifest, native menu and notification translation, local Webview proxy, separate backup/restore | Installation, repeat installation and restore passed on a copy of 1.14.0 on Windows. See the [1.13.0 maintenance record](docs/maintenance/antigravity-2.33.1.md) for the live UI checks. |
 | Community Chinese plugin | Chinese interaction rules and maintenance diagnostics | Optional, maintained by the antigravity-chinese community |
 | Standalone IDE and other IDE extensions | No dedicated localization installer | No adaptation claim |
 | Antigravity CLI | Preserves upstream behavior | CLI binaries and terminal UI are unchanged |
 
-See the [2.37.0 maintenance record](docs/maintenance/antigravity-2.37.0.md) for verification details. Gradually rolled-out features depend on account availability.
+See the [2.38.0 maintenance record](docs/maintenance/antigravity-2.38.0.md) for verification details. Gradually rolled-out features depend on account availability.
 
 ## Installation and use
 
@@ -140,7 +140,7 @@ Thank you to everyone who helps maintain, test, and improve the localization. Gi
 | <a href="https://github.com/MizuIro-H"><img src="https://avatars.githubusercontent.com/u/123630455?s=64&v=4" width="32" height="32" alt="" /> MizuIro-H</a> | Reproduced the portable Linux detection problem on Bazzite, proposed a fix, and verified installation. [Issue #9](https://github.com/yiheng8023/antigravity-chinese/issues/9) |
 | <a href="https://github.com/tangyixiao"><img src="https://avatars.githubusercontent.com/u/115929632?s=64&v=4" width="32" height="32" alt="" /> tangyixiao</a> | Reported ambiguous permission preset labels, contributed a fix and regression tests, and verified the global settings UI. [PR #11](https://github.com/yiheng8023/antigravity-chinese/pull/11) |
 | <a href="https://github.com/Qiinn-71"><img src="https://avatars.githubusercontent.com/u/262174075?s=64&v=4" width="32" height="32" alt="" /> Qiinn-71</a> | Compared three installation states on Apple Silicon and traced the macOS update failure to signature verification. [Issue #12](https://github.com/yiheng8023/antigravity-chinese/issues/12) |
-| <a href="https://github.com/mitang-ai"><img src="https://avatars.githubusercontent.com/u/275678971?s=64&v=4" width="32" height="32" alt="" /> mitang-ai</a> | Proposed and tested Swarm UI and slash-command search highlight changes, and shared a plugin detail translation proposal. [PR #14](https://github.com/yiheng8023/antigravity-chinese/pull/14) · [Issue #15](https://github.com/yiheng8023/antigravity-chinese/issues/15) |
+| <a href="https://github.com/mitang-ai"><img src="https://avatars.githubusercontent.com/u/275678971?s=64&v=4" width="32" height="32" alt="" /> mitang-ai</a> | Proposed and tested Swarm UI and slash-command search highlight changes, shared a plugin detail translation proposal, and proposed localization changes for quota panels, references without a URI, and plugin suggestion cards in chat. [PR #14](https://github.com/yiheng8023/antigravity-chinese/pull/14) · [Issue #15](https://github.com/yiheng8023/antigravity-chinese/issues/15) · [PR #37 (under review)](https://github.com/yiheng8023/antigravity-chinese/pull/37) |
 | <a href="https://github.com/Kame-Lanlan"><img src="https://avatars.githubusercontent.com/u/152709450?s=64&v=4" width="32" height="32" alt="" /> Kame-Lanlan</a> | Reported a support gap for the Antigravity extension installed under `.vscode-server` on Linux. [Issue #23](https://github.com/yiheng8023/antigravity-chinese/issues/23) |
 | <a href="https://github.com/BH-0"><img src="https://avatars.githubusercontent.com/u/92411549?s=64&v=4" width="32" height="32" alt="" /> BH-0</a> | Reproduced the panel loading failure over Remote SSH on Ubuntu and provided the environment, reload steps, backend readiness log, and analysis of the forwarding port mismatch. [Issue #23 reproduction](https://github.com/yiheng8023/antigravity-chinese/issues/23#issuecomment-7209393590) |
 | <a href="https://github.com/jobs-y"><img src="https://avatars.githubusercontent.com/u/164606299?s=64&v=4" width="32" height="32" alt="" /> jobs-y</a> | Reported that the desktop `@` file picker translated highlighted parts of file names and provided a screenshot to help reproduce it. [Issue #38](https://github.com/yiheng8023/antigravity-chinese/issues/38) |

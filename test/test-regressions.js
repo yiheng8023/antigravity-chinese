@@ -74,6 +74,11 @@ test('reviewed component inventory catches omitted descriptions and changed upst
   const missingCardAction = { ...dictionary, exact: { ...dictionary.exact } };
   delete missingCardAction.exact['Deny with note'];
   assert.ok(checkInventory(missingCardAction, currentInventory).errors.some(e => e.includes('Deny with note')));
+  const incoming = require('./fixtures/app-2.38.0-ui.json');
+  const correct = checkInventory(dictionary, incoming);
+  assert.equal(correct.ok, true, correct.errors.join('\n'));
+  const wrongTranslation = { ...dictionary, exact: { ...dictionary.exact, 'Plugin permissions': '终端最近命令' } };
+  assert.deepEqual(checkInventory(wrongTranslation, incoming).errors, ['Unexpected UI translation: Plugin permissions']);
 });
 
 function extension(dir, version = '1.9.0', suffix = '') {

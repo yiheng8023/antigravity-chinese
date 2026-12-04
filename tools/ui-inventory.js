@@ -11,11 +11,18 @@ const { createI18nEngine } = require('../core/i18n-runtime');
 function checkInventory(dictionary, inventory, source) {
   const engine = createI18nEngine(dictionary);
   const errors = [];
+  const expected = inventory.expected || {};
   const all = inventory.ui.concat(inventory.preserve.map(item => item.text));
   if (new Set(all).size !== all.length) errors.push('Duplicate inventory text');
   for (const text of inventory.ui) {
     const translated = engine.translate(text);
     if (!translated || translated === engine.normalizeWhitespace(text)) errors.push('Missing UI translation: ' + text);
+    else if (Object.hasOwn(expected, text) && translated !== expected[text]) {
+      errors.push('Unexpected UI translation: ' + text);
+    }
+  }
+  for (const text of Object.keys(expected)) {
+    if (!inventory.ui.includes(text)) errors.push('Expected translation without reviewed UI entry: ' + text);
   }
   for (const item of inventory.preserve) {
     if (!item.reason || !['technical', 'example', 'grammar', 'composed'].includes(item.kind)) {
@@ -55,6 +62,7 @@ if (require.main === module) {
       require('../test/fixtures/app-2.35.2-ui.json'),
       require('../test/fixtures/app-2.36.0-ui.json'),
       require('../test/fixtures/app-2.37.0-ui.json'),
+      require('../test/fixtures/app-2.38.0-ui.json'),
     ];
     const hash = source && crypto.createHash('sha256').update(source).digest('hex');
     const selected = hash ? inventories.filter(i => i.source.sha256 === hash) : inventories;
