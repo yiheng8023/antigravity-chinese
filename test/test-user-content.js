@@ -52,6 +52,199 @@ test('2.35 automation form translates display text and preserves the draft and o
   ]);
 });
 
+test('2.38 new-tab search and export label translate while result titles and choices stay intact', async t => {
+  const { document, window } = await fixture(t, `
+    <section data-testid="side-panel-new-tab-view">
+      <input data-testid="new-tab-search-input" placeholder="Search tabs, files and more" value="Export Artifact">
+      <div data-testid="new-tab-group-Artifacts">Artifacts</div>
+      <button id="result" role="option" data-testid="new-tab-result-artifact__file:///Export%20Artifact"
+        title="Export Artifact"><span></span><span class="truncate">Export Artifact</span></button>
+      <button data-testid="new-tab-result-action__open-file" id="action"><span>Open File</span></button>
+      <button data-testid="artifact-row" title="Export Artifact" id="artifact">
+        <span class="agy-hover-label min-w-0 truncate">Export Artifact</span>
+      </button>
+    </section>
+    <button id="export" title="Export Artifact" aria-label="Export Artifact">Export Artifact</button>`);
+  const get = id => document.getElementById(id);
+  const search = document.querySelector('input');
+  assert.equal(search.placeholder, '搜索标签页、文件等内容');
+  assert.equal(search.value, 'Export Artifact');
+  assert.equal(document.querySelector('[data-testid="new-tab-group-Artifacts"]').textContent, '产物文档');
+  assert.notEqual(get('action').textContent, 'Open File');
+  assert.equal(get('export').textContent, '导出产物');
+  assert.equal(get('export').title, '导出产物');
+  assert.equal(get('export').getAttribute('aria-label'), '导出产物');
+  for (const id of ['result', 'artifact']) {
+    assert.equal(get(id).textContent.trim(), 'Export Artifact');
+    assert.equal(get(id).title, 'Export Artifact');
+  }
+  let opened;
+  get('result').onclick = () => { opened = 'file:///Export%20Artifact'; };
+  get('result').click();
+  assert.equal(opened, 'file:///Export%20Artifact');
+  search.placeholder = 'Search or enter a URL';
+  await settle(window);
+  assert.equal(search.placeholder, '搜索或输入网址');
+  assert.equal(search.value, 'Export Artifact');
+});
+
+test('2.38 global and project environment settings translate controls and keep credential and script data', async t => {
+  const script = 'npm ci &amp;&amp; npm run build';
+  const { document } = await fixture(t, `
+    <div class="settings-modal-container">
+      <h2>环境</h2>
+      <p id="global">Configure global network secrets and environment variables for your cloud environments.</p>
+      <h2><div class="flex items-center gap-2 h-7"><span id="project" class="truncate inline-block text-xl font-medium">Network secrets</span>
+        <button aria-label="Edit project name"></button></div></h2>
+      <p id="intro">Manage project resources and settings.</p>
+      <span id="permissions">Configure what the agent can do in local and cloud conversations. <a href="https://example.com">Learn more</a>.</span>
+      <span id="dropdown-label-cloud">Cloud</span>
+      <span id="dropdown-description-cloud">Controls permissions for cloud conversations.</span>
+      <button class="agy-select-trigger" aria-labelledby="dropdown-label-cloud dropdown-value-cloud" aria-describedby="dropdown-description-cloud">
+        <span id="dropdown-value-cloud" class="truncate">Auto</span>
+      </button>
+      <span id="outside">Cloud</span>
+      <div data-testid="command-setup-script-input">
+        <label>Setup script</label><p id="setup">A bash script run in your cloud environment after cloning repositories (or configure interactively in chat with /env-setup).</p>
+        <textarea placeholder="example:\n${script}" id="script">${script}</textarea>
+      </div>
+      <section data-testid="environment-network-secrets-section">
+        <h3 id="secrets">Network secrets</h3><button id="add">+ Add secret</button>
+        <p id="empty">No global network secrets saved yet.</p>
+        <div data-testid="credential-row-example">
+          <span class="font-medium text-foreground" id="credential">Network secrets</span>
+          <span class="text-sm whitespace-pre-wrap" id="metadata">Settings</span>
+          <button title="Replace Secret" id="replace">Replace</button>
+        </div>
+      </section>
+      <section data-testid="environment-env-vars-section">
+        <h3 id="env">Environment variables</h3><button id="add-env">+ Add variable</button>
+        <p id="no-env">No environment variables saved for this project yet.</p>
+      </section>
+      <div data-testid="credential-modal">
+        <label for="cred-raw-env" id="key">Key</label><input id="cred-raw-env" value="APP_ENV">
+        <label for="cred-raw-val" id="value">Value</label>
+        <textarea id="cred-raw-val" placeholder="Enter value (hidden after saving; multiline supported)">Network secrets</textarea>
+        <div data-testid="credential-host-chips"><span id="host">login.example.com</span></div>
+      </div>
+    </div>`);
+  const get = id => document.getElementById(id);
+  const text = id => get(id).textContent;
+  assert.equal(text('global'), '为云端环境配置全局网络密钥和环境变量。');
+  assert.equal(text('intro'), '管理项目资源和设置。');
+  assert.match(text('permissions'), /^配置智能体在本地和云端会话中可以执行的操作。/);
+  assert.equal(text('dropdown-label-cloud'), '云端');
+  assert.equal(text('dropdown-description-cloud'), '管理云端会话的权限。');
+  assert.equal(text('dropdown-value-cloud'), '自动审查');
+  assert.equal(text('outside'), 'Cloud');
+  assert.match(text('setup'), /通过 \/env-setup/);
+  assert.equal(get('script').placeholder, '示例：\nnpm ci && npm run build');
+  assert.equal(get('script').value, 'npm ci && npm run build');
+  assert.equal(text('secrets'), '网络密钥');
+  assert.equal(text('add'), '+ 添加密钥');
+  assert.equal(text('empty'), '尚未保存全局网络密钥。');
+  assert.equal(text('env'), '环境变量');
+  assert.equal(text('add-env'), '+ 添加变量');
+  assert.equal(text('no-env'), '此项目尚未保存环境变量。');
+  assert.equal(get('replace').title, '替换密钥');
+  assert.equal(text('key'), '变量名');
+  assert.equal(text('value'), '变量值');
+  assert.equal(get('cred-raw-env').value, 'APP_ENV');
+  assert.equal(get('cred-raw-val').value, 'Network secrets');
+  assert.match(get('cred-raw-val').placeholder, /^输入值/);
+  assert.equal(text('host'), 'login.example.com');
+  assert.equal(text('project'), 'Network secrets');
+  assert.equal(text('credential'), 'Network secrets');
+  assert.equal(text('metadata'), 'Settings');
+});
+
+test('2.38 account deletion and offline automation translate complete prompts and retain provider names', async t => {
+  const warning = [
+    'This permanently deletes all of your ', 'Cloud Agents',
+    ' conversations, projects, scheduled tasks, connected plugins and settings, and stops any running ', 'cloud agents',
+    ". It can't be undone. Data in the desktop app and your Google account are not affected, and you can keep using ",
+    'Cloud Agents', ' afterwards.'
+  ];
+  const { document } = await fixture(t, `
+    <section><h3 id="cloud">Cloud Agents Data</h3><span id="row">Delete all Cloud Agents data</span>
+      <p id="description">Permanently delete your cloud conversations, projects, scheduled tasks, connected plugins and settings. Data in the desktop app and your Google account are not affected.</p></section>
+    <div role="dialog"><h2 id="heading">Delete All Cloud Agents Data?</h2>
+      <p id="warning"></p><button data-testid="confirm-delete-all-user-data">Delete All Data</button></div>
+    <div data-testid="user-input-step"><p id="authored"></p></div>
+    <div data-testid="remote-automation-oauth-consent-callout">
+      <span id="connection">Connect an account so the agent can run automations while you're offline.</span>
+    </div>
+    <div data-testid="new-sidecar-oauth-consent-prompt">
+      <span id="provider">Connect an account for Export Artifact so the agent can run automations while you're offline.</span>
+    </div>
+    <section id="card" data-testid="remote-automation-chat-card" aria-label="Set up remote automation in chat">
+      <p id="card-title">Set up or change a remote automation in chat</p>
+      <p id="card-description">Describe what should run and when — the agent will ask any follow-up questions and configure the schedule for you.</p>
+      <button id="card-action" data-testid="remote-automation-chat-setup"><span aria-hidden="true"></span>Set up in chat</button>
+    </section>`, {
+    beforeStart(doc) {
+      for (const id of ['warning', 'authored']) {
+        doc.getElementById(id).append(...warning.map(part => doc.createTextNode(part)));
+      }
+    }
+  });
+  const get = id => document.getElementById(id);
+  const text = id => get(id).textContent;
+  assert.equal(text('cloud'), '云端智能体数据');
+  assert.equal(text('row'), '删除所有云端智能体数据');
+  assert.match(text('description'), /^永久删除你的云端会话.*桌面应用和 Google 账号中的数据不受影响。$/);
+  assert.equal(text('heading'), '删除所有云端智能体数据？');
+  assert.equal(text('warning'),
+    '这会永久删除你的所有云端智能体会话、项目、定时任务、已连接插件和设置，并停止正在运行的云端智能体。此操作无法撤销。桌面应用和 Google 账号中的数据不受影响，之后仍可继续使用云端智能体。');
+  assert.equal(text('authored'), warning.join(''));
+  assert.equal(text('connection'), '连接账号后，智能体可在你离线时运行自动化任务。');
+  assert.equal(text('provider'), '请为 Export Artifact 连接账号，以便智能体在你离线时运行自动化任务。');
+  assert.equal(get('card').getAttribute('aria-label'), '在对话中设置远程自动化任务');
+  assert.equal(text('card-title'), '在对话中设置或更改远程自动化任务');
+  assert.equal(text('card-description'), '描述要运行的任务和时间。智能体会在需要时追问，并为你设置运行计划。');
+  assert.equal(text('card-action'), '在对话中设置');
+});
+
+test('2.38 settings badge and sidebar and appearance controls translate without changing toggles', async t => {
+  const { document } = await fixture(t, `
+    <div data-testid="permissions-preset-option-auto">
+      <span class="truncate">Auto</span>
+      <span data-testid="permissions-default-tag"><div data-tooltip-id="hint"><span>From settings</span></div></span>
+    </div>
+    <div role="tooltip">Your This Computer setting</div>
+    <div role="menu">
+      <div role="menuitem" data-testid="customize-advanced-subtitle"><span>Subtitle</span></div>
+      <div role="menuitemcheckbox" aria-checked="true" aria-label="Show Automations" data-testid="customize-filter-scheduled">Show Automations</div>
+      <div role="menuitemcheckbox" aria-checked="false" aria-label="Show Plugins" data-testid="customize-filter-plugins">Show Plugins</div>
+      <div role="menuitemcheckbox" aria-label="Show Workspace + Worktree" data-testid="customize-subtitles">Workspace + Worktree</div>
+    </div>
+    <section data-testid="seasonal-touches-setting-row">
+      <span>Seasonal touches</span><p>Small holiday details through Jan 1</p>
+      <button role="switch" aria-checked="true" aria-label="Seasonal touches"></button>
+    </section>
+    <div data-testid="user-input-step" id="authored">Subtitle<span>From settings</span><span>Seasonal touches</span></div>`);
+  const get = id => document.querySelector('[data-testid="' + id + '"]');
+  assert.equal(get('permissions-preset-option-auto').querySelector('.truncate').textContent, '自动审查');
+  assert.equal(get('permissions-default-tag').textContent, '沿用设置');
+  assert.equal(document.querySelector('[role="tooltip"]').textContent, '您在此电脑上的设置');
+  assert.equal(get('customize-advanced-subtitle').textContent, '副标题');
+  for (const [id, label, checked] of [['scheduled', '显示自动化', 'true'], ['plugins', '显示插件', 'false']]) {
+    const filter = get('customize-filter-' + id);
+    assert.equal(filter.textContent, label);
+    assert.equal(filter.getAttribute('aria-label'), label);
+    assert.equal(filter.getAttribute('aria-checked'), checked);
+  }
+  const subtitles = get('customize-subtitles');
+  assert.equal(subtitles.textContent, '工作区 + 工作树');
+  assert.equal(subtitles.getAttribute('aria-label'), '显示工作区和工作树');
+  const seasonal = get('seasonal-touches-setting-row');
+  assert.equal(seasonal.querySelector('span').textContent, '节日特效');
+  assert.equal(seasonal.querySelector('p').textContent, '节日装饰持续到 1 月 1 日，当天仍会显示。');
+  assert.equal(seasonal.querySelector('[role="switch"]').getAttribute('aria-label'), '节日特效');
+  assert.equal(seasonal.querySelector('[role="switch"]').getAttribute('aria-checked'), 'true');
+  assert.equal(document.getElementById('authored').textContent, 'SubtitleFrom settingsSeasonal touches');
+});
+
 test('2.35 sentence case setting titles and split plan labels localize without changing user text', async t => {
   const cases = [
     ['Prevent sleep', '阻止系统休眠'],
@@ -229,6 +422,10 @@ test('2.34 conversation permission presets translate labels and accessible names
   const { document, window } = await fixture(t, `
     <button data-testid="permissions-selector-trigger" aria-label="Agent permissions preset selector, current: Auto"><span>Auto</span></button>
     <div data-testid="permissions-menu">
+      <div data-testid="permissions-project-options"><div class="flex items-center gap-1">
+        <span id="permission-scope">This Conversation</span>
+        <span data-testid="permissions-override-info-icon" role="img" aria-label="Only this conversation uses this preset."></span>
+      </div></div>
       <div role="menuitem" data-testid="permissions-preset-option-auto"><span class="truncate">Auto</span></div>
       <div role="menuitem" data-testid="permissions-preset-option-turbo"><span class="truncate"><span><span class="truncate">Turbo</span>
         <span data-testid="permissions-default-tag">Default</span></span></span></div>
@@ -236,11 +433,15 @@ test('2.34 conversation permission presets translate labels and accessible names
         <span class="truncate text-muted-foreground">Turbo</span></div>
     </div>
     <div id="other"><span>Auto</span><span>Turbo</span></div>
+    <div id="conversation-name">This Conversation</div>
     <section data-testid="user-message-content"><span>Auto</span><span>Turbo</span></section>`);
   const trigger = document.querySelector('button');
   const menus = document.querySelector('[data-testid="permissions-menu"]');
   assert.equal(trigger.textContent, '自动审查');
   assert.equal(trigger.getAttribute('aria-label'), '智能体权限预设选择器，当前：自动审查');
+  assert.equal(document.getElementById('permission-scope').textContent, '此会话');
+  assert.equal(document.getElementById('conversation-name').textContent, 'This Conversation');
+  assert.equal(menus.querySelector('[data-testid="permissions-override-info-icon"]').getAttribute('aria-label'), '此权限预设仅用于当前会话。');
   assert.equal(menus.querySelector('[data-testid="permissions-preset-option-auto"] .truncate').textContent, '自动审查');
   assert.equal(menus.querySelector('[data-testid="permissions-preset-option-turbo"] .truncate .truncate').textContent, '完全权限');
   assert.equal(menus.querySelector('[data-testid="permissions-use-global-settings"] .text-muted-foreground').textContent, '完全权限');
@@ -1119,6 +1320,7 @@ test('builtin slash descriptions serialize CustomEvent detail across Electron co
   const goalSrc = 'Run until the specified goal is completely finished.';
   const boostSrc = 'Invoke the Boost multi-agent orchestrator for complex tasks.';
   const btwSrc = 'Ask a quick question without interrupting the main conversation.';
+  const feedbackSrc = 'Send feedback or report a problem.';
   let sawObjectDetail = false;
   let sawStringDetail = false;
 
@@ -1140,6 +1342,19 @@ test('builtin slash descriptions serialize CustomEvent detail across Electron co
         <span data-testid="menu-option-label">btw</span>
         <span data-testid="menu-option-description" dir="auto">${btwSrc}</span>
       </div>
+      <div role="option" id="opt-feedback-builtin">
+        <span data-testid="menu-option-label">feedback</span>
+        <span data-testid="menu-option-description" dir="auto">${feedbackSrc}</span>
+      </div>
+      <div role="option" id="opt-mention-folder">
+        <span data-testid="menu-option-label">TypeListPanel.vue</span>
+        <span data-testid="menu-option-description" dir="rtl"><span dir="ltr"><span>Open</span>/src</span></span>
+      </div>
+      <div role="option"><div data-testid="menu-category-row">
+        <span><span class="google-symbols">gavel</span></span>
+        <span id="cat-mcp-heading" data-testid="menu-option-label">MCP Servers</span>
+        <span id="cat-mcp-desc" data-testid="menu-option-description" dir="auto">Open</span>
+      </div></div>
     </div>`, {
     builtinSlash: true,
     beforeStart(doc) {
@@ -1161,6 +1376,7 @@ test('builtin slash descriptions serialize CustomEvent detail across Electron co
       attachOptionFiber(doc.querySelector('#opt-boost-com [data-testid="menu-option-description"]'), makeSystemSlash('boost', boostSrc));
       attachOptionFiber(doc.querySelector('#opt-btw-builtin [data-testid="menu-option-description"]'), makeRecipe('btw', 'btw', btwSrc));
       attachOptionFiber(doc.querySelector('#opt-btw-custom [data-testid="menu-option-description"]'), makeRecipe('file:///custom/btw.md', 'btw', btwSrc));
+      attachOptionFiber(doc.querySelector('#opt-feedback-builtin [data-testid="menu-option-description"]'), makeSystemSlash('feedback', feedbackSrc));
     }
   });
 
@@ -1171,6 +1387,10 @@ test('builtin slash descriptions serialize CustomEvent detail across Electron co
   assert.equal(document.querySelector('#opt-goal-com [data-testid="fuzzy-match-highlight"]').tagName, 'SPAN');
   assert.equal(document.querySelector('#opt-btw-builtin [data-testid="menu-option-description"]').textContent, '在不打断主对话的前提下快速提出一个旁路问题。');
   assert.equal(document.querySelector('#opt-btw-custom [data-testid="menu-option-description"]').textContent, btwSrc);
+  assert.equal(document.querySelector('#opt-feedback-builtin [data-testid="menu-option-description"]').textContent, '发送反馈或报告问题。');
+  assert.equal(document.querySelector('#opt-mention-folder [data-testid="menu-option-description"]').textContent, 'Open/src');
+  assert.equal(document.getElementById('cat-mcp-heading').textContent, 'MCP 服务');
+  assert.equal(document.getElementById('cat-mcp-desc').textContent, '打开');
 });
 
 test('complete shortcut rows translate descriptions and toggle labels while authored copies stay intact', async t => {
@@ -1783,6 +2003,31 @@ test('App 2.29 quoted file pills retain file names without blocking unrelated bu
   }
 });
 
+test('2.37 mentions preserve search-highlighted file names and folder paths', async t => {
+  const { window, document } = await fixture(t, `
+    <div data-mention-menu role="listbox" aria-label="Mentions">
+      <div data-testid="menu-section-header">Files</div>
+      <div role="option" aria-selected="false"><div>
+        <span id="file-name" data-testid="menu-option-label"><span><span id="highlight" data-testid="fuzzy-match-highlight">Type</span>ListPanel.vue</span></span>
+        <span id="folder" data-testid="menu-option-description" dir="rtl"><span dir="ltr"><span>Open</span>/src</span></span>
+      </div></div>
+      <div role="option"><div data-testid="menu-category-row"><span id="category" data-testid="menu-option-label">File</span></div></div>
+      <div>No matching results</div>
+    </div>
+    <span id="outside" data-testid="menu-option-label">Type</span>`);
+  const el = id => document.getElementById(id);
+  assert.equal(el('file-name').textContent, 'TypeListPanel.vue');
+  assert.equal(el('folder').textContent, 'Open/src');
+  assert.equal(el('category').textContent, '文件');
+  assert.equal(el('outside').textContent, '类型');
+  assert.equal(document.querySelector('[data-mention-menu]').getAttribute('aria-label'), '提及');
+  assert.equal(document.querySelector('[data-mention-menu]').lastElementChild.textContent, '无匹配结果');
+  assert.equal(el('file-name').closest('[role="option"]').getAttribute('aria-selected'), 'false');
+  el('highlight').firstChild.data = 'Settings';
+  await settle(window);
+  assert.equal(el('file-name').textContent, 'SettingsListPanel.vue');
+});
+
 test('the explicit localization skip marker protects its entire subtree', async t => {
   const { document } = await fixture(t, `
     <section data-ag-localization-skip title="Settings">
@@ -1793,6 +2038,124 @@ test('the explicit localization skip marker protects its entire subtree', async 
   assert.equal(document.querySelector('section button').textContent, 'New conversation');
   assert.equal(document.querySelector('section button').title, 'Settings');
   assert.equal(document.querySelector('#ui').textContent, '设置');
+});
+
+test('2.38 search results preserve file, code and conversation text and keep picker actions usable', async t => {
+  const highlight = text => `<span data-testid="fuzzy-match-highlight">${text}</span>`;
+  const result = (id, name, label, description = '') => `<div role="option" data-item-id="${id}" data-testid="fastpick-item-${id}">
+    <div><div><div><span class="font-normal truncate"><span class="min-w-0 truncate" id="${name}"><span>${label}</span></span></span></div>
+    ${description ? `<span class="min-w-0 truncate text-sm opacity-50"><bdi dir="ltr" id="${name}-description"><span>${description}</span></bdi></span>` : ''}
+    </div></div><button title="Open" aria-label="Open">Open</button></div>`;
+  const fileId = 'file:///C:/workspace/TypeListPanel.vue';
+  const { document } = await fixture(t, `<div data-testid="fast-pick-viewport">
+    <div role="listbox"><div id="files-heading">Files</div>
+    ${result(fileId, 'file', highlight('Type') + 'ListPanel.vue', highlight('Open') + '/src')}
+    ${result('file:///C:/workspace/main.ts#L2', 'code', 'main.ts', 'const label = "' + highlight('Open') + '";')}
+    ${result('12345678-1234-1234-8234-123456789abc', 'conversation', highlight('Settings') + ' audit', 'Click ' + highlight('Download') + ' twice.')}
+    ${result('C:\\workspace\\Settings', 'directory', 'Settings')}
+    ${result('workbench.openSettings', 'command', 'Settings')}
+    </div></div>`);
+  const get = id => document.getElementById(id).textContent;
+  assert.equal(get('file'), 'TypeListPanel.vue');
+  assert.equal(get('file-description'), 'Open/src');
+  assert.equal(get('code-description'), 'const label = "Open";');
+  assert.equal(get('conversation'), 'Settings audit');
+  assert.equal(get('conversation-description'), 'Click Download twice.');
+  assert.equal(get('directory'), 'Settings');
+  assert.equal(get('command'), '设置');
+  assert.equal(get('files-heading'), '文件列表');
+  const row = document.querySelector(`[data-item-id="${fileId}"]`);
+  let selected;
+  row.addEventListener('click', () => { selected = row.getAttribute('data-item-id'); });
+  row.click();
+  assert.equal(selected, fileId);
+  assert.equal(row.querySelector('button').title, '打开');
+  assert.equal(row.querySelector('button').getAttribute('aria-label'), '打开');
+});
+
+test('2.38 mention metadata preserves MCP server names, recent commands and hover labels', async t => {
+  const { document } = await fixture(t, `<div data-mention-menu role="listbox">
+    <div role="option"><div data-testid="menu-category-row">
+      <span><span class="google-symbols">gavel</span></span><span id="mcp" data-testid="menu-option-label">Settings</span>
+    </div></div>
+    <div role="option"><div data-testid="menu-category-row">
+      <span><span class="google-symbols">gavel</span></span><span id="group" data-testid="menu-option-label">MCP Servers</span>
+      <span data-testid="menu-option-description" dir="auto">Browse MCP resources</span>
+    </div></div>
+    <div role="option"><div>
+      <span><span class="google-symbols">terminal</span></span><span data-testid="menu-option-label">Shell</span>
+      <span id="recent" data-testid="menu-option-description" dir="auto"><span data-testid="fuzzy-match-highlight">Open</span></span>
+    </div></div></div>
+    <div data-mention-menu><div id="hover" data-testid="hover-card-title" title="Settings">Settings</div>
+      <div id="subtitle" data-testid="hover-card-subtitle">Open</div></div>
+    <button id="control">Open</button>`);
+  const get = id => document.getElementById(id).textContent;
+  assert.equal(get('mcp'), 'Settings');
+  assert.equal(get('group'), 'MCP 服务');
+  assert.equal(get('recent'), 'Open');
+  assert.equal(get('hover'), 'Settings');
+  assert.equal(document.getElementById('hover').title, 'Settings');
+  assert.equal(get('subtitle'), 'Open');
+  assert.equal(get('control'), '打开');
+});
+
+test('2.38 browser data and context labels translate without changing displayed site or search data', async t => {
+  const { document, window } = await fixture(t, `
+    <section data-testid="browser-site-data-dialog">
+      <h2>Cookies by Site</h2>
+      <ul aria-label="Sites with cookies">
+        <li data-testid="browser-site-data-site" data-site="Settings">
+          <span id="site" class="truncate">Settings</span><span id="count">5 cookies</span>
+          <button id="delete" data-testid="browser-site-data-delete" aria-label="Delete cookies for Settings"></button>
+        </li>
+      </ul>
+      <p id="error" data-testid="browser-site-data-delete-error">Couldn't delete cookies for <!-- -->Settings<!-- -->. Try again.</p>
+      <p id="query" data-testid="browser-site-data-no-match">No sites match “<!-- -->Open Settings<!-- -->”.</p>
+    </section>
+    <button id="context" data-testid="context-usage-indicator" aria-label="Context window about 87% full, compacted since the last response"></button>
+    <div data-testid="context-usage-panel">
+      <div id="context-title">Context Window</div>
+      <span id="used">87<!-- -->% used</span>
+      <span id="tokens" class="text-muted-foreground"></span>
+      <span id="plain-tokens" class="text-muted-foreground">490K of 1.5M tokens</span>
+      <div id="chart" role="img" aria-label="87% of the context window used"></div>
+      <dt id="available">Free</dt>
+    </div>
+    <div id="ordinary">Settings</div>
+    <span id="quoted-tokens" class="text-muted-foreground">486K of 512K tokens</span>
+  `, {
+    beforeStart(doc) {
+      doc.getElementById('tokens').append(...['486K', ' of', ' ', '512K', ' tokens'].map(text => doc.createTextNode(text)));
+      for (const id of ['error', 'query']) {
+        const el = doc.getElementById(id);
+        for (const child of [...el.childNodes]) {
+          if (child.nodeType === 8) child.remove();
+        }
+      }
+    }
+  });
+  const get = id => document.getElementById(id);
+  assert.equal(document.querySelector('h2').textContent, '按网站管理 Cookie');
+  assert.equal(get('site').textContent, 'Settings');
+  assert.equal(get('count').textContent, '5 个 Cookie');
+  assert.equal(get('delete').getAttribute('aria-label'), '删除 Settings 的 Cookie');
+  assert.equal(get('error').textContent, '无法删除 Settings 的 Cookie，请重试。');
+  assert.equal(get('query').textContent, '没有网站与“Open Settings”匹配。');
+  assert.equal(get('context').getAttribute('aria-label'), '上下文窗口已使用约 87%，上次回复后已压缩');
+  assert.equal(get('context-title').textContent, '上下文窗口');
+  assert.equal(get('chart').getAttribute('aria-label'), '上下文窗口已使用 87%');
+  assert.equal(get('used').textContent, '87% 已使用');
+  assert.equal(get('tokens').textContent, '486K / 512K Token');
+  assert.equal(get('plain-tokens').textContent, '490K / 1.5M Token');
+  assert.equal(get('quoted-tokens').textContent, '486K of 512K tokens');
+  assert.equal(get('available').textContent, '可用');
+  assert.equal(get('ordinary').textContent, '设置');
+  get('tokens').firstChild.data = '496K';
+  await settle(window);
+  assert.equal(get('tokens').textContent, '496K / 512K Token');
+  document.body.append(get('tokens'));
+  await settle(window);
+  assert.equal(get('tokens').textContent, '496K of 512K tokens');
 });
 
 test('ordinary settings paragraphs and controls still translate next to protected content', async t => {
