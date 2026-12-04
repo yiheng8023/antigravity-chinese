@@ -1,6 +1,6 @@
 {
   "version": "3.3.70",
-  "buildTime": "2026-12-04T04:51:06.742Z",
+  "buildTime": "2026-12-04T09:21:54.531Z",
   "exact": {
     "Runs on this machine": "在此电脑上运行",
     "Runs in a cloud environment": "在云端环境中运行",
@@ -3662,6 +3662,7 @@
     "Sign in required": "需要登录",
     "Starting": "正在启动",
     "Restart": "重启",
+    "Suggested plugin:": "推荐插件：",
     "Ask anything": "问点什么",
     "Conversation input": "会话输入区",
     "Subagent needs approval": "子智能体需要批准",
@@ -4955,6 +4956,9 @@
     "No message text": "没有消息文本",
     "Conversation turns": "会话轮次",
     "here": "此处",
+    "Daily limit": "每日限额",
+    "Daily Limit": "每日限额",
+    "Checking access...": "正在检查访问权限...",
     "Runs in": "运行会话",
     "Same conversation each run": "每次沿用同一会话",
     "New conversation each run": "每次新建会话",
