@@ -37,6 +37,57 @@ function installOfficialPluginDescriptionSourceCheck(descriptions) {
       return (props.to === '/customizations/marketplaces/$marketplace/plugins/$pluginId' ||
         props.to === '/customizations/plugins/$pluginId') && hasCatalogOrigin(props.search, entry);
     }
+    const suggestionCard = card.closest('[data-testid="plugin-suggestion-card"]');
+    if (suggestionCard) {
+      if (props.badge?.props?.children === 'Skill' ||
+          props.to === '/customizations/marketplaces/$marketplace/skills/$skillId' ||
+          props.action?.props?.forceDisabled) {
+        return false;
+      }
+      if ((props.to === '/customizations/marketplaces/$marketplace/plugins/$pluginId' ||
+          props.to === '/customizations/plugins/$pluginId') &&
+          hasCatalogOrigin(props.search, entry)) {
+        return true;
+      }
+      for (let cursor = owner.return; cursor; cursor = cursor.return) {
+        const hostProps = cursor.memoizedProps;
+        const single = hostProps?.plugin || hostProps?.installedPlugin;
+        if (single && hasInstalledOrigin(single, entry) && single.description === source &&
+            (single.displayName || single.name) === props.name) {
+          return true;
+        }
+        const plugins = hostProps?.plugins || hostProps?.installedPlugins;
+        if (Array.isArray(plugins)) {
+          const matches = plugins.filter(plugin =>
+            plugin?.name === entry.plugin && (plugin.displayName || plugin.name) === props.name);
+          if (matches.length === 1 && hasInstalledOrigin(matches[0], entry) && matches[0].description === source) {
+            return true;
+          }
+          return false;
+        }
+        const catalog = hostProps?.catalogEntry;
+        if (catalog) {
+          return catalog.kind?.case === 'plugin' && catalog.description === source &&
+            hasCatalogOrigin(catalog, entry) && (catalog.displayName || catalog.name || entry.plugin) === props.name;
+        }
+        if (cursor.stateNode === suggestionCard && cursor.return?.memoizedState) {
+          let hook = cursor.return.memoizedState;
+          for (let h = 0; hook && h < 24; h++, hook = hook.next) {
+            const val = hook.memoizedState;
+            const plugin = val?.plugin || (val?.$typeName === 'exa.language_server_pb.Plugin' ? val : null);
+            if (plugin && hasInstalledOrigin(plugin, entry) && plugin.description === source &&
+                (plugin.displayName || plugin.name) === props.name) {
+              return true;
+            }
+            const ce = val?.catalogEntry || (val?.kind?.case === 'plugin' ? val : null);
+            if (ce && ce.kind?.case === 'plugin' && ce.description === source && hasCatalogOrigin(ce, entry)) {
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    }
     if (!card.closest('[data-testid="customizations-installed"] [data-testid="customizations-installed-plugins"]')) return false;
     for (let list = owner.return; list; list = list.return) {
       const plugins = list.memoizedProps?.plugins;

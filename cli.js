@@ -13,6 +13,7 @@ const { execSync } = require('child_process');
 const { getUnpackArgs, verifyUnpackedOutput } = require('./core/asar-unpack');
 const { patchSwarmFrames } = require('./core/swarm-frame-patch');
 const { installOfficialPluginDescriptionSourceCheck } = require('./core/official-plugin-description-source');
+const { installModelQuotaSourceCheck } = require('./core/model-quota-source');
 
 const PROJECT_ROOT = __dirname;
 const DICT_PATH = path.join(PROJECT_ROOT, 'dict', 'zh-CN.json');
@@ -214,6 +215,7 @@ function getBundleScript() {
   const runtimeContent = fs.readFileSync(RUNTIME_PATH, 'utf-8');
   const pluginDescriptions = fs.readFileSync(path.join(PROJECT_ROOT, 'dict/scoped/official-plugin-descriptions.json'), 'utf-8');
   const checkPluginSource = `(${installOfficialPluginDescriptionSourceCheck})(${pluginDescriptions.trim()});`;
+  const checkQuotaSource = `(${installModelQuotaSourceCheck})();`;
 
   return `
 // --- Antigravity Chinese Localization Injection Start ---
@@ -223,7 +225,7 @@ function getBundleScript() {
     window.__AGY_I18N_DATA__.officialPluginDescriptions = ${pluginDescriptions.trim()};
     ${runtimeContent}
     if (window.top === window) {
-      require('electron').webFrame.executeJavaScript(${JSON.stringify(checkPluginSource)}).catch(() => {});
+      require('electron').webFrame.executeJavaScript(${JSON.stringify(checkPluginSource + '\n' + checkQuotaSource)}).catch(() => {});
     }
   } catch(e) {
     console.error('[AGY-i18n] Runtime Injection Error:', e);

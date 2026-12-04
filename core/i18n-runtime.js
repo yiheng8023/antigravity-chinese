@@ -254,6 +254,7 @@
     'webview-download-filename': 1,
     'permission-title': 1,
     'permission-app-header': 1,
+    'credential-host-chips': 1,
     'url-security-host': 1,
     'url-security-origin': 1,
     'plugin-detail-footer-author': 1,
@@ -383,6 +384,56 @@
       isProjectDeletionDetails(wrapper.parentElement);
   }
 
+  function isSearchResultContent(el) {
+    // FastPick uses the same renderer for file URIs, absolute paths,
+    // conversation IDs and commands. Protect only the data fields.
+    if (el.tagName !== 'SPAN' && el.tagName !== 'BDI') return false;
+    if (!el.matches('span.font-normal.truncate > span.min-w-0.truncate, span.min-w-0.truncate > bdi, span.font-normal.text-muted-foreground.shrink.min-w-0.truncate')) return false;
+    var row = el.closest('[data-testid^="fastpick-item-"][data-item-id]');
+    if (!row?.closest('[data-testid="fast-pick-viewport"]')) return false;
+    var id = row.getAttribute('data-item-id');
+    var file = /^(?:file:|vscode-remote:|[a-z]:[/\\]|\/|\\\\)/i.test(id);
+    if (file) return true;
+    var conversation = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}(?:::.*)?$/i.test(id);
+    return conversation && !el.classList.contains('shrink');
+  }
+
+  function isNewTabResultContent(testId) {
+    var prefix = 'new-tab-result-';
+    return testId?.startsWith(prefix) &&
+      !testId.startsWith(prefix + 'action__') && !testId.startsWith(prefix + 'web__');
+  }
+
+  var newTabItemRows = '[data-testid="side-panel-new-tab-view"] :is([data-testid="artifact-row"], ' +
+    '[data-testid="subagent-node"], [data-testid="background-task-row"])';
+
+  function isEnvironmentSettingsContent(el, testId) {
+    if (testId?.startsWith('credential-scope-option-')) return testId !== 'credential-scope-option-__global__';
+    if (el.matches('span.font-medium.text-foreground, span.text-sm.whitespace-pre-wrap, [data-testid="credential-plugin-pill"]') &&
+        el.closest('[data-testid^="credential-row-"]')) return true;
+    if (el.tagName === 'STRONG' && el.closest('[data-testid="delete-credential-modal"]')) return true;
+    if (el.matches('h2 > div.flex.items-center.gap-2.h-7 > span.truncate.inline-block.text-xl.font-medium')) {
+      return !!el.nextElementSibling?.matches('button[aria-label]') && !!el.closest('.settings-modal-container');
+    }
+    return false;
+  }
+
+  function isMentionResultContent(el, testId) {
+    if (!testId || !/^(?:menu-option-(?:label|description)|hover-card-(?:title|subtitle|description|link))$/.test(testId)) return false;
+    var menu = el.closest('[data-mention-menu]');
+    if (!menu) return false;
+    if (testId.indexOf('hover-card-') === 0) return true;
+    if (menu.getAttribute('role') !== 'listbox') return false;
+    var row = el.parentElement;
+    var category = row?.getAttribute('data-testid') === 'menu-category-row';
+    var icon = row?.firstElementChild?.querySelector('.google-symbols')?.textContent.trim();
+    if (testId === 'menu-option-label') {
+      // The MCP heading has a fixed description. Its server subcategories don't.
+      return !category || (icon === 'gavel' && !row.querySelector(':scope > [data-testid="menu-option-description"]'));
+    }
+    return el.getAttribute('dir') === 'rtl' || (!category && icon === 'terminal');
+  }
+
   function isProtectedBoundary(el) {
     if (IGNORED_TAGS[el.tagName]) return true;
     if (el.isContentEditable || el.getAttribute('contenteditable') === '' ||
@@ -393,6 +444,11 @@
         (el.matches('p.px-1[class~="pb-0.5"].text-secondary-foreground.leading-relaxed') && isPermissionQuestion(el))) return true;
 
     var testId = el.getAttribute('data-testid');
+    if (isMentionResultContent(el, testId) || isSearchResultContent(el) || isNewTabResultContent(testId) ||
+        isEnvironmentSettingsContent(el, testId)) return true;
+    if (el.classList.contains('agy-hover-label') && el.matches(newTabItemRows + ' > span.agy-hover-label')) return true;
+    if (el.matches('span.truncate') &&
+        el.closest('[data-site][data-testid="browser-site-data-site"], [data-site][data-testid="browser-site-data-chrome-site"]')) return true;
     if ((CONTENT_TEST_IDS[testId] === 1 && !isCustomizationBreadcrumb(el)) || el.hasAttribute('data-ag-localization-skip') ||
         el.hasAttribute('data-markdown-root')) return true;
     if (el.hasAttribute('data-quotable-inline') && (el.hasAttribute('data-uri') ||
@@ -596,23 +652,44 @@
   var SITE_DATA_MESSAGES = [
     ['Clearing cookies and site data for ', ' may sign you out of this site.', '清除 ', ' 的 Cookie 和网站数据后，你可能需要重新登录该网站。'],
     ['Site data cleared for ', '.', '已清除 ', ' 的网站数据。'],
-    ['Could not clear site data for ', '.', '无法清除 ', ' 的网站数据。']
+    ['Could not clear site data for ', '.', '无法清除 ', ' 的网站数据。'],
+    ["Couldn't delete cookies for ", '. Try again.', '无法删除 ', ' 的 Cookie，请重试。'],
+    ['No sites match “', '”.', '没有网站与“', '”匹配。']
   ];
 
   function isSiteDataMessage(el) {
+    if (el?.matches('[data-testid="browser-site-data-delete-error"], [data-testid="browser-site-data-no-match"]')) return true;
     return el?.matches('span.leading-relaxed, span.text-error, [data-testid="url-security-site-data-cleared"]') &&
       !!el.closest('[data-testid="url-security-popover"]');
   }
 
   function translateSiteDataMessage(text, el) {
-    if (!/^(Clearing cookies and site data|Site data cleared|Could not clear site data) for /.test(text) ||
+    if (!/^(?:(?:Clearing cookies and site data|Site data cleared|Could not clear site data|Couldn't delete cookies) for |No sites match “)/.test(text) ||
         !isSiteDataMessage(el)) return null;
     for (var i = 0; i < SITE_DATA_MESSAGES.length; i++) {
       var [prefix, suffix, localizedPrefix, localizedSuffix] = SITE_DATA_MESSAGES[i];
       if (text.startsWith(prefix) && text.endsWith(suffix)) {
         var host = text.slice(prefix.length, -suffix.length);
-        if (/^\S+$/.test(host)) return localizedPrefix + host + localizedSuffix;
+        if (prefix === 'No sites match “' || /^\S+$/.test(host)) return localizedPrefix + host + localizedSuffix;
       }
+    }
+    return null;
+  }
+
+  function translateBrowserAndContextAccessibility(text, el) {
+    var testId = el.getAttribute('data-testid');
+    if (testId === 'context-usage-indicator') {
+      var usage = text.match(/^Context window (about )?(\d+)% full(, compacted since the last response)?$/);
+      if (usage) return '上下文窗口已使用' + (usage[1] ? '约 ' : ' ') + usage[2] + '%' +
+        (usage[3] ? '，上次回复后已压缩' : '');
+    }
+    if (/^\d+% of the context window used$/.test(text) &&
+        el.closest('[data-testid="context-usage-panel"]')) return '上下文窗口已使用 ' + text.split('%')[0] + '%';
+    if (/^(?:Delete|Import|Update) cookies for /.test(text)) {
+      var site = el.closest('[data-site][data-testid="browser-site-data-site"], [data-site][data-testid="browser-site-data-chrome-site"]')?.getAttribute('data-site');
+      if (site && testId === 'browser-site-data-delete' && text === 'Delete cookies for ' + site) return '删除 ' + site + ' 的 Cookie';
+      if (site && text === 'Import cookies for ' + site) return '导入 ' + site + ' 的 Cookie';
+      if (site && text === 'Update cookies for ' + site) return '更新 ' + site + ' 的 Cookie';
     }
     return null;
   }
@@ -654,6 +731,14 @@
   };
   var adminDisabledSuffix = ' (disabled by admin)';
   var permissionOptionSelector = '[data-select-popup] [role="option"].agy-overlay-item';
+  var cloudPermissionsDescription = 'Controls permissions for cloud conversations.';
+
+  function isCloudPermissionLabel(el) {
+    if (!el?.id?.startsWith('dropdown-label-')) return false;
+    var description = doc.getElementById(el.id.replace('dropdown-label-', 'dropdown-description-'));
+    return readOriginalText(description?.firstChild) === cloudPermissionsDescription &&
+      el.closest('.settings-modal-container');
+  }
 
   function isPermissionSettingsSelect(control, valueId) {
     var ids = (control.getAttribute('aria-labelledby') || '').split(' ');
@@ -668,6 +753,9 @@
     if (label === 'Permission preset' || label === exactDict['Permission preset'] ||
         label === 'This computer' || label === exactDict['This computer']) expected = 'Controls the actions the agent can take.';
     else if (label === 'Remote' || label === exactDict.Remote) expected = 'Controls permissions for remote conversations.';
+    else if ((label === 'Cloud' || label === '云端') && isCloudPermissionLabel(doc.getElementById(ids[0]))) {
+      expected = cloudPermissionsDescription;
+    }
     return !!expected && (description.startsWith(expected) || (!!exactDict[expected] && description.startsWith(exactDict[expected])));
   }
 
@@ -764,6 +852,13 @@
 
   function translateUiText(text, el) {
     var testId = el && el.getAttribute('data-testid');
+    if (text === 'This Conversation' && el?.closest('[data-testid="permissions-project-options"]')) return '此会话';
+    if (text === 'Cloud' && isCloudPermissionLabel(el)) return '云端';
+    if (text === 'Key' && el?.matches('label[for="cred-raw-env"]')) return '变量名';
+    if (text === 'Value' && el?.matches('label[for="cred-raw-val"]')) return '变量值';
+    if (text === 'Are you sure you want to delete' && el?.closest('[data-testid="delete-credential-modal"]')) {
+      return '确定要删除';
+    }
     if (text === 'Repo' && (el?.closest('[data-testid="group-by-option-repo"], ' +
       '[data-testid="customize-group-by-option-repo"], [data-testid="customize-group-by"]') ||
       el?.previousElementSibling?.getAttribute('data-testid') === 'group-by-submenu-trigger')) return '仓库';
@@ -793,6 +888,13 @@
     }
     var quotaBodyText = translateModelQuotaBodyText(text, el);
     if (quotaBodyText !== null) return quotaBodyText;
+    if (/^\d+ cookies?$/.test(text) && el?.closest('[data-testid="browser-site-data-site"][data-site]')) {
+      return text.split(' ')[0] + ' 个 Cookie';
+    }
+    if ((text === '% used' || text === 'Free' || text === 'Context Window') && el?.closest('[data-testid="context-usage-panel"]')) {
+      if (text === '% used') return '% 已使用';
+      return text === 'Free' ? '可用' : '上下文窗口';
+    }
     var floatingStatus = el?.closest('[data-testid="aux-pane-floating-composer-status"]');
     if (floatingStatus) return translateFloatingComposerStatus(text, floatingStatus.getAttribute('data-status-kind'));
     if (/^(?:\d+ ?)?(?:Comments?|Attached)$/.test(text) &&
@@ -801,9 +903,10 @@
       if (text === 'Attached') return '个附件';
       return text;
     }
-    if (text.startsWith('Connect an account for ') && el?.closest('[data-testid="remote-automation-oauth-consent-callout"]')) {
-      var consent = text.match(/^Connect an account for (.+) so the agent can run automations\.$/);
-      if (consent) return '请为 ' + consent[1] + ' 连接账号，以便智能体运行自动化任务。';
+    if (text.startsWith('Connect an account for ') && el?.closest('[data-testid="remote-automation-oauth-consent-callout"], ' +
+      '[data-testid="new-sidecar-oauth-consent-prompt"]')) {
+      var consent = text.match(/^Connect an account for (.+) so the agent can run automations( while you're offline)?\.$/);
+      if (consent) return '请为 ' + consent[1] + ' 连接账号，以便智能体' + (consent[2] ? '在你离线时' : '') + '运行自动化任务。';
     }
     if (text === 'New Side Question' && isSideQuestionDraftTitle(el)) return '新建旁路提问';
     if (text === 'at' && el?.matches('span.text-muted-foreground.select-none') &&
@@ -1010,8 +1113,9 @@
       texts.push(text);
     }
     var entry = Object.hasOwn(officialPluginDescriptions, source) && officialPluginDescriptions[source];
-    if (entry && (getElementTranslationMode(el.parentElement) === 2 || !!el.closest('[data-testid="plugin-suggestion-card"]')) &&
-        !el.dispatchEvent(new root.CustomEvent(
+    var parentMode = el.parentElement ? getElementTranslationMode(el.parentElement) : 2;
+    var allowSuggestionCard = parentMode === 1 && !!el.closest('[data-testid="plugin-suggestion-card"]');
+    if (entry && (parentMode === 2 || allowSuggestionCard) && !el.dispatchEvent(new root.CustomEvent(
       'agy-localization-check-official-plugin-description', {detail: source, cancelable: true}
     ))) {
       primary = primary || texts[0];
@@ -1069,43 +1173,83 @@
     return parts.join(' ') + '后重置';
   }
 
-  function translateKnownQuotaLabel(text) {
-    if (text === 'Daily limit' || text === 'Daily Limit' ||
-        text === 'Weekly limit' || text === 'Weekly Limit') {
-      return translateSingleUnit(text);
-    }
-    return /^\d+[smhd] limit$/i.test(text) ? translateSingleUnit(text.toLowerCase()) : null;
+  var QUOTA_PERIOD_UNITS = { s: ' 秒', m: ' 分钟', h: ' 小时', d: ' 天' };
+
+  function formatQuotaWindowTranslation(text) {
+    if (text === 'Daily limit' || text === 'Daily Limit') return '每日限额';
+    if (text === 'Weekly limit' || text === 'Weekly Limit') return '周限额';
+    var timed = /^(\d+)([smhd]) limit$/i.exec(text);
+    return timed ? timed[1] + QUOTA_PERIOD_UNITS[timed[2].toLowerCase()] + '限额' : null;
+  }
+
+  function translateModelQuotaWindowLabel(text, el, kind) {
+    var formatted = formatQuotaWindowTranslation(text);
+    if (!formatted || !el?.dispatchEvent) return null;
+    var accepted = !el.dispatchEvent(new root.CustomEvent('agy-localization-check-model-quota-window', {
+      detail: JSON.stringify({ kind: kind, label: text }),
+      cancelable: true
+    }));
+    return accepted ? formatted : null;
   }
 
   function translateModelQuotaBodyText(text, el) {
     var panel = el?.closest('[data-testid="model-quota-panel"]');
     if (!panel || el.closest('[data-testid="model-quota-plan-footer"]')) return null;
-    if (text === 'Usage' && el.closest('[data-testid="model-quota-panel"] > .justify-between')) {
+    if (text === 'Usage' && el.tagName === 'SPAN' &&
+        el.parentElement?.parentElement === panel && el.parentElement.classList.contains('justify-between')) {
       return translateSingleUnit(text);
     }
-    if (text === 'No models available' || text === 'No quota information available.' ||
-        (text === 'Refreshing...' && el.closest('[data-testid="model-quota-refreshing"]'))) {
+    if (text === 'Refreshing...' && el.closest('[data-testid="model-quota-refreshing"]')) {
       return translateSingleUnit(text);
     }
-    if (el.classList.contains('col-span-2') || /^[\s\S]+?, resets in (?:<1m|(?:\d+[dhm]\s*)+)$/i.test(text)) {
+    if (text === 'No quota information available.' && el.parentElement === panel &&
+        el.classList.contains('text-center')) {
+      return translateSingleUnit(text);
+    }
+    var row = el.closest('div.grid');
+    if (!row || !panel.contains(row)) return text;
+    if (el.classList.contains('col-span-2') && el.parentElement === row) {
       var split = text.match(/^([\s\S]+?), (resets in [\s\S]+)$/i);
       if (split) {
-        var left = translateKnownQuotaLabel(split[1]) || split[1];
+        var left = translateModelQuotaWindowLabel(split[1], el, 'detail') || split[1];
         var right = translateQuotaResetText(split[2]);
         return right ? left + '，' + right : text;
       }
-      return translateKnownQuotaLabel(text) || translateQuotaResetText(text) || text;
+      return translateQuotaResetText(text) || translateModelQuotaWindowLabel(text, el, 'detail') || text;
     }
-    return translateKnownQuotaLabel(text) || translateQuotaResetText(text) || text;
+    if (el.tagName === 'SPAN' && el.classList.contains('truncate') && el.parentElement === row) {
+      return translateModelQuotaWindowLabel(text, el, 'title') || text;
+    }
+    return text;
+  }
+
+  function isHardProtectedInlineContainer(el) {
+    return !!el?.closest?.('code, pre, script, style, textarea, [data-ag-localization-skip], [data-markdown-root], [data-testid="user-input-step"], [data-testid="user-message-content"]');
+  }
+
+  function isResolvingLinkPill(pill) {
+    return !!pill && pill.hasAttribute('data-quotable-inline') &&
+      pill.tagName !== 'BUTTON' && pill.tagName !== 'A' &&
+      pill.getAttribute('role') !== 'button' &&
+      !pill.closest('button, a, [role="button"]') &&
+      !!pill.querySelector('.animate-spin');
   }
 
   function translateResolvingMentionText(node) {
     var parent = node?.parentElement;
-    if (!parent || !parent.closest('.context-scope-mention[data-quotable-inline]') ||
-        readOriginalText(node) !== 'Resolving link…') return false;
+    var pill = parent?.closest('[data-quotable-inline]');
+    if (!pill || parent.closest('.animate-spin') || isHardProtectedInlineContainer(pill) ||
+        readOriginalText(node) !== 'Resolving link…') {
+      if (textEdits.get(node)?.scope === 'resolving-link') restoreLocalizedText(node);
+      return false;
+    }
+    if (!isResolvingLinkPill(pill)) {
+      if (textEdits.get(node)?.scope === 'resolving-link') restoreLocalizedText(node);
+      return false;
+    }
     var localized = translateSingleUnit('Resolving link…');
     if (!localized) return false;
-    writeLocalizedText(node, localized);
+    writeLocalizedText(node, localized, 'resolving-link');
     return true;
   }
 
@@ -1125,10 +1269,6 @@
     Disabled: 1,
     Blocked: 1
   };
-  var PLUGIN_SUGGESTION_TITLES = {
-    'Sign in to finish setting up this plugin.': 1,
-    'Disabled. Open the plugin page to finish setup.': 1
-  };
   var PLUGIN_SUGGESTION_ACTION_PREFIXES = [
     ['Open ', '打开 '],
     ['Sign in to ', '登录 '],
@@ -1137,11 +1277,44 @@
     ['Added ', '已添加 ']
   ];
 
+  function readOriginalElementText(el) {
+    if (!el) return '';
+    var text = '';
+    var walker = doc.createTreeWalker(el, root.NodeFilter.SHOW_TEXT);
+    for (var n = walker.nextNode(); n; n = walker.nextNode()) {
+      text += readOriginalText(n) ?? '';
+    }
+    return text.trim();
+  }
+
+  function isPluginStatusBadge(el, expectedLabel) {
+    if (!el || el.classList?.contains('truncate')) return false;
+    if (!el.matches?.('span.pointer-events-none, [class*="rounded"]')) return false;
+    return readOriginalElementText(el) === expectedLabel;
+  }
+
+  function hasSuggestionBadge(card, label) {
+    var badges = card.querySelectorAll('span.pointer-events-none, [class*="rounded"]');
+    for (var i = 0; i < badges.length; i++) {
+      if (isPluginStatusBadge(badges[i], label)) return true;
+    }
+    return false;
+  }
+
+  function hasSuggestionSignInControl(card) {
+    if (hasSuggestionBadge(card, 'Sign in needed')) return true;
+    var buttons = card.querySelectorAll('button');
+    for (var i = 0; i < buttons.length; i++) {
+      if (readOriginalElementText(buttons[i]) === 'Sign in') return true;
+    }
+    return false;
+  }
+
   function translatePluginSuggestionCardText(node) {
     var parent = node?.parentElement;
     var container = parent?.closest('[data-testid="plugin-suggestion-card"], ' +
       '[data-testid="plugin-suggestion-card-unavailable"], [data-testid="plugin-card-fallback"]');
-    if (!container) return false;
+    if (!container || isHardProtectedInlineContainer(parent)) return false;
     var containerId = container.getAttribute('data-testid');
     var original = readOriginalText(node);
     var trimmed = original && original.trim();
@@ -1159,15 +1332,36 @@
         (parent.tagName === 'BUTTON' || parent.matches('span.pointer-events-none, [class*="rounded"]')) &&
         !parent.closest('p[role="alert"], div.font-medium.text-foreground.truncate')) {
       localized = translateSingleUnit(trimmed);
+    } else if (parent.matches('div.text-sm.text-muted-foreground.truncate') &&
+        parent.closest('[data-testid="customization-card"]') &&
+        !hasSuggestionBadge(container, 'Blocked')) {
+      if (trimmed === 'Disabled. Open the plugin page to finish setup.' && hasSuggestionBadge(container, 'Disabled')) {
+        localized = translateSingleUnit(trimmed);
+      } else if (trimmed === 'Sign in to finish setting up this plugin.' && hasSuggestionSignInControl(container)) {
+        localized = translateSingleUnit(trimmed);
+      }
     }
-    if (!localized) return false;
-    writeLocalizedText(node, original.replace(trimmed, localized));
+    if (!localized) {
+      if (textEdits.get(node)?.scope === 'plugin-suggestion-card') restoreLocalizedText(node);
+      return false;
+    }
+    writeLocalizedText(node, original.replace(trimmed, localized), 'plugin-suggestion-card');
     return true;
+  }
+
+  function restoreSingleLocalizedAttribute(el, attr) {
+    var edits = attributeEdits.get(el);
+    var edit = edits?.[attr];
+    if (!edit) return;
+    if (el.getAttribute(attr) === edit.localized) el.setAttribute(attr, edit.source);
+    delete edits[attr];
+    el[MARK_ATTR + '_' + attr] = undefined;
+    if (Object.keys(edits).length === 0) attributeEdits.delete(el);
   }
 
   function translatePluginSuggestionCardAttributes(el) {
     var card = el?.closest?.('[data-testid="plugin-suggestion-card"]');
-    if (!card) return false;
+    if (!card || isHardProtectedInlineContainer(el)) return false;
     var cardName = card.querySelector('[data-testid="customization-card"][data-card-name]')
       ?.getAttribute('data-card-name');
     var handled = false;
@@ -1177,9 +1371,14 @@
       var edit = attributeEdits.get(el)?.[attr];
       var source = edit?.localized === current ? edit.source : current;
       var localized = null;
-      if (attr === 'title' && Object.hasOwn(PLUGIN_SUGGESTION_TITLES, source)) {
-        localized = translateSingleUnit(source);
-      } else if (attr === 'aria-label' && cardName) {
+      if (attr === 'title') {
+        if (source === 'Sign in to finish setting up this plugin.' && isPluginStatusBadge(el, 'Sign in needed')) {
+          localized = translateSingleUnit(source);
+        } else if (source === 'Disabled. Open the plugin page to finish setup.' && isPluginStatusBadge(el, 'Disabled')) {
+          localized = translateSingleUnit(source);
+        }
+      } else if (attr === 'aria-label' && cardName &&
+          (el.tagName === 'BUTTON' || el.tagName === 'A' || el.getAttribute('role') === 'button')) {
         for (var i = 0; i < PLUGIN_SUGGESTION_ACTION_PREFIXES.length; i++) {
           var prefix = PLUGIN_SUGGESTION_ACTION_PREFIXES[i];
           if (source === prefix[0] + cardName) {
@@ -1191,6 +1390,8 @@
       if (localized) {
         writeLocalizedAttribute(el, attr, localized);
         handled = true;
+      } else if (edit?.localized === current) {
+        restoreSingleLocalizedAttribute(el, attr);
       }
     }
     return handled;
@@ -1207,16 +1408,55 @@
     return true;
   }
 
+  function translateContextTokenCount(el) {
+    if (el?.tagName !== 'SPAN' || !el.classList.contains('text-muted-foreground') ||
+        el.childNodes.length > 5 || !el.closest('[data-testid="context-usage-panel"]')) return false;
+    var nodes = Array.from(el.childNodes);
+    var parts = nodes.map(readOriginalText);
+    if (parts.some(function (part) { return part === null; })) return false;
+    var count = parts.join('').match(/^(\d+(?:\.\d+)?[KM]?) of (\d+(?:\.\d+)?[KM]?) tokens$/);
+    if (!count) return false;
+    if (parts.length === 1) {
+      writeLocalizedText(nodes[0], count[1] + ' / ' + count[2] + ' Token', 'context-token-count');
+      return true;
+    }
+    if (parts[0] !== count[1] || parts[parts.length - 2] !== count[2] ||
+        parts[parts.length - 1] !== ' tokens' || parts.slice(1, -2).join('') !== ' of ') return false;
+    writeLocalizedText(nodes[1], ' /' + (parts.length === 4 ? ' ' : ''), 'context-token-count');
+    writeLocalizedText(nodes[nodes.length - 1], ' Token', 'context-token-count');
+    return true;
+  }
+
   function translateSiteDataFragments(el) {
     if (el?.childNodes.length !== 3 || !isSiteDataMessage(el)) return false;
     var [prefix, host, suffix] = el.childNodes;
     var message = SITE_DATA_MESSAGES.find(function (parts) {
       return readOriginalText(prefix) === parts[0] && readOriginalText(suffix) === parts[1];
     });
-    if (!message || !/^\S+$/.test(readOriginalText(host) || '')) return false;
+    var value = readOriginalText(host);
+    if (!message || !value || (message[0] !== 'No sites match “' && !/^\S+$/.test(value))) return false;
     writeLocalizedText(prefix, message[2], 'site-data');
     restoreLocalizedText(host);
     writeLocalizedText(suffix, message[3], 'site-data');
+    return true;
+  }
+
+  function translateAgentDataDeletionFragments(el) {
+    if (el?.tagName !== 'P' || el.childNodes.length !== 7 ||
+        readOriginalText(el.firstChild) !== 'This permanently deletes all of your ' ||
+        !el.closest('[role="dialog"]')?.querySelector('[data-testid="confirm-delete-all-user-data"]')) return false;
+    var nodes = [...el.childNodes];
+    var agents = readOriginalText(nodes[1]);
+    var label = agents === 'Cloud Agents' ? '云端智能体' : agents === 'Remote Agents' ? '远程智能体' : null;
+    if (!label || readOriginalText(nodes[2]) !== ' conversations, projects, scheduled tasks, connected plugins and settings, and stops any running ' ||
+        readOriginalText(nodes[3]) !== agents.toLowerCase() ||
+        readOriginalText(nodes[4]) !== ". It can't be undone. Data in the desktop app and your Google account are not affected, and you can keep using " ||
+        readOriginalText(nodes[5]) !== agents || readOriginalText(nodes[6]) !== ' afterwards.') return false;
+    var translated = ['这会永久删除你的所有', label, '会话、项目、定时任务、已连接插件和设置，并停止正在运行的',
+      label, '。此操作无法撤销。桌面应用和 Google 账号中的数据不受影响，之后仍可继续使用', label, '。'];
+    for (var i = 0; i < nodes.length; i++) {
+      writeLocalizedText(nodes[i], translated[i], 'agent-data-deletion');
+    }
     return true;
   }
 
@@ -1339,13 +1579,31 @@
     }
     if (translateSiteDataFragments(parent)) return;
     if (translateModelQuotaFragments(parent)) return;
+    if (translateContextTokenCount(parent)) return;
+    if (translateAgentDataDeletionFragments(parent)) return;
     var edit = textEdits.get(node);
-    if (edit?.scope === 'site-data' || edit?.scope === 'model-quota') {
+    if (edit?.scope === 'site-data' || edit?.scope === 'model-quota' || edit?.scope === 'context-token-count' ||
+        edit?.scope === 'agent-data-deletion') {
       restoreLocalizedText(node);
       edit = undefined;
     }
     if (edit?.scope === 'official-plugin-description') {
       restoreLocalizedText(node);
+      return;
+    }
+
+    if (parent && (edit?.scope === 'model-quota-label' ||
+        (parent.closest('[data-testid="model-quota-panel"]') && !parent.closest('[data-testid="model-quota-plan-footer"]')))) {
+      var quotaSource = edit?.localized === node.nodeValue ? edit.source : node.nodeValue;
+      var quotaTrimmed = quotaSource && quotaSource.trim();
+      var quotaLocalized = quotaTrimmed ? translateModelQuotaBodyText(quotaTrimmed, parent) : null;
+      if (quotaLocalized !== null && quotaLocalized !== quotaTrimmed) {
+        writeLocalizedText(node, quotaSource.replace(quotaTrimmed, quotaLocalized), 'model-quota-label');
+      } else if (edit?.scope === 'model-quota-label') {
+        restoreLocalizedText(node);
+      } else if (quotaSource) {
+        node._agyOriginal = node.nodeValue;
+      }
       return;
     }
 
@@ -1488,6 +1746,7 @@
 
           var trans = (attr === 'aria-label' && val.startsWith('Agent permissions preset') ? translatePresetAccessibility(val, el) : null) ??
             (attr === 'title' && val.startsWith('Waiting on ') ? translateQueuedStatus(val, el.getAttribute('data-testid')) : null) ??
+            (attr === 'aria-label' ? translateBrowserAndContextAccessibility(val, el) : null) ??
             translateMarketplaceCategory(val, el) ?? translateFeaturedAttribute(val, attr, el) ?? translateSingleUnit(val);
           if (attr === 'title' && val === 'New Side Question' && isSideQuestionDraftTitle(el)) {
             trans = '新建旁路提问';
@@ -1499,7 +1758,11 @@
             trans = translateStepPlan(val);
           } else if (attr === 'placeholder' && val === '(tell the agent what to do instead)' && isPermissionWriteIn(el)) {
             trans = '（告诉智能体改做什么）';
+          } else if (attr === 'title' && isPluginStatusBadge(el, 'Blocked')) {
+            trans = val;
           } else if (attr === 'title' && el.getAttribute('data-testid') === 'permission-trigger-command') {
+            trans = val;
+          } else if (attr === 'title' && el.getAttribute('data-testid') === 'artifact-row' && el.matches(newTabItemRows)) {
             trans = val;
           } else if (attr === 'aria-label' && val.startsWith('Retry loading sign-in for ') &&
               el.tagName === 'BUTTON' && readOriginalText(el.previousElementSibling?.lastElementChild?.firstChild) === 'Sign-in is currently unavailable.') {
@@ -1525,6 +1788,9 @@
               el.closest('[data-testid^="shortcut-row-"]')) {
             var shortcutAction = translateSingleUnit(val.slice('Reset '.length, -' to default'.length));
             if (shortcutAction) trans = '将' + shortcutAction + '恢复为默认设置';
+          } else if (attr === 'placeholder' && el.tagName === 'TEXTAREA' && val.startsWith('example:\n') &&
+              el.closest('[data-testid="command-setup-script-input"]')) {
+            trans = '示例：\n' + val.slice('example:\n'.length);
           } else if (attr === 'placeholder' && el.tagName === 'INPUT') {
             if (val === 'Search Hosts…' && el.parentElement?.getAttribute('data-testid') === 'project-selector-ssh-host-search') {
               trans = '搜索主机…';
@@ -1663,7 +1929,9 @@
   var observedDocumentPath = doc && doc.location ? doc.location.pathname : '';
   var pendingNodeSet = typeof Set !== 'undefined' ? new Set() : null;
   var scanJobs = [];
-  var foregroundSelector = '.settings-modal-container, [data-testid="model-selector-panel"], [data-testid="model-quota-panel"]';
+  // Select menus can mount in a portal outside the settings panel.
+  var foregroundSelector = '.settings-modal-container, [data-testid="model-selector-panel"], ' +
+    '[data-testid="model-quota-panel"], [data-select-popup]';
   var pendingForeground = new Set();
   var foregroundJobs = [];
   var rafScheduled = false;
@@ -1790,6 +2058,17 @@
     }
   }
 
+  function enqueueDynamicScopeDependents(target) {
+    var el = target?.nodeType === 1 ? target : target?.parentElement;
+    if (!el?.closest) return;
+    var pill = el.closest('[data-quotable-inline]');
+    if (pill) enqueueNode(pill);
+    var suggestionCard = el.closest('[data-testid="plugin-suggestion-card"]');
+    if (suggestionCard && (el.closest('span.pointer-events-none, [class*="rounded"], button') || el === suggestionCard)) {
+      enqueueNode(suggestionCard);
+    }
+  }
+
   function recordMutations(mutations) {
     // A SPA route can reuse an unchanged breadcrumb node with a different role.
     if (doc.location.pathname !== observedDocumentPath) {
@@ -1801,6 +2080,7 @@
       var mutation = mutations[i];
       if (mutation.type === 'childList') {
         enqueuePermissionPresetDependents(mutation.target);
+        enqueueDynamicScopeDependents(mutation.target);
         var added = mutation.addedNodes;
         for (var j = 0; j < added.length; j++) {
           var child = added[j];
@@ -1818,11 +2098,13 @@
         }
       } else if (mutation.type === 'characterData') {
         enqueuePermissionPresetDependents(mutation.target.parentElement);
+        enqueueDynamicScopeDependents(mutation.target.parentElement);
         // Writes made while observing belong to the renderer, even when the value is unchanged.
         textEdits.delete(mutation.target);
         mutation.target._agyOriginal = undefined;
         enqueueNode(mutation.target);
       } else if (mutation.type === 'attributes') {
+        enqueueDynamicScopeDependents(mutation.target);
         if (mutation.attributeName === 'class' && !isFloatingComposerPreview(mutation.target)) continue;
         var edits = attributeEdits.get(mutation.target);
         if (edits) delete edits[mutation.attributeName];
@@ -1854,6 +2136,11 @@
 
       reconnectObserver();
     }
+
+    doc.addEventListener('agy-localization-recheck-model-quota', function (event) {
+      var target = event.target?.nodeType === 1 ? event.target : doc.querySelector('[data-testid="model-quota-panel"]');
+      if (target) safeTranslateNodes([target]);
+    }, true);
 
     // 低频保底扫描：彻底阻断 50~60Hz 无限自旋死循环，改为每 15 秒配合 requestIdleCallback 执行一次低频保底扫描
     var idleScanScheduled = false;
