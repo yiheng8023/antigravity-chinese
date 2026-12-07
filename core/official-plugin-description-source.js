@@ -1,7 +1,10 @@
 'use strict';
 
 function installOfficialPluginDescriptionSourceCheck(descriptions) {
-  if (window.location.protocol !== 'https:' || window.location.hostname !== '127.0.0.1') return;
+  const protocol = window.location && window.location.protocol;
+  const hostname = window.location && window.location.hostname;
+  const isLocalHost = hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '[::1]';
+  if (protocol !== 'vscode-webview:' && !((protocol === 'https:' || protocol === 'http:') && isLocalHost)) return;
 
   function hasCatalogOrigin(origin, entry) {
     const marketplace = entry.marketplace ?? 'antigravity-plugins-official';

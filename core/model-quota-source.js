@@ -1,7 +1,56 @@
 'use strict';
 
 function installModelQuotaSourceCheck() {
-  if (window.location.protocol !== 'https:' || window.location.hostname !== '127.0.0.1') return;
+  var protocol = window.location && window.location.protocol;
+  var hostname = window.location && window.location.hostname;
+  var isLocalHost = hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '[::1]';
+  if (protocol !== 'vscode-webview:' && !((protocol === 'https:' || protocol === 'http:') && isLocalHost)) return;
+
+  var activePanel = null;
+  var recheckScheduled = false;
+  var hookedRoots = typeof WeakSet === 'function' ? new WeakSet() : null;
+
+  function scheduleQuotaRecheck() {
+    if (recheckScheduled || !activePanel || !activePanel.isConnected) return;
+    recheckScheduled = true;
+    var enqueue = typeof queueMicrotask === 'function'
+      ? queueMicrotask
+      : function (fn) { Promise.resolve().then(fn); };
+    enqueue(function () {
+      recheckScheduled = false;
+      try {
+        var panel = activePanel && activePanel.isConnected
+          ? activePanel
+          : document.querySelector('[data-testid="model-quota-panel"]');
+        if (panel) {
+          activePanel = panel;
+          panel.dispatchEvent(new CustomEvent('agy-localization-recheck-model-quota', { bubbles: true }));
+        }
+      } catch (e) {}
+    });
+  }
+
+  function installRootCommitHook(rootFiber) {
+    var fiberRoot = rootFiber && rootFiber.tag === 3 ? rootFiber.stateNode : null;
+    if (!fiberRoot || typeof fiberRoot !== 'object') return;
+    if (hookedRoots ? hookedRoots.has(fiberRoot) : fiberRoot.__agyQuotaRootHooked) return;
+    var desc = Object.getOwnPropertyDescriptor(fiberRoot, 'current');
+    if (desc && !desc.configurable) return;
+    if (hookedRoots) hookedRoots.add(fiberRoot);
+    else fiberRoot.__agyQuotaRootHooked = true;
+    var currentFiber = fiberRoot.current;
+    try {
+      Object.defineProperty(fiberRoot, 'current', {
+        configurable: true,
+        enumerable: !desc || desc.enumerable,
+        get: function () { return currentFiber; },
+        set: function (nextFiber) {
+          currentFiber = nextFiber;
+          scheduleQuotaRecheck();
+        }
+      });
+    } catch (e) {}
+  }
 
   function getExpectedQuotaWindowLabel(windowValue) {
     if (typeof windowValue !== 'string') return null;
@@ -16,9 +65,28 @@ function installModelQuotaSourceCheck() {
     return null;
   }
 
-  function hasValidCommittedRoot(fiber) {
+  function hasQuotaResetCountdown(bucket) {
+    if (!bucket || typeof bucket !== 'object' || !bucket.description || !bucket.resetTime) return false;
+    var rt = bucket.resetTime;
+    if (rt instanceof Date) return Number.isFinite(rt.getTime());
+    if (typeof rt === 'number') return Number.isFinite(rt);
+    if (typeof rt === 'string') return Number.isFinite(Date.parse(rt));
+    if (typeof rt === 'object') {
+      return rt.seconds !== undefined && rt.seconds !== null &&
+        Number.isFinite(Number(rt.seconds));
+    }
+    return false;
+  }
+
+  function getCommittedRoot(fiber) {
     var top = fiber;
     while (top.return) top = top.return;
+    return top;
+  }
+
+  function hasValidCommittedRoot(fiber) {
+    var top = getCommittedRoot(fiber);
+    if (top.tag === 3 && top.stateNode) installRootCommitHook(top);
     return top.tag !== 3 || top.stateNode?.current === top;
   }
 
@@ -33,34 +101,46 @@ function installModelQuotaSourceCheck() {
     return null;
   }
 
-  function isQuotaFiberVerified(fiber, kind, label) {
+  function isQuotaFiberVerified(fiber, payload) {
     var quotaFiber = findQuotaRowFiber(fiber);
     if (!quotaFiber) return false;
     var props = quotaFiber.memoizedProps;
     var bucket = props.bucket;
     if (!bucket || typeof bucket !== 'object') return false;
+    var kind = payload.kind;
     var expected = getExpectedQuotaWindowLabel(bucket.window);
-    if (!expected || expected !== label) return false;
     if (kind === 'title') {
       // Single-bucket rows with group.displayName pass title = displayName and detail = Fwa(bucket).
       // Only allow translating the row title when detail is absent (no group.displayName override).
-      return (props.detail === undefined || props.detail === null) && props.title === expected;
+      return !!expected && (props.detail === undefined || props.detail === null) &&
+        props.title === expected && payload.label === expected;
     }
     if (kind === 'detail') {
-      return props.detail === expected;
+      return !!expected && props.detail === expected && payload.label === expected;
+    }
+    if (kind === 'reset') {
+      // 2.38.0 单桶行在有 group.displayName 时会将 detail 渲染在 .col-span-2；仅无 detail 且确有 resetTime 时才为纯倒计时
+      return (props.detail === undefined || props.detail === null) && hasQuotaResetCountdown(bucket);
+    }
+    if (kind === 'reset-suffix') {
+      // 仅当 props.detail 严格等于逗号左侧前缀且 bucket 确实拥有重置时间与描述时，才允许拆分翻译末尾倒计时
+      return typeof payload.left === 'string' && props.detail === payload.left && hasQuotaResetCountdown(bucket);
     }
     return false;
   }
 
-  function hasVerifiedQuotaWindow(el, kind, label) {
+  function hasVerifiedQuotaWindow(el, payload) {
+    var kind = payload.kind;
     var panel = el.closest?.('[data-testid="model-quota-panel"]');
     var row = el.closest?.('div.grid');
     if (!panel || !row || el.closest('[data-testid="model-quota-plan-footer"]')) return false;
+    activePanel = panel;
     if (kind === 'title' && (!el.classList?.contains('truncate') || el.classList.contains('col-span-2') ||
         el.parentElement !== row)) {
       return false;
     }
-    if (kind === 'detail' && (!el.classList?.contains('col-span-2') || el.parentElement !== row)) {
+    if ((kind === 'detail' || kind === 'reset' || kind === 'reset-suffix') &&
+        (!el.classList?.contains('col-span-2') || el.parentElement !== row)) {
       return false;
     }
 
@@ -70,7 +150,7 @@ function installModelQuotaSourceCheck() {
     for (var i = 0; fiber && i < 2; i++, fiber = fiber.alternate) {
       if (!hasValidCommittedRoot(fiber)) continue;
       if (fiber.stateNode && fiber.stateNode !== row) return false;
-      if (!isQuotaFiberVerified(fiber, kind, label)) return false;
+      if (!isQuotaFiberVerified(fiber, payload)) return false;
       verified = true;
     }
     return verified;
@@ -86,6 +166,7 @@ function installModelQuotaSourceCheck() {
       try {
         var panel = document.querySelector('[data-testid="model-quota-panel"]');
         if (panel) {
+          activePanel = panel;
           panel.dispatchEvent(new CustomEvent('agy-localization-recheck-model-quota', { bubbles: true }));
         }
       } catch (e) {}
@@ -102,10 +183,12 @@ function installModelQuotaSourceCheck() {
     } else if (event.detail && typeof event.detail === 'object') {
       payload = event.detail;
     }
-    if (!payload || (payload.kind !== 'title' && payload.kind !== 'detail') ||
+    if (!payload ||
+        (payload.kind !== 'title' && payload.kind !== 'detail' &&
+          payload.kind !== 'reset' && payload.kind !== 'reset-suffix') ||
         typeof payload.label !== 'string' || !event.target?.matches) return;
     installCommitHook();
-    if (hasVerifiedQuotaWindow(event.target, payload.kind, payload.label)) event.preventDefault();
+    if (hasVerifiedQuotaWindow(event.target, payload)) event.preventDefault();
   }, true);
 }
 

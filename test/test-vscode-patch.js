@@ -371,6 +371,152 @@ async function runAllTests() {
       console.log('✅ [PASS] 本地微代理 WebSocket/HTTP 来源重写、CSWSH 403 根治与 CORS/Location 逆向对齐全维断言通过');
     })();
 
+    // 8. 验证生成的 VS Code i18n-bundle.js 在 Webview 注入入口具备完整额度与插件来源校验能力
+    await (async () => {
+      const bundleInstallDir = path.join(os.tmpdir(), `agy_test_vscode_bundle_${Date.now()}`);
+      try {
+        fs.mkdirSync(bundleInstallDir, { recursive: true });
+        fs.writeFileSync(path.join(bundleInstallDir, 'package.json'), JSON.stringify({ ...rawOriginalPkg, version: '1.14.0' }, null, 2), 'utf-8');
+        fs.writeFileSync(path.join(bundleInstallDir, 'extension.js'), rawOriginalExtJs, 'utf-8');
+
+        const res = installVsCodePatch(bundleInstallDir);
+        assert.strictEqual(res.success, true, '1.14.0 模拟扩展安装应成功');
+        const generatedBundle = fs.readFileSync(path.join(bundleInstallDir, 'i18n-bundle.js'), 'utf-8');
+
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM(`<!doctype html><html><body>
+          <div data-testid="model-quota-panel">
+            <div class="flex flex-col gap-1">
+              <div class="grid" id="vsc-weekly-builtin">
+                <span id="vsc-weekly-builtin-title" class="truncate text-muted-foreground">Weekly limit</span>
+                <span><span>60</span>% left</span>
+              </div>
+              <div class="grid" id="vsc-weekly-server">
+                <span id="vsc-weekly-server-title" class="truncate text-muted-foreground">Weekly limit</span>
+                <span><span>60</span>% left</span>
+              </div>
+              <div class="grid" id="vsc-5h-builtin">
+                <span id="vsc-5h-builtin-title" class="truncate text-muted-foreground">5h limit</span>
+                <span><span>50</span>% left</span>
+                <span id="vsc-5h-builtin-reset" class="col-span-2 text-muted-foreground">Resets in 1h</span>
+              </div>
+              <div class="grid" id="vsc-5h-server">
+                <span id="vsc-5h-server-title" class="truncate text-muted-foreground">5h limit</span>
+                <span><span>50</span>% left</span>
+                <span id="vsc-5h-server-reset" class="col-span-2 text-muted-foreground">Resets in 1h</span>
+              </div>
+            </div>
+          </div>
+          <div data-testid="agent-message">
+            <div data-markdown-root="">
+              <div data-testid="plugin-suggestion-card">
+                <div data-testid="customization-card" data-card-name="Google Docs">
+                  <div class="flex-1 min-w-0 flex flex-col gap-0.5 pr-4">
+                    <div id="vsc-gdocs-desc" class="text-sm text-muted-foreground truncate">Read, draft, and edit docs.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </body></html>`, {
+          runScripts: 'outside-only',
+          pretendToBeVisual: true,
+          url: 'http://127.0.0.1:43210/index.html'
+        });
+
+        try {
+          const { window } = dom;
+          const doc = window.document;
+          const rootState = { current: null };
+          const rootA = { tag: 3, stateNode: rootState };
+          rootState.current = rootA;
+          const attachQuota = (rowId, props) => {
+            const row = doc.getElementById(rowId);
+            const owner = { memoizedProps: props, return: rootA };
+            const host = { stateNode: row, memoizedProps: {}, return: owner, alternate: null };
+            row.__reactFiber$vsc = host;
+            return host;
+          };
+          const weeklyBuiltinFiber = attachQuota('vsc-weekly-builtin', {
+            bucket: { window: 'weekly', displayName: 'Weekly' },
+            title: 'Weekly limit',
+            detail: undefined
+          });
+          attachQuota('vsc-weekly-server', {
+            bucket: { window: 'enterprise-tier', displayName: 'Weekly limit' },
+            title: 'Weekly limit',
+            detail: undefined
+          });
+          attachQuota('vsc-5h-builtin', {
+            bucket: { window: '5h', displayName: 'Flash', description: '5h rolling', resetTime: { seconds: 1796000000, nanos: 0 } },
+            title: '5h limit',
+            detail: undefined
+          });
+          attachQuota('vsc-5h-server', {
+            bucket: { window: 'custom-tier', displayName: '5h limit' },
+            title: '5h limit',
+            detail: 'Resets in 1h'
+          });
+
+          const descEl = doc.getElementById('vsc-gdocs-desc');
+          const descCard = descEl.closest('[data-testid="customization-card"]');
+          const descWrap = descEl.closest('[data-testid="plugin-suggestion-card"]');
+          const gdocsOwner = {
+            memoizedProps: {
+              name: 'Google Docs',
+              description: 'Read, draft, and edit docs.',
+              to: '/customizations/plugins/$pluginId',
+              search: { marketplace: 'antigravity-plugins-official', id: 'antigravity-plugins-official/plugin/gdocs' }
+            },
+            return: { stateNode: descWrap, return: rootA }
+          };
+          descEl.__reactFiber$vsc = {
+            stateNode: descEl,
+            memoizedProps: { children: { props: { text: 'Read, draft, and edit docs.' } } },
+            return: { stateNode: descEl.parentElement, return: { stateNode: descCard, return: gdocsOwner } }
+          };
+
+          window.eval(generatedBundle);
+          await new Promise(resolve => window.setTimeout(resolve, 40));
+
+          const txt = id => doc.getElementById(id).textContent;
+          const officialPluginDescriptions = require('../dict/scoped/official-plugin-descriptions.json');
+          const expectedGdocsDesc = officialPluginDescriptions['Read, draft, and edit docs.'].translation;
+          assert.strictEqual(txt('vsc-weekly-builtin-title'), '周限额', 'VS Code 生成包应继续汉化内置 Weekly limit');
+          assert.strictEqual(txt('vsc-weekly-server-title'), 'Weekly limit', 'VS Code 生成包应保护同名服务端 Weekly limit');
+          assert.strictEqual(txt('vsc-5h-builtin-title'), '5 小时限额', 'VS Code 生成包应继续汉化内置 5h limit');
+          assert.strictEqual(txt('vsc-5h-builtin-reset'), '1 小时后重置', 'VS Code 生成包应汉化含真实重置时间的倒计时');
+          assert.strictEqual(txt('vsc-5h-server-title'), '5h limit', 'VS Code 生成包应保护同名服务端 5h limit');
+          assert.strictEqual(txt('vsc-5h-server-reset'), 'Resets in 1h', 'VS Code 生成包应保护无 resetTime 的未知详情 Resets in 1h');
+          assert.strictEqual(txt('vsc-gdocs-desc'), expectedGdocsDesc, 'VS Code 生成包应校验并汉化 Markdown 容器内的官方插件推荐卡介绍');
+
+          // 普通无 DevTools 环境下模拟同一行从内置 Weekly limit 切为同名服务端 displayName，DOM 不变时自动恢复英文
+          const rootB = { tag: 3, stateNode: rootState };
+          weeklyBuiltinFiber.alternate = {
+            stateNode: weeklyBuiltinFiber.stateNode,
+            memoizedProps: {},
+            return: {
+              memoizedProps: {
+                bucket: { window: 'enterprise-tier', displayName: 'Weekly limit' },
+                title: 'Weekly limit',
+                detail: undefined
+              },
+              return: rootB
+            },
+            alternate: weeklyBuiltinFiber
+          };
+          rootState.current = rootB;
+          await new Promise(resolve => window.setTimeout(resolve, 40));
+          assert.strictEqual(txt('vsc-weekly-builtin-title'), 'Weekly limit', 'VS Code Webview 在同名来源切换后应自动还原为 Weekly limit');
+          console.log('✅ [PASS] VS Code 生成包 i18n-bundle.js 在 Webview 来源下内置周期、Markdown 插件卡片及无 DevTools 切换回退全量断言通过');
+        } finally {
+          dom.window.close();
+        }
+      } finally {
+        try { fs.rmSync(bundleInstallDir, { recursive: true, force: true }); } catch (_) {}
+      }
+    })();
+
     console.log('\n============================================================');
     console.log('📊 VS Code 扩展清单、安装还原与代理断言全部通过');
     console.log('============================================================\n');

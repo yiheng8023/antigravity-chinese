@@ -1219,7 +1219,11 @@
     }
     var entry = Object.hasOwn(officialPluginDescriptions, source) && officialPluginDescriptions[source];
     var parentMode = el.parentElement ? getElementTranslationMode(el.parentElement) : 2;
-    var allowSuggestionCard = parentMode === 1 && !!el.closest('[data-testid="plugin-suggestion-card"]');
+    var suggestionCard = el.closest('[data-testid="plugin-suggestion-card"]');
+    var allowSuggestionCard = !!suggestionCard &&
+      !isHardProtectedCardContext(el, suggestionCard) &&
+      !hasSuggestionBadge(suggestionCard, 'Blocked') &&
+      (parentMode === 1 || parentMode === 0);
     if (entry && (parentMode === 2 || allowSuggestionCard) && !el.dispatchEvent(new root.CustomEvent(
       'agy-localization-check-official-plugin-description', {detail: source, cancelable: true}
     ))) {
@@ -1287,14 +1291,18 @@
     return timed ? timed[1] + QUOTA_PERIOD_UNITS[timed[2].toLowerCase()] + '限额' : null;
   }
 
-  function translateModelQuotaWindowLabel(text, el, kind) {
-    var formatted = formatQuotaWindowTranslation(text);
-    if (!formatted || !el?.dispatchEvent) return null;
-    var accepted = !el.dispatchEvent(new root.CustomEvent('agy-localization-check-model-quota-window', {
-      detail: JSON.stringify({ kind: kind, label: text }),
+  function dispatchModelQuotaCheck(el, payload) {
+    if (!el?.dispatchEvent) return false;
+    return !el.dispatchEvent(new root.CustomEvent('agy-localization-check-model-quota-window', {
+      detail: JSON.stringify(payload),
       cancelable: true
     }));
-    return accepted ? formatted : null;
+  }
+
+  function translateModelQuotaWindowLabel(text, el, kind) {
+    var formatted = formatQuotaWindowTranslation(text);
+    if (!formatted) return null;
+    return dispatchModelQuotaCheck(el, { kind: kind, label: text }) ? formatted : null;
   }
 
   function translateModelQuotaBodyText(text, el) {
@@ -1314,13 +1322,19 @@
     var row = el.closest('div.grid');
     if (!row || !panel.contains(row)) return text;
     if (el.classList.contains('col-span-2') && el.parentElement === row) {
-      var split = text.match(/^([\s\S]+?), (resets in [\s\S]+)$/i);
+      var split = text.match(/^([\s\S]+), (resets in (?:<1m|(?:\d+d ?)?(?:\d+h ?)?(?:\d+m)?))$/i);
       if (split) {
-        var left = translateModelQuotaWindowLabel(split[1], el, 'detail') || split[1];
-        var right = translateQuotaResetText(split[2]);
-        return right ? left + '，' + right : text;
+        var rightSplit = translateQuotaResetText(split[2]);
+        if (rightSplit && dispatchModelQuotaCheck(el, { kind: 'reset-suffix', label: split[2], left: split[1] })) {
+          var leftSplit = translateModelQuotaWindowLabel(split[1], el, 'detail') || split[1];
+          return leftSplit + '，' + rightSplit;
+        }
       }
-      return translateQuotaResetText(text) || translateModelQuotaWindowLabel(text, el, 'detail') || text;
+      var resetOnly = translateQuotaResetText(text);
+      if (resetOnly && dispatchModelQuotaCheck(el, { kind: 'reset', label: text })) {
+        return resetOnly;
+      }
+      return translateModelQuotaWindowLabel(text, el, 'detail') || text;
     }
     if (el.tagName === 'SPAN' && el.classList.contains('truncate') && el.parentElement === row) {
       return translateModelQuotaWindowLabel(text, el, 'title') || text;
@@ -1330,6 +1344,16 @@
 
   function isHardProtectedInlineContainer(el) {
     return !!el?.closest?.('code, pre, script, style, textarea, [data-ag-localization-skip], [data-markdown-root], [data-testid="user-input-step"], [data-testid="user-message-content"]');
+  }
+
+  function isHardProtectedCardContext(el, container) {
+    if (!el?.closest || !container) return true;
+    if (el.closest('code, pre, script, style, textarea, [data-ag-localization-skip], [data-testid="user-input-step"], [data-testid="user-message-content"]')) {
+      return true;
+    }
+    // 2.38.0 将插件推荐卡片渲染于外层 [data-markdown-root] 内；仅拦截卡片内部包含的 Markdown 区块
+    var mdRoot = el.closest('[data-markdown-root]');
+    return !!mdRoot && container.contains(mdRoot);
   }
 
   function isResolvingLinkPill(pill) {
@@ -1367,6 +1391,8 @@
   };
   var PLUGIN_SUGGESTION_BADGE_LABELS = {
     Skill: 1,
+    'Local only': 1,
+    'Remote only': 1,
     'Sign in': 1,
     'Sign in needed': 1,
     Add: 1,
@@ -1435,7 +1461,7 @@
     var parent = node?.parentElement;
     var container = parent?.closest('[data-testid="plugin-suggestion-card"], ' +
       '[data-testid="plugin-suggestion-card-unavailable"], [data-testid="plugin-card-fallback"]');
-    if (!container || isHardProtectedInlineContainer(parent)) {
+    if (!container || isHardProtectedCardContext(parent, container)) {
       if (edit?.scope === 'plugin-suggestion-card') restoreLocalizedText(node);
       return false;
     }
@@ -1450,6 +1476,7 @@
         localized = translateSingleUnit(trimmed);
       }
     } else if (Object.hasOwn(PLUGIN_SUGGESTION_BADGE_LABELS, trimmed) &&
+        !parent.hasAttribute('data-testid') &&
         (parent.tagName === 'BUTTON' || parent.matches('span.pointer-events-none, [class*="rounded"]')) &&
         !parent.closest('p[role="alert"], div.font-medium.text-foreground.truncate')) {
       localized = translateSingleUnit(trimmed);
@@ -1500,7 +1527,7 @@
       return false;
     }
     var card = el.closest?.('[data-testid="plugin-suggestion-card"]');
-    if (!card || isHardProtectedInlineContainer(el)) return false;
+    if (!card || isHardProtectedCardContext(el, card)) return false;
     var cardName = card.querySelector('[data-testid="customization-card"][data-card-name]')
       ?.getAttribute('data-card-name');
     var handled = false;
@@ -1667,9 +1694,13 @@
     var node = walker.nextNode();
     while (node) {
       if (node.nodeType === 3) {
+        var inSuggestionCard = !!node.parentElement?.closest?.('[data-testid="plugin-suggestion-card"]');
         if (!translateUserMessageClock(node) && !translateSideQuestionOriginText(node) &&
             !translateResolvingMentionText(node) && !translatePluginSuggestionCardText(node) &&
-            !(textEdits.get(node)?.scope === 'official-plugin-description' && translateOfficialPluginDescription(node.parentElement))) {
+            !(inSuggestionCard
+              ? translateOfficialPluginDescription(node.parentElement)
+              : (textEdits.get(node)?.scope === 'official-plugin-description' &&
+                  translateOfficialPluginDescription(node.parentElement)))) {
           restoreLocalizedText(node);
         }
       }
@@ -2222,6 +2253,10 @@
   function enqueueDynamicScopeDependents(target, classMutation) {
     var el = target?.nodeType === 1 ? target : target?.parentElement;
     if (!el?.closest) return;
+    var quotaPanel = el.closest('[data-testid="model-quota-panel"]');
+    if (quotaPanel && !el.closest('[data-testid="model-quota-plan-footer"]')) {
+      enqueueNode(quotaPanel, true);
+    }
     if (classMutation) {
       var pill = el.closest('[data-quotable-inline]');
       if (pill) enqueueNode(pill);
