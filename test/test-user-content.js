@@ -9,6 +9,132 @@ const dictionary = require('../dict/zh-CN.json');
 const officialPluginDescriptions = require('../dict/scoped/official-plugin-descriptions.json');
 const { installOfficialPluginDescriptionSourceCheck } = require('../core/official-plugin-description-source');
 
+test('2.39 command palette repairs the reopen icon and localizes only conversation filter UI and timestamps', async t => {
+  const { document } = await fixture(t, `
+    <div data-testid="fast-pick-viewport">
+      <div data-testid="fastpick-item-reopenClosedAuxTab" data-item-id="reopenClosedAuxTab">
+        <div><span id="restore-icon" class="google-symbols" aria-hidden="true">restore_page</span>
+          <span class="font-normal truncate"><span class="min-w-0 truncate">Reopen Closed Tab</span></span>
+        </div>
+        <span id="shortcut">Ctrl+Shift+T</span>
+      </div>
+      <div data-testid="fastpick-item-12345678-abcd-1234-abcd-0123456789ab" data-item-id="12345678-abcd-1234-abcd-0123456789ab">
+        <svg data-testid="palette-conversation-icon" aria-hidden="true"></svg>
+        <span class="font-normal truncate"><span id="title" class="min-w-0 truncate">Only Archived</span></span>
+        <span id="time" data-screenshot-volatile="true" class="text-sm text-foreground opacity-60 min-w-4 shrink-0 text-right tabular-nums">9d</span>
+      </div>
+      <div data-testid="fastpick-item-file:///9d" data-item-id="file:///9d">
+        <span class="font-normal truncate"><span id="file-name" class="min-w-0 truncate">9d</span></span>
+      </div>
+    </div>
+    <div role="menu" class="agy-overlay">
+      <div role="menuitemcheckbox" aria-checked="false"><span data-testid="palette-filter-archived">Only Archived</span></div>
+      <div role="menuitemcheckbox" aria-checked="true"><span data-testid="palette-filter-scheduled">Only Automations</span></div>
+    </div>
+    <span id="outside-icon" class="google-symbols" aria-hidden="true">restore_page</span>
+    <span id="outside-time" data-screenshot-volatile="true" class="text-right tabular-nums">9d</span>`);
+  const get = id => document.getElementById(id);
+  assert.equal(get('restore-icon').textContent, '\u21b6');
+  assert.equal(get('restore-icon').getAttribute('aria-hidden'), 'true');
+  assert.equal(get('shortcut').textContent, 'Ctrl+Shift+T');
+  assert.equal(document.querySelector('[data-item-id="reopenClosedAuxTab"] .min-w-0.truncate').textContent, '重新打开关闭的标签页');
+  assert.equal(get('time').textContent, '9天');
+  assert.equal(get('title').textContent, 'Only Archived');
+  assert.equal(get('file-name').textContent, '9d');
+  assert.equal(get('outside-time').textContent, '9d');
+  assert.equal(get('outside-icon').textContent, 'restore_page');
+  assert.deepEqual([...document.querySelectorAll('[role="menuitemcheckbox"]')]
+    .map(el => [el.textContent, el.getAttribute('aria-checked')]), [['仅归档', 'false'], ['仅自动化', 'true']]);
+});
+
+test('2.39 settings, fork and project controls keep search text, provider errors and user names verbatim', async t => {
+  const { document, window } = await fixture(t, `
+    <section data-testid="api-keys-section">
+      <h2>API Keys</h2>
+      <p id="api-key-description">Add <span class="inline"><a href="https://aistudio.google.com/apikey" target="_blank">your Google AI Studio key</a></span> to use Gemini models at API pricing for chats on this computer.</p>
+      <div data-testid="gemini-api-key-error" role="alert">API key deleted.</div>
+      <form data-testid="api-keys-form">
+        <span id="saved">Saved Gemini API key ending in Settings</span>
+        <input data-testid="gemini-api-key-input" type="password" aria-label="Gemini API key" placeholder="Enter API key" value="Settings">
+        <button aria-label="Delete key" title="Delete key"></button>
+      </form>
+      <span data-testid="api-keys-status-badge">Changes take effect after relaunching Antigravity.</span>
+      <span role="status" data-testid="api-keys-status-badge"><span>API key reset.</span></span>
+    </section>
+    <input id="search" data-testid="settings-search-input" aria-label="Search settings" placeholder="Search settings" value="API Keys">
+    <p data-testid="settings-search-empty">No settings match “API Keys”</p>
+    <div title="Open side-by-side view">
+      <span>Forked from</span><button id="parent" title="Open Settings"><span class="truncate">Settings</span></button>
+    </div>
+    <button id="fork-menu">Fork</button>
+    <button id="fork-message" aria-label="Fork Conversation">Fork Conversation</button>
+    <button id="fork">Fork in New Git Worktree</button>
+    <button id="fork-workspace">Fork in Shared Workspace</button>
+    <div data-hover-card-popup>
+      <div class="flex items-center gap-1 text-sm text-muted-foreground">
+        <span class="shrink-0 flex items-center"><span class="google-symbols" aria-hidden="true">fork_left</span></span>
+        <span class="truncate" id="fork-origin">Forked from Settings</span>
+      </div>
+      <div><span class="truncate" id="hover-title">Forked from Settings</span></div>
+    </div>
+    <span id="git-branch">Branch</span>
+    <button data-testid="conversation-projects-submenu">Move to Project</button>
+    <button data-testid="conversation-project-123" title="Move to Project">Move to Project</button>
+    <div role="status" data-testid="computer-live-state-redacted" data-agy-redact-reason="denied_app">
+      <span>Window hidden for privacy</span><span>This app is excluded from computer view</span>
+    </div>
+    <div role="status" data-testid="computer-live-state-minimized"><span>Settings is minimized</span></div>
+    <div role="group" data-testid="computer-live-viewport-frame" aria-label="Settings"></div>
+    <div id="other">No settings match “API Keys”</div>
+    <div data-markdown-root><p id="author-copy">Add <span><a href="https://aistudio.google.com/apikey">your Google AI Studio key</a></span> to use Gemini models at API pricing for chats on this computer.</p></div>`);
+  const byTestId = id => document.querySelector(`[data-testid="${id}"]`);
+  const credential = byTestId('gemini-api-key-input');
+  assert.equal(document.querySelector('h2').textContent, 'API 密钥');
+  const description = document.getElementById('api-key-description');
+  assert.equal(description.querySelector('a').getAttribute('href'), 'https://aistudio.google.com/apikey');
+  assert.equal(description.querySelector('a').target, '_blank');
+  assert.match(description.textContent, /^添加\s*你的 Google AI Studio 密钥\s*，在此电脑上使用 Gemini 模型对话并按 API 价格计费。$/);
+  assert.equal(document.getElementById('author-copy').textContent, 'Add your Google AI Studio key to use Gemini models at API pricing for chats on this computer.');
+  assert.equal(byTestId('gemini-api-key-error').textContent, 'API key deleted.');
+  assert.equal(document.getElementById('saved').textContent, '已保存的 Gemini API 密钥，末尾为 Settings');
+  assert.equal(byTestId('api-keys-status-badge').textContent, '重新启动 Antigravity 后生效。');
+  assert.equal(document.querySelector('[data-testid="api-keys-status-badge"][role="status"]').textContent, 'API key reset.');
+  assert.equal(credential.value, 'Settings');
+  assert.equal(credential.placeholder, '输入 API 密钥');
+  assert.equal(credential.getAttribute('aria-label'), 'Gemini API 密钥');
+  assert.equal(document.querySelector('form button').title, '删除密钥');
+  assert.equal(document.getElementById('search').value, 'API Keys');
+  assert.equal(document.getElementById('search').placeholder, '搜索设置');
+  assert.equal(byTestId('settings-search-empty').textContent, '未找到与“API Keys”匹配的设置');
+  assert.equal(document.getElementById('other').textContent, 'No settings match “API Keys”');
+  assert.equal(document.getElementById('fork-menu').textContent, '分叉');
+  assert.equal(document.getElementById('fork-message').textContent, '分叉会话');
+  assert.equal(document.getElementById('fork-message').getAttribute('aria-label'), '分叉会话');
+  assert.equal(document.getElementById('fork').textContent, '在新 Git 工作树中分叉会话');
+  assert.equal(document.getElementById('fork-workspace').textContent, '在共享工作区分叉会话');
+  assert.equal(document.getElementById('fork-origin').textContent, '分叉自 Settings');
+  assert.equal(document.getElementById('hover-title').textContent, 'Forked from Settings');
+  assert.equal(document.getElementById('git-branch').textContent, '分支');
+  const parent = document.getElementById('parent');
+  assert.equal(parent.previousElementSibling.textContent, '分叉自');
+  assert.equal(parent.textContent, 'Settings');
+  assert.equal(parent.title, 'Open Settings');
+  assert.equal(byTestId('conversation-projects-submenu').textContent, '移至项目');
+  assert.equal(byTestId('conversation-project-123').textContent, 'Move to Project');
+  assert.equal(byTestId('conversation-project-123').title, 'Move to Project');
+  const redacted = byTestId('computer-live-state-redacted');
+  assert.equal(redacted.firstElementChild.textContent, '窗口因隐私保护已隐藏');
+  assert.equal(redacted.lastElementChild.textContent, '计算机画面不显示此应用');
+  assert.equal(redacted.dataset.agyRedactReason, 'denied_app');
+  assert.equal(byTestId('computer-live-state-minimized').textContent, 'Settings 已最小化');
+  assert.equal(byTestId('computer-live-viewport-frame').getAttribute('aria-label'), 'Settings');
+  credential.placeholder = 'Settings';
+  byTestId('settings-search-empty').textContent = 'No settings match “Open Settings”';
+  await settle(window);
+  assert.equal(credential.placeholder, 'Settings');
+  assert.equal(byTestId('settings-search-empty').textContent, '未找到与“Open Settings”匹配的设置');
+});
+
 test('2.35 automation form translates display text and preserves the draft and option names', async t => {
   const placeholder = 'What should the agent do on each run? For example: summarize new bugs assigned to me and anything that changed overnight.';
   const { document } = await fixture(t, `
