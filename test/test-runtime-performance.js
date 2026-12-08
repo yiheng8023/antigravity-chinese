@@ -208,6 +208,56 @@ test('permission select mounted in a separate portal is translated before its fi
   assert.equal(background.lastChild.textContent, '设置');
 });
 
+test('2.39 permission menu and voice dialog localize before the first frame', async t => {
+  const { document, frame, drain } = await fixture(t);
+  const background = document.createElement('div');
+  background.innerHTML = '<span>Settings</span>'.repeat(1200);
+  document.body.append(background);
+  await turn();
+  await frame();
+  assert.equal(background.lastChild.textContent, 'Settings');
+
+  const menuPortal = document.createElement('div');
+  menuPortal.setAttribute('data-base-ui-portal', '');
+  menuPortal.innerHTML = `<div><div role="menu" class="agy-overlay" data-testid="permissions-menu">
+    <div data-testid="permissions-project-options">
+      <span>This Conversation</span>
+      <div role="menuitem" data-testid="permissions-preset-option-auto">
+        <span class="truncate">Auto</span><span>Automatically decide if commands run.</span>
+      </div>
+    </div>
+  </div></div>`;
+  document.body.append(menuPortal);
+  await turn();
+  const menu = menuPortal.querySelector('[role="menu"]');
+  assert.equal(menu.querySelector('[role="menuitem"]').dataset.testid, 'permissions-preset-option-auto');
+
+  const voicePortal = document.createElement('div');
+  voicePortal.setAttribute('data-base-ui-portal', '');
+  voicePortal.innerHTML = `<div><div role="dialog" data-testid="voice-picker">
+    <h2>Choose Antigravity's Voice</h2>
+    <span data-testid="voice-picker-name">Clear and friendly</span><p>Clear and friendly</p>
+    <button data-testid="voice-picker-next" aria-label="Next voice"></button>
+  </div></div>`;
+  document.body.append(voicePortal);
+  await turn();
+  const labels = () => [
+    menu.querySelector('[data-testid="permissions-project-options"] > span').textContent,
+    menu.querySelector('.truncate').textContent,
+    voicePortal.querySelector('h2').textContent,
+    voicePortal.querySelector('p').textContent,
+    voicePortal.querySelector('button').getAttribute('aria-label')
+  ];
+  const firstPaint = labels();
+  assert.equal(voicePortal.querySelector('[data-testid="voice-picker-name"]').textContent, 'Clear and friendly');
+  assert.equal(background.lastChild.textContent, 'Settings');
+  await drain();
+  const expected = ['此会话', '自动审查', '选择 Antigravity 的语音', '清晰友好', '下一个语音'];
+  assert.deepEqual(labels(), expected, 'the popup labels eventually translate');
+  assert.deepEqual(firstPaint, expected, 'the popup labels must already be translated before paint');
+  assert.equal(background.lastChild.textContent, '设置');
+});
+
 test('foreground changes use a bounded first paint slice and translate again on reused nodes', async t => {
   const { document, drain } = await fixture(t);
   const portal = document.createElement('div');

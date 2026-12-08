@@ -63,6 +63,7 @@ if (require.main === module) {
       require('../test/fixtures/app-2.36.0-ui.json'),
       require('../test/fixtures/app-2.37.0-ui.json'),
       require('../test/fixtures/app-2.38.0-ui.json'),
+      require('../test/fixtures/app-2.39.0-ui.json'),
     ];
     const hash = source && crypto.createHash('sha256').update(source).digest('hex');
     const selected = hash ? inventories.filter(i => i.source.sha256 === hash) : inventories;

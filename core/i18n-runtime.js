@@ -445,6 +445,9 @@
         (el.matches('p.px-1[class~="pb-0.5"].text-secondary-foreground.leading-relaxed') && isPermissionQuestion(el))) return true;
 
     var testId = el.getAttribute('data-testid');
+    if (testId?.startsWith('conversation-project-') || testId === 'gemini-api-key-error' ||
+        (testId === 'api-keys-status-badge' && el.getAttribute('role') === 'status') ||
+        (el.matches('button[title^="Open "]') && el.closest('[title="Open side-by-side view"], [title="打开并排视图"]'))) return true;
     if (isMentionResultContent(el, testId) || isSearchResultContent(el) || isNewTabResultContent(testId) ||
         isEnvironmentSettingsContent(el, testId)) return true;
     if (el.classList.contains('agy-hover-label') && el.matches(newTabItemRows + ' > span.agy-hover-label')) return true;
@@ -579,7 +582,10 @@
   function isTimestampUi(el) {
     if (!el || el.nodeType !== 1 || el.tagName !== 'SPAN' || !el.hasAttribute('data-screenshot-volatile')) return false;
     return (el.hasAttribute('data-tooltip-id') && el.classList.contains('whitespace-nowrap')) ||
-      (el.classList.contains('tabular-nums') && !!el.closest('[data-testid="conversation-row-sidebar"]'));
+      (el.classList.contains('tabular-nums') && (
+        !!el.closest('[data-testid="conversation-row-sidebar"]') ||
+        (el.classList.contains('text-right') && !!el.closest('[data-testid="fast-pick-viewport"] [data-item-id]')
+          ?.querySelector('[data-testid="palette-conversation-icon"]'))));
   }
 
   function isUserMessageClock(el) {
@@ -931,6 +937,33 @@
 
   function translateUiText(text, el) {
     var testId = el && el.getAttribute('data-testid');
+    // The upstream reopen icon lacks a rendered ligature in this picker.
+    if (text === 'restore_page' && el?.matches('.google-symbols[aria-hidden="true"]') &&
+        el.closest('[data-testid="fast-pick-viewport"] [data-item-id="reopenClosedAuxTab"]')) return '\u21b6';
+    var forkOriginPrefix = 'Forked from ';
+    if (text.startsWith(forkOriginPrefix) && el?.matches('span.truncate') &&
+        el.closest('[data-hover-card-popup]') &&
+        el.previousElementSibling?.querySelector(':scope > .google-symbols')?.textContent === 'fork_left') {
+      return '分叉自 ' + text.slice(forkOriginPrefix.length);
+    }
+    if (testId === 'settings-search-empty' && text.startsWith('No settings match “') && text.endsWith('”')) {
+      return '未找到与“' + text.slice('No settings match “'.length, -1) + '”匹配的设置';
+    }
+    if (testId === 'api-keys-status-badge' && text === 'Changes take effect after relaunching Antigravity.') {
+      return '重新启动 Antigravity 后生效。';
+    }
+    if (text.endsWith(' is minimized') && el?.parentElement?.getAttribute('data-testid') === 'computer-live-state-minimized') {
+      return text.slice(0, -' is minimized'.length) + ' 已最小化';
+    }
+    if (text.startsWith('Saved Gemini API key ending in ') && el?.closest('[data-testid="api-keys-form"]')) {
+      return '已保存的 Gemini API 密钥，末尾为 ' + text.slice('Saved Gemini API key ending in '.length);
+    }
+    if ((text === 'Add' || text === 'to use Gemini models at API pricing for chats on this computer.') &&
+        el?.closest('[data-testid="api-keys-section"]') &&
+        el.querySelector(':scope > a[href="https://aistudio.google.com/apikey"], ' +
+          ':scope > span > a[href="https://aistudio.google.com/apikey"]')) {
+      return text === 'Add' ? '添加' : '，在此电脑上使用 Gemini 模型对话并按 API 价格计费。';
+    }
     if (Object.hasOwn(voicePickerLabels, text) && el?.closest('[data-testid="voice-picker"]')) {
       return voicePickerLabels[text];
     }
@@ -1595,7 +1628,10 @@
             (attr === 'title' && val.startsWith('Waiting on ') ? translateQueuedStatus(val, el.getAttribute('data-testid')) : null) ??
             (attr === 'aria-label' ? translateBrowserAndContextAccessibility(val, el) : null) ??
             translateMarketplaceCategory(val, el) ?? translateFeaturedAttribute(val, attr, el) ?? translateSingleUnit(val);
-          if (attr === 'title' && val === 'New Side Question' && isSideQuestionDraftTitle(el)) {
+          if ((attr === 'placeholder' && testId === 'gemini-api-key-input' && val !== 'Enter API key') ||
+              (attr === 'aria-label' && testId === 'computer-live-viewport-frame')) {
+            trans = null;
+          } else if (attr === 'title' && val === 'New Side Question' && isSideQuestionDraftTitle(el)) {
             trans = '新建旁路提问';
           } else if ((attr === 'title' || attr === 'aria-label') && isToolSummary(val, el)) {
             trans = translateToolSummary(val);
@@ -1786,9 +1822,11 @@
   var observedDocumentPath = doc && doc.location ? doc.location.pathname : '';
   var pendingNodeSet = typeof Set !== 'undefined' ? new Set() : null;
   var scanJobs = [];
-  // Select menus can mount in a portal outside the settings panel.
+  // Menus and dialogs can mount in their own portal outside the settings panel.
   var foregroundSelector = '.settings-modal-container, [data-testid="model-selector-panel"], ' +
-    '[data-testid="model-quota-panel"], [data-select-popup]';
+    '[data-testid="model-quota-panel"], [data-select-popup], [data-popover-popup], ' +
+    '.agy-overlay[role="menu"], .agy-dialog[role="dialog"], [data-testid="voice-picker"], ' +
+    '[data-testid="fast-pick-viewport"]';
   var pendingForeground = new Set();
   var foregroundJobs = [];
   var rafScheduled = false;

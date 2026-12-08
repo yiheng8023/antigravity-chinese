@@ -176,6 +176,7 @@
   "Privacy Policy": "隐私政策",
   "Refresh MCP servers": "刷新 MCP 服务",
   "Request Review": "请求审查",
+  "Run commands in sandbox; ask before sensitive operations.": "在沙箱中运行命令，执行敏感操作前请求批准。",
   "Requires manual review for all terminal commands and file accesses outside of the working folders.": "对所有终端命令和工作目录之外的文件访问均需手动审查。",
   "Restricts agent tools to a secure, isolated local sandbox.": "将智能体工具限制在安全隔离的本地沙箱中。",
   "Review": "审查",

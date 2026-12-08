@@ -15,7 +15,7 @@
   <a href="README.md">简体中文</a> | <a href="README.en.md">English</a>
 </p>
 
-当前源码版本 **v3.3.70**，维护目标为 **Antigravity App 2.38.0 / VS Code 扩展 1.14.0**。本版补译语音选择、通话与反馈、云端自动化凭据过期提示、插件 OAuth 连接提示，以及计算机画面预览的状态与隐私提示。
+当前源码版本 **v3.3.71**，维护目标为 **Antigravity App 2.39.0 / VS Code 扩展 1.14.0**。本版补译会话分叉、Gemini API 密钥、设置搜索、侧栏、云端项目菜单和计算机画面隐私状态。
 
 这是社区开源项目，提供桌面客户端与 VS Code 扩展的本地中文补丁、备份还原，以及可选的中文交互插件。Google 官方及合作伙伴目录中已核实的短介绍，在市场、精选、已安装、详情和设置中复用同一译文。插件名、发布者提供的命令与技能说明、自定义内容和未匹配的完整字段按原文显示。界面与安装验证见 [2.35.0 维护记录](docs/maintenance/antigravity-2.35.0.md)。Linux 便携路径支持见 [Linux 便携安装维护记录](docs/maintenance/linux-portable-install.md)。
 
@@ -25,13 +25,13 @@ VS Code 扩展更新会覆盖本地汉化。更新扩展后请重新执行 `node
 
 | 组件 | 实现 | 当前验证范围 |
 | --- | --- | --- |
-| Antigravity App | ASAR preload、原生菜单和弹窗文本补丁；版本备份与还原 | Windows x64 2.38.0 的原版前端核对及候选验证见维护记录。Linux x64 2.33.0 的安装验证见便携安装记录 |
+| Antigravity App | ASAR preload、原生菜单和弹窗文本补丁；版本备份与还原 | Windows x64 2.39.0 的原版前端核对及候选验证见维护记录。Linux x64 2.33.0 的安装验证见便携安装记录 |
 | VS Code 扩展 | 清单、原生菜单和通知翻译、Webview 本地代理、独立备份/还原 | Windows 1.14.0 副本通过安装、重复安装及还原。1.13.0 的实机范围见 [维护记录](docs/maintenance/antigravity-2.33.1.md) |
 | 社区中文插件 | 中文交互规则与维护诊断技能 | 由 antigravity-chinese 社区维护，可选安装 |
 | 独立 IDE、其他 IDE 扩展 | 尚无专用汉化安装器 | 不声明已适配 |
 | Antigravity CLI | 保留官方原生行为 | 不修改 CLI 二进制或终端界面 |
 
-桌面 2.38.0 的验证记录见 [本轮维护说明](docs/maintenance/antigravity-2.38.0.md)。语音、远程智能体等灰度功能以实际账号开放情况为准。
+桌面 2.39.0 的验证记录见 [本轮维护说明](docs/maintenance/antigravity-2.39.0.md)。语音、远程智能体等灰度功能以实际账号开放情况为准。
 
 ## 安装与使用
 
