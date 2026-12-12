@@ -1,0 +1,170 @@
+{
+  "source": {
+    "version": "Antigravity App 2.40.0",
+    "platform": "Windows x64",
+    "sha256": "a6b3efbc4b393dcf85219a31d66e27cedc233cfc83312e1e9765db76b4fb37e8",
+    "scope": "Browser tab audio and menu, scroll controls, plugin sidebar and review, organization policy, queued messages and auxiliary composers."
+  },
+  "ui": [
+    "Scroll to Top",
+    "Keep Open",
+    "Pin Tab",
+    "Unpin Tab",
+    "Mute Tab",
+    "Unmute Tab",
+    "Mute tab",
+    "Unmute tab",
+    "Loading conversations...",
+    "Message subagent, @ to mention, / for actions",
+    "Message subagent, @ to mention",
+    "Failed to reorder queued messages",
+    "Failed to send queued message",
+    "Couldn't edit queued message",
+    "It was already sent or couldn't be removed from the queue.",
+    "Queued message sent",
+    "Queued message loaded into editor",
+    "Queued messages updated before reorder completed",
+    "Disabled by your organization",
+    "Hosted remote agents are disabled by your organization administrator.",
+    "This service is disabled by your organization administrator.",
+    "Unable to verify organization policy",
+    "Hosted remote agents are temporarily unavailable because your organization policy could not be verified. Please try again.",
+    "No models are enabled by your organization policy. Contact your administrator to allow models.",
+    "Collapse Plugins",
+    "Expand Plugins",
+    "Plugins are disabled by your organization. Built-in plugins remain active.",
+    "Review plugin before installing",
+    "Review skill before installing",
+    "Review contents",
+    "Could not load plugin panels",
+    "Could not load plugin panels.",
+    "Could not load the plugin panel.",
+    "Could not start the plugin panel.",
+    "Couldn't load plugin configuration.",
+    "Removed from the marketplace. Stays installed until you uninstall it.",
+    "Installed plugins sync across your desktop and remote sessions.",
+    "Added plugins are available in new conversations and sync across your desktop and remote sessions.",
+    "Added plugins are available on your next message and sync across your desktop and remote sessions.",
+    "Scroll to Bottom",
+    "Close Tab",
+    "Close Other Tabs",
+    "Close Tabs to the Left",
+    "Close Tabs to the Right",
+    "Plugins Options",
+    "Show in Sidebar",
+    "Cancel Sending Message",
+    "The browser subagent has been disabled by your administrator. Contact your administrator to enable browser use."
+  ],
+  "preserve": [
+    {
+      "text": "side-panel-tab-audio-toggle",
+      "kind": "technical",
+      "reason": "Translate its action and retain the browser title."
+    },
+    {
+      "text": "toggle-mute-tab",
+      "kind": "technical",
+      "reason": "Menu action ID remains unchanged."
+    },
+    {
+      "text": "Unmute ",
+      "kind": "composed",
+      "reason": "Keep the tab title after the fixed action."
+    },
+    {
+      "text": "Mute ",
+      "kind": "composed",
+      "reason": "Keep the tab title after the fixed action."
+    },
+    {
+      "text": "plugins-nav-collapse-button",
+      "kind": "technical",
+      "reason": "Translate the button label independently from plugin names."
+    },
+    {
+      "text": "plugin-sidebar-sortable-item",
+      "kind": "technical",
+      "reason": "Keep sidebar entry titles as supplied."
+    },
+    {
+      "text": "plugin-sidebar-drag-overlay",
+      "kind": "technical",
+      "reason": "Keep plugin names while dragging."
+    },
+    {
+      "text": "queued-decorators",
+      "kind": "technical",
+      "reason": "Only localize the cancel action in a protected user bubble."
+    },
+    {
+      "text": "Cancel sending message: ",
+      "kind": "composed",
+      "reason": "Preserve the complete message excerpt."
+    },
+    {
+      "text": "a11y-live-announcer-polite",
+      "kind": "technical",
+      "reason": "Handle only known pending-message announcements."
+    },
+    {
+      "text": "side-question-tab-composer",
+      "kind": "technical",
+      "reason": "Keep editable content intact."
+    },
+    {
+      "text": "subagent-tab-composer",
+      "kind": "technical",
+      "reason": "Keep agent names and editable content intact."
+    },
+    {
+      "text": "Side question message",
+      "kind": "composed",
+      "reason": "Accessible label of a side question editor."
+    },
+    {
+      "text": "Ask a side question",
+      "kind": "composed",
+      "reason": "Accessible label of a new side question editor."
+    },
+    {
+      "text": "Message subagent",
+      "kind": "composed",
+      "reason": "Fallback accessible label of a subagent editor."
+    },
+    {
+      "text": "Topic: ",
+      "kind": "composed",
+      "reason": "Only the prefix belongs to the side question UI."
+    },
+    {
+      "text": "models-quota-section",
+      "kind": "technical",
+      "reason": "Preserve bucket names and localize recognized exhaustion templates."
+    },
+    {
+      "text": "conversation-navigator-group-card-header",
+      "kind": "technical",
+      "reason": "Keep the group title and date interval."
+    },
+    {
+      "text": "model-selector-effort-group-row",
+      "kind": "technical",
+      "reason": "Preserve the badge and model name."
+    },
+    {
+      "text": "model-selector-custom-item",
+      "kind": "technical",
+      "reason": "Preserve the custom model name."
+    }
+  ],
+  "expected": {
+    "Mute Tab": "将标签页静音",
+    "Unmute Tab": "取消标签页静音",
+    "Collapse Plugins": "折叠插件列表",
+    "Expand Plugins": "展开插件列表",
+    "Scroll to Top": "滚动到顶部",
+    "Cancel Sending Message": "取消发送消息",
+    "Unable to verify organization policy": "无法验证组织策略",
+    "Review plugin before installing": "安装前审查插件"
+  }
+}

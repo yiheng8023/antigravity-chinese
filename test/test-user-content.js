@@ -9,6 +9,86 @@ const dictionary = require('../dict/zh-CN.json');
 const officialPluginDescriptions = require('../dict/scoped/official-plugin-descriptions.json');
 const { installOfficialPluginDescriptionSourceCheck } = require('../core/official-plugin-description-source');
 
+test('2.40 tab audio, plugin sidebar and scroll controls retain dynamic titles during updates', async t => {
+  const { document, window } = await fixture(t,`
+    <div class="agy-aux-tab">
+      <button data-tab-id="browser__42" title="Mute Tab"><div class="agy-aux-tab-title" title="Mute Tab">Mute Tab</div></button>
+      <div><button id="audio" data-testid="side-panel-tab-audio-toggle" title="Mute tab" aria-label="Mute Mute Tab" aria-pressed="false"></button></div>
+    </div>
+    <div role="menuitem" data-testid="toggle-mute-tab">Mute Tab</div>
+    <button class="agy-scroll-bottom" aria-label="Scroll to Top"></button>
+    <button id="plugins" data-testid="plugins-nav-collapse-button" aria-label="Collapse Plugins" aria-expanded="true"></button>
+    <div data-testid="plugin-sidebar-sortable-item"><a data-sidecar-id="x" data-entry-key="y" title="Collapse Plugins">Collapse Plugins</a></div>
+    <div data-testid="plugin-sidebar-drag-overlay"><span>Scroll to Top</span></div>
+    <div data-testid="user-input-step">Mute Tab</div>
+    <span id="outside" aria-label="Mute Settings"></span>`);
+  const get = selector => document.querySelector(selector);
+  const audio = get('#audio');
+  assert.equal(audio.title, '将标签页静音');
+  assert.equal(audio.getAttribute('aria-label'), '将标签页“Mute Tab”静音');
+  assert.equal(get('[data-tab-id]').title, 'Mute Tab');
+  assert.equal(get('.agy-aux-tab-title').textContent, 'Mute Tab');
+  assert.equal(get('[role=menuitem]').textContent, '将标签页静音');
+  assert.equal(get('.agy-scroll-bottom').getAttribute('aria-label'), '滚动到顶部');
+  assert.equal(get('#plugins').getAttribute('aria-label'), '折叠插件列表');
+  assert.equal(get('a').title, 'Collapse Plugins');
+  assert.equal(get('a').textContent, 'Collapse Plugins');
+  assert.equal(get('[data-testid=plugin-sidebar-drag-overlay]').textContent, 'Scroll to Top');
+  assert.equal(get('[data-testid=user-input-step]').textContent, 'Mute Tab');
+  assert.equal(get('#outside').getAttribute('aria-label'), 'Mute Settings');
+  audio.setAttribute('aria-label', 'Unmute Settings');
+  audio.setAttribute('aria-pressed', 'true');
+  audio.title = 'Unmute tab';
+  get('#plugins').setAttribute('aria-label', 'Expand Plugins');
+  await settle(window);
+  assert.equal(audio.title, '取消标签页静音');
+  assert.equal(audio.getAttribute('aria-label'), '取消标签页“Settings”的静音');
+  assert.equal(audio.getAttribute('aria-pressed'), 'true');
+  assert.equal(get('#plugins').getAttribute('aria-label'), '展开插件列表');
+});
+
+test('2.40 pending notifications are scoped and retain user text and accessible message excerpts', async t => {
+  const { document, window } = await fixture(t, `
+    <div id="a11y-live-announcer"><div id="a11y-live-announcer-polite" aria-live="polite">Message pending. Sends after the current step&nbsp;</div></div>
+    <div data-testid="user-input-step"><span>Message pending. Sends after the current step</span>
+      <div data-testid="queued-decorators"><button id="cancel" aria-label="Cancel sending message: Settings"></button></div>
+    </div>
+    <div class="prose"><button aria-label="Cancel sending message: Settings"></button></div>
+    <div data-testid="side-question-tab-composer">
+      <div role="textbox" contenteditable="true" data-lexical-editor="true" aria-label="Side question message" aria-describedby="topic">Settings</div>
+      <span id="topic" data-find-ignore="true">Topic: Settings</span>
+    </div>
+    <div data-testid="subagent-tab-composer">
+      <div role="combobox" contenteditable="true" data-lexical-editor="true" aria-label="Message Settings">Expand Plugins</div>
+    </div>
+    <div id="outside" role="textbox" contenteditable="true" data-lexical-editor="true" aria-label="Message Settings">Expand Plugins</div>`);
+  const get = selector => document.querySelector(selector);
+  const live = get('[aria-live]');
+  assert.equal(live.textContent, '有 1 条消息待发送。当前步骤结束后发送。\u00a0');
+  assert.equal(get('[data-testid=user-input-step] span').textContent, 'Message pending. Sends after the current step');
+  assert.equal(get('#cancel').getAttribute('aria-label'), '取消发送消息：Settings');
+  assert.equal(get('.prose button').getAttribute('aria-label'), 'Cancel sending message: Settings');
+  assert.equal(get('[role=textbox]').getAttribute('aria-label'), '旁路提问消息');
+  assert.equal(get('[role=textbox]').textContent, 'Settings');
+  assert.equal(get('#topic').textContent, '主题：Settings');
+  assert.equal(get('[role=combobox]').getAttribute('aria-label'), '向 Settings 发送消息');
+  assert.equal(get('[role=combobox]').textContent, 'Expand Plugins');
+  assert.equal(get('#outside').getAttribute('aria-label'), 'Message Settings');
+  for (const [source, expected] of [
+    ['Message pending. 3 messages pending. Agent is idle. Use Send all or cancel.', '有 3 条消息待发送。智能体当前空闲。请选择全部发送或取消。'],
+    ['Message pending. Waiting for agent to stop', '有 1 条消息待发送。正在等待智能体停止。'],
+    ['2 pending messages not sent', '有 2 条待发送的消息未发出。'],
+    ['Message pending. User text', 'Message pending. User text']
+  ]) {
+    live.textContent = source;
+    await settle(window);
+    assert.equal(live.textContent, expected);
+  }
+  document.body.append(get('[role=combobox]'));
+  await settle(window);
+  assert.equal(get('[role=combobox]').getAttribute('aria-label'), 'Message Settings');
+});
+
 test('2.39 command palette repairs the reopen icon and localizes only conversation filter UI and timestamps', async t => {
   const { document } = await fixture(t, `
     <div data-testid="fast-pick-viewport">
@@ -45,6 +125,113 @@ test('2.39 command palette repairs the reopen icon and localizes only conversati
   assert.equal(get('outside-icon').textContent, 'restore_page');
   assert.deepEqual([...document.querySelectorAll('[role="menuitemcheckbox"]')]
     .map(el => [el.textContent, el.getAttribute('aria-checked')]), [['仅归档', 'false'], ['仅自动化', 'true']]);
+});
+
+test('2.39 weekly quota exhaustion localizes descriptions in model settings only', async t => {
+  const weekly = 'You have hit your weekly limit, it refreshes in 4 天 23 小时. If on a supported paid plan, you can use AI credits in the interim or upgrade to a higher tier.';
+  const fiveHour = 'You have hit your weekly limit, the 5-hour limit does not currently apply. Your weekly limit will fully refresh in 4 天 23 小时.';
+  const descriptionClass = 'text-sm text-muted-foreground whitespace-pre-wrap';
+  const { document, window } = await fixture(t, `
+    <div data-testid="models-quota-section">
+      <div class="w-full flex justify-between"><div class="min-w-0 flex-1 flex flex-col gap-0.5">
+        <div class="flex min-w-0 items-center gap-1.5"><span class="min-w-0"><span>Weekly limit remaining</span></span></div>
+        <span id="weekly" class="${descriptionClass}">${weekly}</span>
+      </div><div class="shrink-0"><span id="percent">0%</span></div></div>
+      <div class="w-full flex justify-between"><div class="min-w-0 flex-1 flex flex-col gap-0.5">
+        <div class="flex min-w-0 items-center gap-1.5"><span class="min-w-0"><span>5 hour limit remaining</span></span></div>
+        <span id="five-hour" class="${descriptionClass}">${fiveHour}</span>
+      </div></div>
+      <span id="other-field">${fiveHour}</span>
+    </div>
+    <div class="settings-modal-container"><span id="other-setting" class="${descriptionClass}">${weekly}</span></div>
+    <div data-markdown-root><span id="message" class="${descriptionClass}">${fiveHour}</span></div>`);
+  const get = id => document.getElementById(id);
+  assert.equal(get('weekly').textContent, '您已用完每周额度，将在 4 天 23 小时后刷新。若您使用支持此功能的付费套餐，可在此期间使用 AI 积分，或升级到更高档位的套餐。');
+  assert.equal(get('five-hour').textContent, '您已用完每周额度，5 小时额度暂不适用。每周额度将在 4 天 23 小时后完全刷新。');
+  assert.equal(get('percent').textContent, '0%');
+  assert.equal(get('other-field').textContent, fiveHour);
+  assert.equal(get('other-setting').textContent, weekly);
+  assert.equal(get('message').textContent, fiveHour);
+  get('weekly').firstChild.data = weekly.replace('4 天 23 小时', '1 day, 2 hours');
+  await settle(window);
+  assert.match(get('weekly').textContent, /将在 1 天 2 小时后刷新/);
+});
+
+test('2.39 conversation navigator localizes counts and preserves chapter titles and previews', async t => {
+  const { document, window } = await fixture(t, `
+    <nav data-testid="conversation-navigator" aria-label="Conversation turns">
+      <button id="group" data-testid="conversation-navigator-group" data-group-key="chapter" aria-label="Keep 2 turns, 2 turns"></button>
+      <button id="turn" data-testid="conversation-navigator-turn" data-turn-index="131" aria-label="Turn 132 of 132"></button>
+    </nav>
+    <div data-hover-card-popup>
+      <div data-testid="conversation-navigator-group-card">
+        <button data-testid="conversation-navigator-group-card-header">
+          <span id="chapter-title" data-titled="true" class="font-medium leading-snug text-foreground">2 turns</span>
+          <span id="count" class="text-[11px] leading-none tabular-nums text-muted-foreground">12月2日周三, 14:58 – 15:26 · 2 turns</span>
+        </button>
+        <ul><li><button><span class="shrink-0 text-[11px] tabular-nums text-muted-foreground">14:58</span>
+          <span id="preview" class="min-w-0 truncate text-secondary-foreground">Turn 1</span>
+        </button></li><li><button><span class="shrink-0 text-[11px] tabular-nums text-muted-foreground">15:26</span>
+          <span id="fallback" class="min-w-0 truncate text-muted-foreground">Turn 2</span>
+        </button></li></ul>
+      </div>
+    </div>
+    <div data-hover-card-popup><button id="card" data-testid="conversation-navigator-card" aria-label="Go to turn 132 of 132">
+      <span class="flex items-center justify-between gap-2 pt-0.5 text-[11px] leading-none tabular-nums text-muted-foreground">
+        <span id="position">132 of 132</span><span id="time">06:35</span>
+      </span>
+    </button></div>
+    <span id="outside">12月2日周三, 14:58 – 15:26 · 2 turns</span>`);
+  const get = id => document.getElementById(id);
+  assert.equal(get('count').textContent, '12月2日周三, 14:58 – 15:26 · 2 轮');
+  assert.equal(get('group').getAttribute('aria-label'), 'Keep 2 turns, 2 轮');
+  assert.equal(get('turn').getAttribute('aria-label'), '第 132 轮（共 132 轮）');
+  assert.equal(get('card').getAttribute('aria-label'), '跳转到第 132 轮（共 132 轮）');
+  assert.equal(get('position').textContent, '第 132 轮（共 132 轮）');
+  assert.equal(get('time').textContent, '06:35');
+  assert.equal(get('chapter-title').textContent, '2 turns');
+  assert.equal(get('preview').textContent, 'Turn 1');
+  assert.equal(get('fallback').textContent, '第 2 轮');
+  assert.equal(get('outside').textContent, '12月2日周三, 14:58 – 15:26 · 2 turns');
+
+  get('count').firstChild.data = '1 turn';
+  get('group').setAttribute('aria-label', 'Keep 2 turns, 1 turn');
+  await settle(window);
+  assert.equal(get('count').textContent, '1 轮');
+  assert.equal(get('group').getAttribute('aria-label'), 'Keep 2 turns, 1 轮');
+});
+
+test('2.39 model menu preserves model badges with leading icons', async t => {
+  const { document } = await fixture(t, `
+    <div data-testid="model-selector-panel">
+      <div role="menuitem" class="agy-overlay-item" data-testid="model-selector-effort-group-row" data-model-base="Gemini 4 Neon">
+        <span class="flex min-w-0 flex-1 items-center gap-1.5 truncate">
+          <img class="shrink-0 object-contain select-none" alt="">
+          <span data-testid="model-selector-effort-group" data-model-base="Gemini 4 Neon">Gemini 4 Neon</span>
+          <span class="shrink-0 opacity-70 text-sm">Medium</span>
+          <div data-tooltip-id="model-badge" class="bg-secondary opacity-70 flex items-center gap-1 rounded-full px-1.5 text-sm">
+            <span id="model-badge">New</span><span class="google-symbols" aria-hidden="true">info</span>
+          </div>
+        </span>
+      </div>
+      <div role="menuitem" class="agy-overlay-item" data-testid="model-selector-orchestrator" data-model-label="Orchestrator">
+        <span class="flex min-w-0 flex-1 items-center gap-1.5 truncate">
+          <img alt=""><span>Orchestrator</span>
+          <span data-testid="model-selector-orchestrator-model">Gemini 4 Neon Extra High</span>
+          <div data-tooltip-id="orchestrator-badge"><span id="orchestrator-badge">New</span><span aria-hidden="true">info</span></div>
+        </span>
+      </div>
+      <button data-testid="model-selector-custom-item" data-model-label="Open"><img alt="">
+        <span data-testid="model-selector-row-label"><span id="custom-model">Open</span><div id="custom-badge">New</div></span>
+      </button>
+      <div role="menuitem" data-testid="model-selector-view-usage"><span id="usage">View Usage</span></div>
+    </div>
+    <button id="new-action">New</button>`);
+  const get = id => document.getElementById(id).textContent;
+  assert.deepEqual(['model-badge', 'orchestrator-badge', 'custom-badge'].map(get), ['New', 'New', 'New']);
+  assert.equal(get('custom-model'), 'Open');
+  assert.equal(get('usage'), '查看用量明细');
+  assert.equal(get('new-action'), '新建');
 });
 
 test('2.39 settings, fork and project controls keep search text, provider errors and user names verbatim', async t => {

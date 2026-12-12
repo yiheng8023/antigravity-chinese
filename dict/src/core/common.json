@@ -1736,7 +1736,6 @@
   "Sends after agent finishes working.": "智能体结束工作后发送。",
   "Sends after background work finishes.": "后台工作完成后发送。",
   "Agent finished. Queued messages send after background work finishes.": "智能体已完成工作。后台工作结束后将发送排队消息。",
-  "Queued message deleted": "已删除排队中的消息",
   "Message queued. Sends after agent finishes working. Actions available: Send Now, Edit, Delete.": "消息已排队，智能体结束工作后发送。可立即发送、编辑或删除。",
   "Message queued. Sends after background work finishes. Actions available: Send Now, Edit, Delete.": "消息已排队，后台工作完成后发送。可立即发送、编辑或删除。",
   "Model cannot be changed while the agent is running": "智能体运行期间无法更改模型",
@@ -2381,8 +2380,6 @@
   "Non-model response token counts are estimations. The model API does not return per-message token counts.": "非模型回复的 Token 数量为估算值。模型 API 不会返回单条消息的精确 Token 计数。",
   "Back to Automations": "返回自动化列表",
   "This page is going away soon": "此页面即将下线",
-  "when working in this project.": "在此项目中工作时。",
-  "when working in this project": "在此项目中工作时",
   "when working in these conversations.": "在此类会话中工作时。",
   "when working in these conversations": "在此类会话中工作时",
   "when working in": "在此工作中",
@@ -2584,8 +2581,6 @@
   "Search tabs, files, extensions, subagents, artifacts, commands": "搜索标签页、文件、扩展、子智能体、产物、命令",
   "Search tabs, files, extensions, subagents, artifacts, command...": "搜索标签页、文件、扩展、子智能体、产物、命令...",
   "Search tabs, files, extensions, subagents, artifacts, command": "搜索标签页、文件、扩展、子智能体、产物、命令",
-  "when working in these conversations.": "在此类会话中工作时。",
-  "when working in these conversations": "在此类会话中工作时",
   "Includes Global Permissions when working in this project.": "在此项目中工作时包含全局权限。",
   "Includes Global Permissions when working in this project": "在此项目中工作时包含全局权限"
 }

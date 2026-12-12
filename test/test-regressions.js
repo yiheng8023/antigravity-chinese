@@ -47,6 +47,14 @@ test('public catalog comparison groups by source and plugin and flags conflictin
   assert.throws(() => comparePluginCatalog([row('demo', 'Updated summary', 'custom')]));
 });
 
+test('dictionary sources reject shadowed keys and duplicate patterns before building', () => {
+  const { parseExactSource, checkPatternSources } = require('../tools/dict-source');
+  const valid = { 'A: "B"': 'say "OK": yes', OK: '确定' };
+  assert.deepEqual(parseExactSource(JSON.stringify(valid), 'demo'), valid);
+  assert.throws(() => parseExactSource('{"OK":"确定","\\u004fK":"确认"}', 'demo'), /demo 重复词条 OK/);
+  assert.throws(() => checkPatternSources([{ regex: '^x$' }, { regex: '^x$' }]), /重复正则/);
+});
+
 test('reviewed component inventory catches omitted descriptions and changed upstream sources', () => {
   const { checkInventory } = require('../tools/ui-inventory');
   const inventory = require('./fixtures/app-2.32.1-ui.json');

@@ -1,4 +1,10 @@
 {
+  "Disabled by your organization": "已被您的组织停用",
+  "Hosted remote agents are disabled by your organization administrator.": "您的组织管理员已停用托管的远程智能体。",
+  "This service is disabled by your organization administrator.": "您的组织管理员已停用此服务。",
+  "Unable to verify organization policy": "无法验证组织策略",
+  "Hosted remote agents are temporarily unavailable because your organization policy could not be verified. Please try again.": "无法验证组织策略，托管的远程智能体暂时不可用。请重试。",
+  "No models are enabled by your organization policy. Contact your administrator to allow models.": "您的组织策略未启用任何模型。请联系管理员开放模型使用权限。",
   "Enable terminal sandbox": "启用终端沙箱",
   "Terminal command auto execution": "终端命令自动执行",
   "File writes": "文件写入",
