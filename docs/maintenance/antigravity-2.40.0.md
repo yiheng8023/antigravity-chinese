@@ -24,12 +24,14 @@
 
 ## v3.3.72 候选
 
-基于 `e0c3a8bff7cbd5d8bbd5376213f546219c4106a9` 和本轮变更。Windows x64 两端候选已安装，文件与副本一致，原版备份已核对。
+基于 `e0c3a8bff7cbd5d8bbd5376213f546219c4106a9` 和本轮变更。以下为 Windows x64 两端安装修订候选后回读的文件哈希。
 
 | 文件 | SHA-256 |
 | --- | --- |
 | 原版 app.asar | `2b9919d7afadf9209fecbdff9ec967cd601a68fc562a14521ad866a99270e396` |
-| 候选 app.asar | `96763c8e2bbefbe83842013c613666b2c504bae63a95272472df3f56da4c8333` |
-| VS Code i18n-bundle.js | `0a0ad2afa77ae4dfc6669dfcb2ff48a822a65f58bb9f9b48f74e669e8e37e568` |
+| 修订候选 app.asar | `b938b2db4910526ff01b5c302e01375f8c587d56a0ad4112933e0fe81033055a` |
+| 修订候选 VS Code i18n-bundle.js | `6e3ab67ffdb5e52cc1b519572636b08cdc73ea6033dd61ab188897b42eabd2b5` |
 
-2026-12-12，@yiheng8023 确认 Windows x64 的 v3.3.72 候选实机验收通过。验收后复核桌面 ASAR 与扩展 Webview 的哈希，均与上表一致。未逐项确认额度耗尽、模型徽标、Swarm 回放等条件界面是否在本次验收中触发。跨平台 CI 结果以发布 PR 和合入提交的 GitHub Actions 记录为准。
+2026-12-12，@yiheng8023 在初次验收后补充了项目与「会话列表」的对照截图。原先合并翻译会清空数字间的文本节点，切换项目时宿主只更新数值，导致规则库总计显示为 `2,57712.9`，明细保留旧值。修订版对这组分段计数仅翻译单位，保留宿主的用量、上限、标点和百分比节点。
+
+修订后 `npm test` 通过。重新安装后核对两端运行时、词库和原版备份，从桌面 ASAR 和扩展 Webview 分别运行 8 项 2.39/2.40 DOM 回归，覆盖往返切换、其他自定义扩展预算变化、总计和同文用户消息。@yiheng8023 在 Windows x64 桌面 2.40.0 往返切换项目与「会话列表」，确认规则库总计和明细复验通过。未逐项确认额度耗尽、模型徽标、Swarm 回放等条件界面是否在本次验收中触发。跨平台 CI 见[发布 PR #43](https://github.com/yiheng8023/antigravity-chinese/pull/43) 和合入提交的 GitHub Actions 记录。

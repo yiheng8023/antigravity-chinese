@@ -1369,6 +1369,18 @@
     return true;
   }
 
+  // React updates counts and percentages independently when switching projects.
+  // Leave the numeric nodes intact and let the dictionary translate only the unit.
+  function isSplitTokenCounter(el) {
+    if (el.tagName !== 'SPAN' || !el.classList.contains('text-muted-foreground')) return false;
+    var parts = el.childNodes;
+    if (parts.length === 3 || parts.length === 4) {
+      return parts[0].nodeValue === '(' && parts[2].nodeValue === ' tokens)';
+    }
+    return (parts.length === 6 || parts.length === 7) && parts[1].nodeValue === ' / ' &&
+      parts[parts.length - 3].nodeValue.trim() === 'tokens (' && el.lastChild.nodeValue === '%)';
+  }
+
   function translateContextTokenCount(el) {
     if (el?.tagName !== 'SPAN' || !el.classList.contains('text-muted-foreground') ||
         el.childNodes.length > 5 || !el.closest('[data-testid="context-usage-panel"]')) return false;
@@ -1824,7 +1836,7 @@
         }
         cur = cur.nextSibling;
       }
-      if (allText) {
+      if (allText && !isSplitTokenCounter(el)) {
         var combinedText = el.textContent;
         if (combinedText) {
           var combinedTrans = translateUiText(combinedText, el);

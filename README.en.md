@@ -15,7 +15,7 @@
   <a href="README.md">简体中文</a> | <a href="README.en.md">English</a>
 </p>
 
-Source version **v3.3.72** targets **Antigravity App 2.40.0 / VS Code extension 1.14.0**. This update covers browser tab muting, scrolling to the top, plugin navigation, organization policies, pending messages, conversation turn counts, exhausted quotas and the Swarm hive map. It also preserves model badges.
+Source version **v3.3.72** targets **Antigravity App 2.40.0 / VS Code extension 1.14.0**. This update covers browser tab muting, scrolling to the top, plugin navigation, organization policies, pending messages, conversation turn counts, exhausted quotas and the Swarm hive map. It also preserves model badges and fixes customization token counts that ran together when switching projects.
 
 This community project provides local Chinese patches, backup and restore for the desktop app and VS Code extension, plus an optional Chinese interaction plugin. Verified summaries from the Google and partner catalogs use the same translation in Featured, Marketplace, Installed, plugin details, and settings. Plugin names, publisher-authored command and skill instructions, custom content, and unmatched fields retain their original text. See the [2.35.0 maintenance record](docs/maintenance/antigravity-2.35.0.md) for UI and installation coverage and the [Linux portable installation record](docs/maintenance/linux-portable-install.md) for portable path support.
 

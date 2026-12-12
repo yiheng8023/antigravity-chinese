@@ -9,6 +9,49 @@ const dictionary = require('../dict/zh-CN.json');
 const officialPluginDescriptions = require('../dict/scoped/official-plugin-descriptions.json');
 const { installOfficialPluginDescriptionSourceCheck } = require('../core/official-plugin-description-source');
 
+test('2.40 customization token counters survive project switches with the same text nodes', async t => {
+  const frames = translationFrames();
+  const { window } = await fixture(t, '<section></section>', frames);
+  const section = window.document.querySelector('section');
+  // The host keeps the literal children and writes only changed values on a switch.
+  const counter = (...parts) => {
+    const span = window.document.createElement('span');
+    span.className = 'tabular-nums text-muted-foreground';
+    span.append(...parts);
+    section.append(span);
+    return { span, nodes: Array.from(span.childNodes) };
+  };
+  const rules = counter('7,156', ' / ', '20,000', ' tokens (', '35.8', '%)');
+  const other = counter('11,526', ' / ', '20,000', ' ', 'tokens (', '57.6', '%)');
+  const detail = counter('(', '7,156', ' tokens)', ' 35.8%');
+  const total = counter('(', '18,682', ' tokens)');
+  total.span.className = 'text-sm font-normal text-muted-foreground';
+  const message = counter('(', '7,156', ' tokens)', ' 35.8%');
+  message.span.setAttribute('data-testid', 'user-input-step');
+  await frames.waitForTranslation(window);
+  assert.equal(rules.span.textContent, '7,156 / 20,000 个 Token (35.8%)');
+  assert.equal(detail.span.textContent, '(7,156 个 Token) 35.8%');
+  assert.equal(message.span.textContent, '(7,156 tokens) 35.8%');
+  assert.equal(total.span.textContent, '(18,682 个 Token)');
+  total.nodes[1].data = '14,103';
+  other.nodes[0].data = '10,000';
+  other.nodes[2].data = '25,000';
+  other.nodes[5].data = '40.0';
+  for (const [used, pct] of [['2,577', '12.9'], ['7,156', '35.8']]) {
+    rules.nodes[0].data = detail.nodes[1].data = used;
+    rules.nodes[4].data = pct;
+    detail.nodes[3].data = ' ' + pct + '%';
+    await frames.waitForTranslation(window);
+    assert.deepEqual([rules, detail, other].map(c => c.span.textContent), [
+      used + ' / 20,000 个 Token (' + pct + '%)', '(' + used + ' 个 Token) ' + pct + '%',
+      '10,000 / 25,000 个 Token (40.0%)'
+    ]);
+    assert.equal(total.span.textContent, '(14,103 个 Token)');
+    assert.deepEqual(Array.from(rules.span.childNodes, n => n.data),
+      [used, ' / ', '20,000', ' 个 Token (', pct, '%)']);
+  }
+});
+
 test('2.40 tab audio, plugin sidebar and scroll controls retain dynamic titles during updates', async t => {
   const { document, window } = await fixture(t,`
     <div class="agy-aux-tab">
