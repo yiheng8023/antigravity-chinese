@@ -371,6 +371,362 @@ async function runAllTests() {
       console.log('✅ [PASS] 本地微代理 WebSocket/HTTP 来源重写、CSWSH 403 根治与 CORS/Location 逆向对齐全维断言通过');
     })();
 
+    // 8. 验证生成的 VS Code i18n-bundle.js 在 Webview 注入入口具备完整额度与插件来源校验能力
+    await (async () => {
+      const bundleInstallDir = path.join(os.tmpdir(), `agy_test_vscode_bundle_${Date.now()}`);
+      try {
+        fs.mkdirSync(bundleInstallDir, { recursive: true });
+        fs.writeFileSync(path.join(bundleInstallDir, 'package.json'), JSON.stringify({ ...rawOriginalPkg, version: '1.14.0' }, null, 2), 'utf-8');
+        fs.writeFileSync(path.join(bundleInstallDir, 'extension.js'), rawOriginalExtJs, 'utf-8');
+
+        const res = installVsCodePatch(bundleInstallDir);
+        assert.strictEqual(res.success, true, '1.14.0 模拟扩展安装应成功');
+        const generatedBundle = fs.readFileSync(path.join(bundleInstallDir, 'i18n-bundle.js'), 'utf-8');
+
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM(`<!doctype html><html><body>
+          <div data-testid="model-quota-panel">
+            <div class="flex flex-col gap-1">
+              <div class="grid" id="vsc-weekly-builtin">
+                <span id="vsc-weekly-builtin-title" class="truncate text-muted-foreground">Weekly limit</span>
+                <span><span>60</span>% left</span>
+              </div>
+              <div class="grid" id="vsc-weekly-server">
+                <span id="vsc-weekly-server-title" class="truncate text-muted-foreground">Weekly limit</span>
+                <span><span>60</span>% left</span>
+              </div>
+              <div class="grid" id="vsc-5h-builtin">
+                <span id="vsc-5h-builtin-title" class="truncate text-muted-foreground">5h limit</span>
+                <span><span>50</span>% left</span>
+                <span id="vsc-5h-builtin-reset" class="col-span-2 text-muted-foreground">Resets in 1h</span>
+              </div>
+              <div class="grid" id="vsc-5h-server">
+                <span id="vsc-5h-server-title" class="truncate text-muted-foreground">5h limit</span>
+                <span><span>50</span>% left</span>
+                <span id="vsc-5h-server-reset" class="col-span-2 text-muted-foreground">Resets in 1h</span>
+              </div>
+            </div>
+          </div>
+          <div data-testid="agent-message">
+            <div data-markdown-root="">
+              <div data-testid="plugin-suggestion-card">
+                <div data-testid="customization-card" data-card-name="Google Docs">
+                  <div class="flex-1 min-w-0 flex flex-col gap-0.5 pr-4">
+                    <div id="vsc-gdocs-desc" class="text-sm text-muted-foreground truncate">Read, draft, and edit docs.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </body></html>`, {
+          runScripts: 'outside-only',
+          pretendToBeVisual: true,
+          url: 'http://127.0.0.1:43210/index.html'
+        });
+
+        try {
+          const { window } = dom;
+          const doc = window.document;
+          const rootState = { current: null };
+          const rootA = { tag: 3, stateNode: rootState };
+          rootState.current = rootA;
+          const attachQuota = (rowId, props) => {
+            const row = doc.getElementById(rowId);
+            const owner = { memoizedProps: props, return: rootA };
+            const host = { stateNode: row, memoizedProps: {}, return: owner, alternate: null };
+            row.__reactFiber$vsc = host;
+            return host;
+          };
+          const weeklyBuiltinFiber = attachQuota('vsc-weekly-builtin', {
+            bucket: { window: 'weekly', displayName: 'Weekly' },
+            title: 'Weekly limit',
+            detail: undefined
+          });
+          attachQuota('vsc-weekly-server', {
+            bucket: { window: 'enterprise-tier', displayName: 'Weekly limit' },
+            title: 'Weekly limit',
+            detail: undefined
+          });
+          attachQuota('vsc-5h-builtin', {
+            bucket: { window: '5h', displayName: 'Flash', description: '5h rolling', resetTime: { seconds: 1796000000, nanos: 0 } },
+            title: '5h limit',
+            detail: undefined
+          });
+          attachQuota('vsc-5h-server', {
+            bucket: { window: 'custom-tier', displayName: '5h limit' },
+            title: '5h limit',
+            detail: 'Resets in 1h'
+          });
+
+          const descEl = doc.getElementById('vsc-gdocs-desc');
+          const descCard = descEl.closest('[data-testid="customization-card"]');
+          const descWrap = descEl.closest('[data-testid="plugin-suggestion-card"]');
+          const gdocsOwner = {
+            memoizedProps: {
+              name: 'Google Docs',
+              description: 'Read, draft, and edit docs.',
+              to: '/customizations/plugins/$pluginId',
+              search: { marketplace: 'antigravity-plugins-official', id: 'antigravity-plugins-official/plugin/gdocs' }
+            },
+            return: { stateNode: descWrap, return: rootA }
+          };
+          descEl.__reactFiber$vsc = {
+            stateNode: descEl,
+            memoizedProps: { children: { props: { text: 'Read, draft, and edit docs.' } } },
+            return: { stateNode: descEl.parentElement, return: { stateNode: descCard, return: gdocsOwner } }
+          };
+
+          window.eval(generatedBundle);
+          await new Promise(resolve => window.setTimeout(resolve, 40));
+
+          const txt = id => doc.getElementById(id).textContent;
+          const officialPluginDescriptions = require('../dict/scoped/official-plugin-descriptions.json');
+          const expectedGdocsDesc = officialPluginDescriptions['Read, draft, and edit docs.'].translation;
+          assert.strictEqual(txt('vsc-weekly-builtin-title'), '周限额', 'VS Code 生成包应继续汉化内置 Weekly limit');
+          assert.strictEqual(txt('vsc-weekly-server-title'), 'Weekly limit', 'VS Code 生成包应保护同名服务端 Weekly limit');
+          assert.strictEqual(txt('vsc-5h-builtin-title'), '5 小时限额', 'VS Code 生成包应继续汉化内置 5h limit');
+          assert.strictEqual(txt('vsc-5h-builtin-reset'), '1 小时后重置', 'VS Code 生成包应汉化含真实重置时间的倒计时');
+          assert.strictEqual(txt('vsc-5h-server-title'), '5h limit', 'VS Code 生成包应保护同名服务端 5h limit');
+          assert.strictEqual(txt('vsc-5h-server-reset'), 'Resets in 1h', 'VS Code 生成包应保护无 resetTime 的未知详情 Resets in 1h');
+          assert.strictEqual(txt('vsc-gdocs-desc'), expectedGdocsDesc, 'VS Code 生成包应校验并汉化 Markdown 容器内的官方插件推荐卡介绍');
+
+          // 普通无 DevTools 环境下模拟同一行从内置 Weekly limit 切为同名服务端 displayName，DOM 不变时自动恢复英文
+          const rootB = { tag: 3, stateNode: rootState };
+          weeklyBuiltinFiber.alternate = {
+            stateNode: weeklyBuiltinFiber.stateNode,
+            memoizedProps: {},
+            return: {
+              memoizedProps: {
+                bucket: { window: 'enterprise-tier', displayName: 'Weekly limit' },
+                title: 'Weekly limit',
+                detail: undefined
+              },
+              return: rootB
+            },
+            alternate: weeklyBuiltinFiber
+          };
+          rootState.current = rootB;
+          await new Promise(resolve => window.setTimeout(resolve, 40));
+          assert.strictEqual(txt('vsc-weekly-builtin-title'), 'Weekly limit', 'VS Code Webview 在同名来源切换后应自动还原为 Weekly limit');
+          console.log('✅ [PASS] VS Code 生成包 i18n-bundle.js 在 Webview 来源下内置周期、Markdown 插件卡片及无 DevTools 切换回退全量断言通过');
+        } finally {
+          dom.window.close();
+        }
+
+        // 8b. 验证经代理确认的非回环远程转发地址（asExternalUri）启用来源校验，且无关 HTTPS 页面不启用来源校验
+        const http = require('http');
+        const backendServer = http.createServer((req, res) => {
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          res.end('<!doctype html><html><head></head><body>ok</body></html>');
+        });
+        await new Promise((resolve) => backendServer.listen(0, '127.0.0.1', resolve));
+        const backendPort = backendServer.address().port;
+        const proxyPath = path.join(bundleInstallDir, 'agy-i18n-proxy.js');
+        delete require.cache[require.resolve(proxyPath)];
+        const generatedProxy = require(proxyPath);
+        try {
+          const mockVscode = {
+            Uri: {
+              parse: (raw) => ({ toString: () => raw })
+            },
+            env: {
+              asExternalUri: async (uri) => {
+                const parsed = new URL(uri.toString());
+                const forwardedHref = 'https://forwarded.example.test' + parsed.pathname + parsed.search + parsed.hash;
+                return { toString: () => forwardedHref };
+              }
+            }
+          };
+          const forwarded = await generatedProxy.resolveRemoteUri(
+            mockVscode,
+            `http://127.0.0.1:${backendPort}/index.html`
+          );
+          assert.strictEqual(forwarded.toString(), 'https://forwarded.example.test/index.html', '代理应返回确认后的远程转发地址');
+          const proxyPort = await generatedProxy.ensureProxyReady();
+          const proxiedHtml = await new Promise((resolve, reject) => {
+            const req = http.request({
+              hostname: '127.0.0.1',
+              port: proxyPort,
+              path: '/index.html',
+              method: 'GET',
+              headers: { Origin: 'https://forwarded.example.test' }
+            }, (res) => {
+              let data = '';
+              res.setEncoding('utf-8');
+              res.on('data', chunk => { data += chunk; });
+              res.on('end', () => resolve({ statusCode: res.statusCode, body: data }));
+            });
+            req.on('error', reject);
+            req.end();
+          });
+          assert.strictEqual(proxiedHtml.statusCode, 200, '远程转发 HTML 代理响应应返回 200');
+          const scriptMatch = proxiedHtml.body.match(/<script>([\s\S]*?)<\/script>/);
+          assert(scriptMatch && scriptMatch[1], '代理响应应注入内联汉化脚本');
+          const injectedScript = scriptMatch[1];
+
+          const runOriginCase = async (pageUrl, scriptText) => {
+            const caseDom = new JSDOM(`<!doctype html><html><body>
+              <div data-testid="model-quota-panel">
+                <div class="flex flex-col gap-1">
+                  <div class="grid" id="fwd-weekly-builtin">
+                    <span id="fwd-weekly-builtin-title" class="truncate text-muted-foreground">Weekly limit</span>
+                    <span><span>60</span>% left</span>
+                  </div>
+                  <div class="grid" id="fwd-weekly-server">
+                    <span id="fwd-weekly-server-title" class="truncate text-muted-foreground">Weekly limit</span>
+                    <span><span>60</span>% left</span>
+                  </div>
+                  <div class="grid" id="fwd-5h-builtin">
+                    <span id="fwd-5h-builtin-title" class="truncate text-muted-foreground">5h limit</span>
+                    <span><span>50</span>% left</span>
+                    <span id="fwd-5h-builtin-reset" class="col-span-2 text-muted-foreground">Resets in 1h</span>
+                  </div>
+                  <div class="grid" id="fwd-5h-server">
+                    <span id="fwd-5h-server-title" class="truncate text-muted-foreground">5h limit</span>
+                    <span><span>50</span>% left</span>
+                    <span id="fwd-5h-server-reset" class="col-span-2 text-muted-foreground">Resets in 1h</span>
+                  </div>
+                </div>
+              </div>
+              <div data-testid="agent-message">
+                <div data-markdown-root="">
+                  <div data-testid="plugin-suggestion-card">
+                    <div data-testid="customization-card" data-card-name="Google Docs">
+                      <div class="flex-1 min-w-0 flex flex-col gap-0.5 pr-4">
+                        <div id="fwd-gdocs-desc" class="text-sm text-muted-foreground truncate">Read, draft, and edit docs.</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </body></html>`, {
+              runScripts: 'outside-only',
+              pretendToBeVisual: true,
+              url: pageUrl
+            });
+            try {
+              const { window: w } = caseDom;
+              const d = w.document;
+              const rs = { current: null };
+              const rA = { tag: 3, stateNode: rs };
+              rs.current = rA;
+              const bindRow = (rowId, props) => {
+                const row = d.getElementById(rowId);
+                row.__reactFiber$fwd = {
+                  stateNode: row,
+                  memoizedProps: {},
+                  return: { memoizedProps: props, return: rA },
+                  alternate: null
+                };
+              };
+              bindRow('fwd-weekly-builtin', {
+                bucket: { window: 'weekly', displayName: 'Weekly' },
+                title: 'Weekly limit',
+                detail: undefined
+              });
+              bindRow('fwd-weekly-server', {
+                bucket: { window: 'enterprise-tier', displayName: 'Weekly limit' },
+                title: 'Weekly limit',
+                detail: undefined
+              });
+              bindRow('fwd-5h-builtin', {
+                bucket: { window: '5h', displayName: 'Flash', description: '5h rolling', resetTime: { seconds: 1796000000, nanos: 0 } },
+                title: '5h limit',
+                detail: undefined
+              });
+              bindRow('fwd-5h-server', {
+                bucket: { window: 'custom-tier', displayName: '5h limit' },
+                title: '5h limit',
+                detail: 'Resets in 1h'
+              });
+              const desc = d.getElementById('fwd-gdocs-desc');
+              const card = desc.closest('[data-testid="customization-card"]');
+              const wrap = desc.closest('[data-testid="plugin-suggestion-card"]');
+              desc.__reactFiber$fwd = {
+                stateNode: desc,
+                memoizedProps: { children: { props: { text: 'Read, draft, and edit docs.' } } },
+                return: {
+                  stateNode: desc.parentElement,
+                  return: {
+                    stateNode: card,
+                    return: {
+                      memoizedProps: {
+                        name: 'Google Docs',
+                        description: 'Read, draft, and edit docs.',
+                        to: '/customizations/plugins/$pluginId',
+                        search: { marketplace: 'antigravity-plugins-official', id: 'antigravity-plugins-official/plugin/gdocs' }
+                      },
+                      return: { stateNode: wrap, return: rA }
+                    }
+                  }
+                }
+              };
+
+              w.eval(scriptText);
+              await new Promise(resolve => w.setTimeout(resolve, 40));
+              const checkEv = new w.CustomEvent('agy-localization-check-model-quota-window', {
+                bubbles: true,
+                cancelable: true,
+                detail: JSON.stringify({ kind: 'title', label: 'Weekly limit' })
+              });
+              d.getElementById('fwd-weekly-builtin-title').dispatchEvent(checkEv);
+              return {
+                weeklyBuiltin: d.getElementById('fwd-weekly-builtin-title').textContent,
+                weeklyServer: d.getElementById('fwd-weekly-server-title').textContent,
+                fiveHBuiltin: d.getElementById('fwd-5h-builtin-title').textContent,
+                fiveHBuiltinReset: d.getElementById('fwd-5h-builtin-reset').textContent,
+                fiveHServer: d.getElementById('fwd-5h-server-title').textContent,
+                fiveHServerReset: d.getElementById('fwd-5h-server-reset').textContent,
+                gdocsDesc: d.getElementById('fwd-gdocs-desc').textContent,
+                sourceCheckActive: checkEv.defaultPrevented,
+                forwardedVarCleared: w.__AGY_I18N_FORWARDED_ORIGIN__ === undefined
+              };
+            } finally {
+              caseDom.window.close();
+            }
+          };
+
+          const officialPluginDescriptions = require('../dict/scoped/official-plugin-descriptions.json');
+          const expectedGdocsDesc = officialPluginDescriptions['Read, draft, and edit docs.'].translation;
+
+          // 正例：经代理确认的远程转发 HTTPS 地址，内置额度与官方插件简介正确校验汉化，服务端同名值保留原文
+          const forwardedRes = await runOriginCase('https://forwarded.example.test/index.html', injectedScript);
+          assert.strictEqual(forwardedRes.sourceCheckActive, true, '受支持的远程转发 HTTPS 地址应启用来源检查');
+          assert.strictEqual(forwardedRes.forwardedVarCleared, true, '临时转发来源全局变量消费后应立即清除');
+          assert.strictEqual(forwardedRes.weeklyBuiltin, '周限额', '远程转发地址下内置 Weekly limit 应翻译');
+          assert.strictEqual(forwardedRes.weeklyServer, 'Weekly limit', '远程转发地址下服务端同名 Weekly limit 应保留原文');
+          assert.strictEqual(forwardedRes.fiveHBuiltin, '5 小时限额', '远程转发地址下内置 5h limit 应翻译');
+          assert.strictEqual(forwardedRes.fiveHBuiltinReset, '1 小时后重置', '远程转发地址下有效倒计时应翻译');
+          assert.strictEqual(forwardedRes.fiveHServer, '5h limit', '远程转发地址下服务端同名 5h limit 应保留原文');
+          assert.strictEqual(forwardedRes.fiveHServerReset, 'Resets in 1h', '远程转发地址下无 resetTime 详情应保留原文');
+          assert.strictEqual(forwardedRes.gdocsDesc, expectedGdocsDesc, '远程转发地址下官方插件推荐卡简介应翻译');
+
+          // 反例 1：无关 HTTPS 页面运行裸 i18n-bundle.js，来源检查绝不启用
+          const unrelatedRawRes = await runOriginCase('https://unrelated.example.test/index.html', generatedBundle);
+          assert.strictEqual(unrelatedRawRes.sourceCheckActive, false, '无关 HTTPS 页面不应启用来源检查');
+          assert.strictEqual(unrelatedRawRes.weeklyBuiltin, 'Weekly limit');
+          assert.strictEqual(unrelatedRawRes.weeklyServer, 'Weekly limit');
+          assert.strictEqual(unrelatedRawRes.fiveHBuiltin, '5h limit');
+          assert.strictEqual(unrelatedRawRes.fiveHServer, '5h limit');
+          assert.strictEqual(unrelatedRawRes.gdocsDesc, 'Read, draft, and edit docs.');
+
+          // 反例 2：无关 HTTPS 页面即使拿到为 forwarded.example.test 签发的代理脚本，因 origin 不匹配同样绝不启用来源检查
+          const unrelatedForwardedRes = await runOriginCase('https://unrelated.example.test/index.html', injectedScript);
+          assert.strictEqual(unrelatedForwardedRes.sourceCheckActive, false, '非代理确认来源的无关 HTTPS 页面绝不应启用来源检查');
+          assert.strictEqual(unrelatedForwardedRes.weeklyBuiltin, 'Weekly limit');
+          assert.strictEqual(unrelatedForwardedRes.fiveHBuiltin, '5h limit');
+          assert.strictEqual(unrelatedForwardedRes.gdocsDesc, 'Read, draft, and edit docs.');
+
+          console.log('✅ [PASS] VS Code 远程转发 HTTPS 地址来源校验与无关 HTTPS 隔离正反例全量通过');
+        } finally {
+          generatedProxy.stopProxy();
+          await new Promise((resolve) => backendServer.close(resolve));
+        }
+      } finally {
+        try { fs.rmSync(bundleInstallDir, { recursive: true, force: true }); } catch (_) {}
+      }
+    })();
+
     console.log('\n============================================================');
     console.log('📊 VS Code 扩展清单、安装还原与代理断言全部通过');
     console.log('============================================================\n');

@@ -12,6 +12,9 @@ console.log('🧪 ============================================================\n
 const filesToCheck = [
   'cli.js',
   'core/i18n-runtime.js',
+  'core/model-quota-source.js',
+  'core/official-plugin-description-source.js',
+  'core/vscode-patch.js',
   'test/verify.js',
   'test/test-screenshots.js',
   'test/test-menu-and-titles.js',

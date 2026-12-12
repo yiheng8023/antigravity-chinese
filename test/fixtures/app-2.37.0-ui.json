@@ -37,7 +37,9 @@
     "Plugins are disabled by your organization.",
     "The plugin marketplace is disabled by your organization.",
     "Sign-in is currently unavailable.",
-    "Try again"
+    "Try again",
+    "Checking access...",
+    "Suggested plugin:"
   ],
   "preserve": [
     { "text": "Repo", "kind": "composed", "reason": "Translate the sidebar grouping choice and selected summary, preserving a repository or workspace named Repo." },
@@ -46,6 +48,10 @@
     { "text": "(tell the agent what to do instead)", "kind": "composed", "reason": "Translate the fixed refusal placeholder only in the permission form." },
     { "text": "model-selector-plan-locked-item", "kind": "technical", "reason": "Retain model names and badges; translate the fixed accessibility suffix." },
     { "text": "model-selector-plan-name", "kind": "technical", "reason": "Keep server-supplied plan names and localize only the built-in Starter Quota caption." },
-    { "text": "% left", "kind": "composed", "reason": "Reorder the percentage as one display value in the quota panel." }
+    { "text": "% left", "kind": "composed", "reason": "Reorder the percentage as one display value in the quota panel." },
+    { "text": "model-quota-panel", "kind": "technical", "reason": "Keep arbitrary backend quota group names while translating window labels and reset durations." },
+    { "text": "Daily limit", "kind": "composed", "reason": "Translate built-in daily quota window label only after React Fiber provenance verification inside model-quota-panel." },
+    { "text": "plugin-suggestion-card", "kind": "technical", "reason": "Translate card chrome and verified official descriptions inside messages while preserving plugin names and unverified errors." },
+    { "text": "context-scope-mention", "kind": "technical", "reason": "Protect URI-less inline mention pills and translate only the pending Resolving link… caption." }
   ]
 }

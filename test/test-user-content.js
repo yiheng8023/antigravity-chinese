@@ -8,6 +8,7 @@ const runtime = fs.readFileSync(process.env.AGY_TEST_RUNTIME || path.join(__dirn
 const dictionary = require('../dict/zh-CN.json');
 const officialPluginDescriptions = require('../dict/scoped/official-plugin-descriptions.json');
 const { installOfficialPluginDescriptionSourceCheck } = require('../core/official-plugin-description-source');
+const { installModelQuotaSourceCheck } = require('../core/model-quota-source');
 
 test('2.40 customization token counters survive project switches with the same text nodes', async t => {
   const frames = translationFrames();
@@ -1580,13 +1581,14 @@ async function fixture(t, html, options = {}) {
   const dom = new JSDOM('<!doctype html><body>' + html + '</body>', {
     runScripts: 'outside-only',
     pretendToBeVisual: true,
-    url: options.url || (options.pluginDescriptions ? 'https://127.0.0.1:1500/' : undefined)
+    url: options.url || ((options.pluginDescriptions || options.modelQuota) ? 'https://127.0.0.1:1500/' : undefined)
   });
   t.after(() => dom.window.close());
   const { window } = dom;
   window.__AGY_I18N_DATA__ = options.pluginDescriptions ? { ...dictionary, officialPluginDescriptions } : dictionary;
-  options.beforeStart?.(window.document);
+  options.beforeStart?.(window.document, window);
   if (options.pluginDescriptions) window.eval(`(${installOfficialPluginDescriptionSourceCheck})(${JSON.stringify(officialPluginDescriptions)})`);
+  if (options.modelQuota) window.eval(`(${installModelQuotaSourceCheck})();`);
   window.eval(runtime);
   await (options.waitForTranslation || settle)(window);
   return { window, document: window.document, translate: window.__AGY_TRANSLATE_EL__ };
@@ -3144,4 +3146,576 @@ test('2.35.2 Google Drive link title warnings and /btw empty input prompt transl
   assert.equal(document.querySelector('#drive-failed').textContent, '无法获取此 Google Drive 文件的标题，链接已按原样保留。');
   assert.equal(document.querySelector('[data-testid="user-input-step"] span').textContent, 'Enter a side question after /btw');
   assert.equal(document.querySelector('pre code').textContent, "Couldn't load Google Drive link title");
+});
+
+test('App 2.37.0 distinguishes built-in quota windows from identically named server displayName fields', async t => {
+  const makeRoot = () => {
+    const root = { tag: 3 };
+    root.stateNode = { current: root };
+    return root;
+  };
+  let firstBucketRowFiber;
+  const { document, window } = await fixture(t, `
+    <div data-testid="model-quota-panel">
+      <div class="flex items-center justify-between gap-2 px-2 pb-1">
+        <span id="quota-header">Usage</span>
+        <span data-testid="model-quota-refreshing"><span class="sr-only">Refreshing...</span></span>
+      </div>
+      <div class="flex flex-col gap-1">
+        <div class="grid" id="row-builtin-daily">
+          <span id="builtin-daily-title" class="truncate">Daily limit</span>
+          <span><span>25</span>% left</span>
+          <span id="builtin-daily-reset" class="col-span-2 truncate text-muted-foreground">Resets in 5h 12m</span>
+        </div>
+        <div class="grid" id="row-group-collision">
+          <span id="server-group-as-title" class="truncate">Daily limit</span>
+          <span><span>40</span>% left</span>
+          <span id="collision-detail-window" class="col-span-2 truncate text-muted-foreground">Daily limit, resets in 5h 12m</span>
+        </div>
+        <div class="grid" id="row-bucket-fallback">
+          <span id="bucket-displayname-fallback" class="truncate">Daily limit</span>
+          <span><span>80% left</span></span>
+          <span id="bucket-fallback-reset" class="col-span-2 truncate text-muted-foreground">Resets in 2d 3h</span>
+        </div>
+        <div role="group">
+          <div id="group-header-collision" role="presentation" class="text-sm !pt-1 !pb-0 !text-foreground">Daily limit</div>
+          <div class="grid" id="row-nested-weekly">
+            <span id="nested-weekly-title" class="truncate text-muted-foreground">Weekly limit</span>
+            <span><span>60</span>% left</span>
+            <span id="nested-reset" class="col-span-2 truncate text-muted-foreground">Resets in &lt;1m</span>
+          </div>
+          <div class="grid" id="row-nested-custom-weekly">
+            <span id="nested-custom-weekly-title" class="truncate text-muted-foreground">Weekly limit</span>
+            <span><span>50</span>% left</span>
+            <span id="nested-timed-reset" class="col-span-2 truncate text-muted-foreground">5h limit, resets in 1h</span>
+          </div>
+        </div>
+      </div>
+    </div>`, {
+    modelQuota: true,
+    beforeStart(doc, win) {
+      const attachQuotaFiber = (rowId, props) => {
+        const row = doc.getElementById(rowId);
+        const root = makeRoot();
+        const owner = { memoizedProps: props, return: root };
+        row.__reactFiber$fixture = { stateNode: row, memoizedProps: {}, return: owner };
+        return owner;
+      };
+      // 1. 内置 daily 周期生成的标题（无 group.displayName / detail），应翻译为「每日限额」
+      firstBucketRowFiber = attachQuotaFiber('row-builtin-daily', {
+        bucket: { window: 'daily', displayName: 'Ignored bucket name', description: 'Daily', resetTime: { seconds: 1796000000, nanos: 0 } },
+        title: 'Daily limit',
+        detail: undefined,
+        nested: false
+      });
+      // 2. 同文对照：单桶组来自 group.displayName 的「Daily limit」必须保留原文；其详情槽内来自 window='daily' 的「Daily limit」与倒计时必须翻译
+      attachQuotaFiber('row-group-collision', {
+        bucket: { window: 'daily', displayName: 'Ignored bucket name', description: 'Daily', resetTime: { seconds: 1796000000, nanos: 0 } },
+        title: 'Daily limit',
+        detail: 'Daily limit',
+        nested: false
+      });
+      // 3. 同文对照：未知周期回退到 bucket.displayName 的「Daily limit」必须保留原文，同时同一行的重置倒计时正常翻译
+      attachQuotaFiber('row-bucket-fallback', {
+        bucket: { window: 'enterprise-tier', displayName: 'Daily limit', description: 'Enterprise', resetTime: { seconds: 1796000000, nanos: 0 } },
+        title: 'Daily limit',
+        detail: undefined,
+        nested: false
+      });
+      // 4. 多桶分组：内置 weekly 周期译为「周限额」，未知周期同名 bucket.displayName='Weekly limit' 保留原文
+      attachQuotaFiber('row-nested-weekly', {
+        bucket: { window: 'weekly', displayName: 'Weekly', description: 'Weekly', resetTime: { seconds: 1796000000, nanos: 0 } },
+        title: 'Weekly limit',
+        detail: undefined,
+        nested: true
+      });
+      attachQuotaFiber('row-nested-custom-weekly', {
+        bucket: { window: 'custom-pool', displayName: 'Weekly limit', description: 'Pool', resetTime: { seconds: 1796000000, nanos: 0 } },
+        title: 'Weekly limit',
+        detail: '5h limit',
+        nested: true
+      });
+    }
+  });
+
+  const text = id => document.getElementById(id).textContent;
+  assert.equal(text('quota-header'), '用量');
+  assert.equal(document.querySelector('[data-testid="model-quota-refreshing"] .sr-only').textContent, '正在刷新...');
+  assert.equal(text('builtin-daily-title'), '每日限额');
+  assert.equal(text('builtin-daily-reset'), '5 小时 12 分钟后重置');
+  assert.equal(text('server-group-as-title'), 'Daily limit');
+  assert.equal(text('collision-detail-window'), '每日限额，5 小时 12 分钟后重置');
+  assert.equal(text('bucket-displayname-fallback'), 'Daily limit');
+  assert.equal(text('bucket-fallback-reset'), '2 天 3 小时后重置');
+  assert.equal(text('group-header-collision'), 'Daily limit');
+  assert.equal(text('nested-weekly-title'), '周限额');
+  assert.equal(text('nested-reset'), '不到 1 分钟后重置');
+  assert.equal(text('nested-custom-weekly-title'), 'Weekly limit');
+  assert.equal(text('nested-timed-reset'), '5h limit，1 小时后重置');
+
+  // 同一行通过 React 提交把来源从内置 window='daily' 切为未知周期 displayName='Daily limit'（DOM 无变更）后立即恢复原文
+  firstBucketRowFiber.memoizedProps = {
+    bucket: { window: 'custom', displayName: 'Daily limit' },
+    title: 'Daily limit',
+    detail: undefined,
+    nested: false
+  };
+  document.querySelector('[data-testid="model-quota-panel"]').dispatchEvent(
+    new window.CustomEvent('agy-localization-recheck-model-quota', { bubbles: true })
+  );
+  assert.equal(text('builtin-daily-title'), 'Daily limit');
+});
+
+test('App 2.38.0 verifies reset countdown provenance in single-bucket rows and rechecks on commit without DevTools hook', async t => {
+  const frames = translationFrames();
+  const stateNode = { current: null };
+  let initialFiber;
+  const { document, window } = await fixture(t, `
+    <div data-testid="model-quota-panel">
+      <div class="flex flex-col gap-1">
+        <div class="grid" id="single-reset-valid">
+          <span class="truncate text-foreground">Standard</span>
+          <span class="flex items-center justify-end gap-1.5"><span class="text-muted-foreground"><span>70</span>% left</span></span>
+          <div id="reset-valid-detail" class="col-span-2 text-xs text-muted-foreground truncate">Resets in 1h</div>
+        </div>
+        <div class="grid" id="single-reset-empty-detail-valid">
+          <span class="truncate text-foreground">Team Pool</span>
+          <span class="flex items-center justify-end gap-1.5"><span class="text-muted-foreground"><span>65</span>% left</span></span>
+          <div id="reset-empty-detail-valid" class="col-span-2 text-xs text-muted-foreground truncate">Resets in 1h</div>
+        </div>
+        <div class="grid" id="single-reset-empty-detail-no-time">
+          <span class="truncate text-foreground">Team Pool</span>
+          <span class="flex items-center justify-end gap-1.5"><span class="text-muted-foreground"><span>65</span>% left</span></span>
+          <div id="reset-empty-detail-no-time" class="col-span-2 text-xs text-muted-foreground truncate">Resets in 1h</div>
+        </div>
+        <div class="grid" id="single-reset-displayname-collision">
+          <span class="truncate text-foreground">Team Pool</span>
+          <span class="flex items-center justify-end gap-1.5"><span class="text-muted-foreground"><span>90</span>% left</span></span>
+          <div id="reset-collision-detail" class="col-span-2 text-xs text-muted-foreground truncate">Resets in 1h</div>
+        </div>
+        <div class="grid" id="single-compound-displayname-collision">
+          <span class="truncate text-foreground">Team Pool</span>
+          <span class="flex items-center justify-end gap-1.5"><span class="text-muted-foreground"><span>55</span>% left</span></span>
+          <div id="compound-collision-detail" class="col-span-2 text-xs text-muted-foreground truncate">Custom, resets in 5h</div>
+        </div>
+        <div class="grid" id="single-compound-with-reset">
+          <span class="truncate text-foreground">Team Pool</span>
+          <span class="flex items-center justify-end gap-1.5"><span class="text-muted-foreground"><span>45</span>% left</span></span>
+          <div id="compound-valid-detail" class="col-span-2 text-xs text-muted-foreground truncate">Custom, resets in 5h</div>
+        </div>
+        <div class="grid" id="row-commit-recheck">
+          <span id="commit-recheck-title" class="truncate text-foreground">Daily limit</span>
+          <span class="flex items-center justify-end gap-1.5"><span class="text-muted-foreground"><span>80</span>% left</span></span>
+        </div>
+      </div>
+    </div>`, {
+    modelQuota: true,
+    beforeStart(doc) {
+      frames.beforeStart(doc);
+      const rootA = { tag: 3, stateNode };
+      stateNode.current = rootA;
+      const attach = (rowId, props) => {
+        const row = doc.getElementById(rowId);
+        const owner = { memoizedProps: props, return: rootA };
+        const hostFiber = { stateNode: row, memoizedProps: {}, return: owner, alternate: null };
+        row.__reactFiber$fixture = hostFiber;
+        return hostFiber;
+      };
+      // 正例 1：单桶行无 detail（group.displayName 不存在）且具有合法 resetTime 与 description，Resets in 1h 译为「1 小时后重置」
+      attach('single-reset-valid', {
+        bucket: { window: 'daily', displayName: 'Standard', description: 'Daily', resetTime: { seconds: 1796000000, nanos: 0 } },
+        title: 'Standard',
+        detail: undefined
+      });
+      // 正例 2：单桶行分组有 displayName、未知周期桶 displayName 为空字符串（props.detail === ''）且确有有效 description 与 resetTime，Resets in 1h 译为「1 小时后重置」
+      attach('single-reset-empty-detail-valid', {
+        bucket: { window: 'unknown-tier', displayName: '', description: 'Custom rolling', resetTime: { seconds: 1796000000, nanos: 0 } },
+        title: 'Team Pool',
+        detail: ''
+      });
+      // 反例 1a：props.detail === '' 但没有有效 resetTime，保留原文 Resets in 1h
+      attach('single-reset-empty-detail-no-time', {
+        bucket: { window: 'unknown-tier', displayName: '', description: 'Custom rolling', resetTime: null },
+        title: 'Team Pool',
+        detail: ''
+      });
+      // 反例 1b：未知周期且无 resetTime，detail 为 bucket.displayName="Resets in 1h"，必须保留原文
+      attach('single-reset-displayname-collision', {
+        bucket: { window: 'custom', displayName: 'Resets in 1h' },
+        title: 'Team Pool',
+        detail: 'Resets in 1h'
+      });
+      // 反例 2：未知周期且无 resetTime，detail 为完整名称 "Custom, resets in 5h"，严禁拆段改写
+      attach('single-compound-displayname-collision', {
+        bucket: { window: 'custom', displayName: 'Custom, resets in 5h' },
+        title: 'Team Pool',
+        detail: 'Custom, resets in 5h'
+      });
+      // 正例 3：未知周期 bucket.displayName="Custom" 但确有 resetTime 与 description 时，仅末尾倒计时译为中文
+      attach('single-compound-with-reset', {
+        bucket: { window: 'custom', displayName: 'Custom', description: 'Custom window', resetTime: { seconds: 1796000000, nanos: 0 } },
+        title: 'Team Pool',
+        detail: 'Custom'
+      });
+      initialFiber = attach('row-commit-recheck', {
+        bucket: { window: 'daily', displayName: 'Daily' },
+        title: 'Daily limit',
+        detail: undefined
+      });
+    }
+  });
+
+  const text = id => document.getElementById(id).textContent;
+  assert.equal(window.__REACT_DEVTOOLS_GLOBAL_HOOK__, undefined);
+  assert.equal(text('reset-valid-detail'), '1 小时后重置');
+  assert.equal(text('reset-empty-detail-valid'), '1 小时后重置');
+  assert.equal(text('reset-empty-detail-no-time'), 'Resets in 1h');
+  assert.equal(text('reset-collision-detail'), 'Resets in 1h');
+  assert.equal(text('compound-collision-detail'), 'Custom, resets in 5h');
+  assert.equal(text('compound-valid-detail'), 'Custom，5 小时后重置');
+  assert.equal(text('commit-recheck-title'), '每日限额');
+
+  // 普通无 DevTools 环境：模拟 React commit 切换 root.current 与 alternate props（DOM 文本不变，且不手动派发重检事件）
+  const rootB = { tag: 3, stateNode };
+  const ownerB = {
+    memoizedProps: {
+      bucket: { window: 'custom', displayName: 'Daily limit' },
+      title: 'Daily limit',
+      detail: undefined
+    },
+    return: rootB
+  };
+  initialFiber.alternate = {
+    stateNode: initialFiber.stateNode,
+    memoizedProps: {},
+    return: ownerB,
+    alternate: initialFiber
+  };
+  stateNode.current = rootB;
+  await frames.waitForTranslation(window);
+  assert.equal(text('commit-recheck-title'), 'Daily limit');
+
+  // 验证反向更新：同一行若在面板内再次由 React commit 切回内置 daily 周期，同样自动重新翻译为「每日限额」
+  const rootC = { tag: 3, stateNode };
+  initialFiber.return = {
+    memoizedProps: {
+      bucket: { window: 'daily', displayName: 'Daily' },
+      title: 'Daily limit',
+      detail: undefined
+    },
+    return: rootC
+  };
+  stateNode.current = rootC;
+  await frames.waitForTranslation(window);
+  assert.equal(text('commit-recheck-title'), '每日限额');
+});
+
+test('App 2.37.0 translates genuine loading Resolving link… mentions without .context-scope-mention and reverts on resolve', async t => {
+  const frames = translationFrames();
+  const { document, window } = await fixture(t, `
+    <div data-testid="composer" contenteditable="true">
+      <bdi id="input-mention"><span id="input-pill" data-quotable-inline="true" data-uri="ai-context-provider://drive/doc1"><span class="inline-flex"><svg class="animate-spin h-3.5 w-3.5"></svg></span><span id="input-label">Resolving link…</span></span></bdi>
+    </div>
+    <div data-testid="agent-message">
+      <div class="prose">
+        <bdi id="resolved-mention" class="context-scope-mention" data-quotable-inline="true"><button type="button" data-uri="ai-context-provider://drive/doc2" data-quotable-inline="true"><span><img src="doc.png" /></span><span id="resolved-label">Resolving link…</span></button></bdi>
+        <bdi id="mention-settings" class="context-scope-mention" data-quotable-inline="true"><span>Settings</span></bdi>
+        <a id="entity-pill" data-testid="entity-pill" data-quotable-inline="true" aria-label="Settings"><span>Open</span></a>
+        <div id="plugin-fallback" data-testid="plugin-card-fallback">Suggested plugin: <a href="customization://test/foo"><code>test/foo</code></a></div>
+        <div id="plugin-unavail" data-testid="plugin-suggestion-card-unavailable">Couldn't load the suggested plugin.</div>
+        <div id="plugin-custom-lock" data-testid="plugin-suggestion-card-unavailable"><span>Settings</span></div>
+      </div>
+    </div>`, frames);
+  const get = id => document.getElementById(id);
+  // 输入框真实 loading 状态（无 .context-scope-mention）应译为中文
+  assert.equal(get('input-label').textContent, '正在解析链接…');
+  // 正文已解析引用即使外层有 .context-scope-mention 且 itemLabel 恰好叫 "Resolving link…" 也应保留原文
+  assert.equal(get('resolved-label').textContent, 'Resolving link…');
+  assert.equal(get('mention-settings').textContent, 'Settings');
+  assert.equal(get('entity-pill').textContent, 'Open');
+  assert.equal(get('entity-pill').getAttribute('aria-label'), 'Settings');
+  assert.equal(get('plugin-fallback').firstChild.nodeValue.trim(), '推荐插件：');
+  assert.equal(get('plugin-fallback').querySelector('code').textContent, 'test/foo');
+  assert.equal(get('plugin-unavail').textContent, '无法加载推荐插件。');
+  assert.equal(get('plugin-custom-lock').querySelector('span').textContent, 'Settings');
+
+  // 在同一个 DOM 节点模拟 pending -> resolved（移除 .animate-spin，且 itemLabel 仍为 "Resolving link…"），须自动还原原文
+  get('input-pill').querySelector('.animate-spin').classList.remove('animate-spin');
+  await frames.waitForTranslation(window);
+  assert.equal(get('input-label').textContent, 'Resolving link…');
+});
+
+test('App 2.37.0 verifies official plugin origin inside chat suggestion cards and rejects lookalike sources', async t => {
+  const source = 'Read, draft, and edit docs.';
+  const expected = officialPluginDescriptions[source].translation;
+  const canonical = { id: 'antigravity-plugins-official/plugin/gdocs', marketplace: 'antigravity-plugins-official' };
+  const installedOfficial = {
+    $typeName: 'exa.language_server_pb.Plugin',
+    name: 'gdocs',
+    displayName: 'Google Docs',
+    path: '/official/gdocs',
+    description: source,
+    isGlobal: true,
+    isBuiltin: false,
+    installedFrom: canonical
+  };
+  const makeCard = (id, name, desc) => `
+    <div id="wrap-${id}" data-testid="plugin-suggestion-card">
+      <div data-testid="customization-card" data-card-name="${name}">
+        <div class="flex-1 min-w-0 flex flex-col gap-0.5 pr-4">
+          <div class="font-medium text-foreground truncate">
+            <button id="open-${id}" type="button" aria-label="Open ${name}">${name}</button>
+          </div>
+          <div id="${id}" class="text-sm text-muted-foreground truncate">${desc}</div>
+        </div>
+      </div>
+    </div>`;
+
+  const { document } = await fixture(t, `
+    <div data-testid="agent-message">
+      ${makeCard('catalog-gdocs', 'Google Docs', source)}
+      ${makeCard('installed-gdocs', 'Google Docs', source)}
+      ${makeCard('third-party-docs', 'Google Docs', source)}
+      ${makeCard('other-plugin-id', 'Google Docs', source)}
+      ${makeCard('missing-origin', 'Google Docs', source)}
+      ${makeCard('skill-gdocs', 'Google Docs', source)}
+    </div>`, {
+    pluginDescriptions: true,
+    beforeStart(doc) {
+      const makeRoot = () => {
+        const root = { tag: 3 };
+        root.stateNode = { current: root };
+        return root;
+      };
+      const attachSuggestionFiber = (descId, o3Props, hookState) => {
+        const el = doc.getElementById(descId);
+        const card = el.closest('[data-testid="customization-card"]');
+        const wrap = el.closest('[data-testid="plugin-suggestion-card"]');
+        const root = makeRoot();
+        const ldFiber = { memoizedState: hookState || null, return: root };
+        const wrapFiber = { stateNode: wrap, return: ldFiber };
+        const owner = {
+          memoizedProps: { name: 'Google Docs', description: source, ...o3Props },
+          return: wrapFiber
+        };
+        el.__reactFiber$fixture = {
+          stateNode: el,
+          memoizedProps: { children: { props: { text: source } } },
+          return: { stateNode: el.parentElement, return: { stateNode: card, return: owner } }
+        };
+      };
+
+      const pluginRoute = '/customizations/plugins/$pluginId';
+      // 正例 1：官方目录来源的 gdocs 消息推荐卡
+      attachSuggestionFiber('catalog-gdocs', { to: pluginRoute, search: canonical });
+      // 正例 2：无目录 search（如市场停用）但 Hook 存在真实已安装官方 gdocs 记录
+      attachSuggestionFiber('installed-gdocs', { to: pluginRoute, search: {} }, { memoizedState: installedOfficial, next: null });
+      // 反例 1：第三方来源即使展示同一句原文也保留英文
+      attachSuggestionFiber('third-party-docs', { to: pluginRoute, search: { ...canonical, marketplace: 'third-party' } });
+      // 反例 2：官方市场下其他插件 ID 即使展示同一句原文也保留英文
+      attachSuggestionFiber('other-plugin-id', { to: pluginRoute, search: { ...canonical, id: 'antigravity-plugins-official/plugin/other' } });
+      // 反例 3：缺少来源的推荐卡保留英文
+      attachSuggestionFiber('missing-origin', { to: pluginRoute, search: undefined });
+      // 反例 4：Skill 卡片即使来源目录相同也保留英文
+      attachSuggestionFiber('skill-gdocs', {
+        to: '/customizations/marketplaces/$marketplace/skills/$skillId',
+        search: canonical,
+        badge: { props: { children: 'Skill' } }
+      });
+    }
+  });
+
+  assert.equal(document.getElementById('catalog-gdocs').textContent, expected);
+  assert.equal(document.getElementById('installed-gdocs').textContent, expected);
+  assert.equal(document.getElementById('third-party-docs').textContent, source);
+  assert.equal(document.getElementById('other-plugin-id').textContent, source);
+  assert.equal(document.getElementById('missing-origin').textContent, source);
+  assert.equal(document.getElementById('skill-gdocs').textContent, source);
+  assert.equal(document.getElementById('open-catalog-gdocs').textContent, 'Google Docs');
+  assert.equal(document.getElementById('open-catalog-gdocs').getAttribute('aria-label'), '打开 Google Docs');
+});
+
+test('App 2.37.0 translates fixed badge titles while preserving verbatim third-party descriptions and Blocked disabledReason', async t => {
+  const frames = translationFrames();
+  const signInTitle = 'Sign in to finish setting up this plugin.';
+  const disabledTitle = 'Disabled. Open the plugin page to finish setup.';
+  const { document, window } = await fixture(t, `
+    <div data-testid="agent-message">
+      <div id="signin-card" data-testid="plugin-suggestion-card">
+        <div data-testid="customization-card" data-card-name="Settings">
+          <div class="font-medium text-foreground truncate">
+            <button id="open-signin" type="button" aria-label="Open Settings">Settings</button>
+          </div>
+          <div id="signin-card-desc" class="text-sm text-muted-foreground truncate">${signInTitle}</div>
+          <span id="signin-badge" class="pointer-events-none" title="${signInTitle}">Sign in needed</span>
+        </div>
+      </div>
+      <div id="disabled-card" data-testid="plugin-suggestion-card">
+        <div data-testid="customization-card" data-card-name="Settings">
+          <div id="disabled-card-desc" class="text-sm text-muted-foreground truncate">${disabledTitle}</div>
+          <span id="disabled-badge" class="pointer-events-none" title="${disabledTitle}">Disabled</span>
+        </div>
+      </div>
+      <div id="blocked-card" data-testid="plugin-suggestion-card">
+        <div data-testid="customization-card" data-card-name="Settings">
+          <div class="font-medium text-foreground truncate">
+            <button id="open-blocked" type="button" aria-label="Open Settings">Settings</button>
+          </div>
+          <div id="blocked-card-desc" class="text-sm text-muted-foreground truncate">${signInTitle}</div>
+          <span id="blocked-badge" class="pointer-events-none" title="${signInTitle}">Blocked</span>
+        </div>
+      </div>
+    </div>`, frames);
+
+  const get = id => document.getElementById(id);
+  // 正例与反例同文对照：Sign in needed / Disabled 徽章自身与固定 title 翻译，但卡片 description 即使逐字相同也不可凭徽章状态改写
+  assert.equal(get('signin-badge').textContent, '需要登录');
+  assert.equal(get('signin-badge').getAttribute('title'), '登录以完成此插件的设置。');
+  assert.equal(get('signin-card-desc').textContent, signInTitle);
+  assert.equal(get('disabled-badge').textContent, '已禁用');
+  assert.equal(get('disabled-badge').getAttribute('title'), '已禁用。请打开插件页面以完成配置。');
+  assert.equal(get('disabled-card-desc').textContent, disabledTitle);
+
+  // 反例：Blocked 徽章固定文字翻译，但其来自后端的 disabledReason (即使与上面完全同文) 的 title 与卡片主描述均保留原文
+  assert.equal(get('blocked-badge').textContent, '已受阻');
+  assert.equal(get('blocked-badge').getAttribute('title'), signInTitle);
+  assert.equal(get('blocked-card-desc').textContent, signInTitle);
+  assert.equal(get('open-blocked').textContent, 'Settings');
+  assert.equal(get('open-blocked').getAttribute('aria-label'), '打开 Settings');
+
+  // 动态切变为 Blocked 后，先前翻译过的徽章 title 立即还原为原文，卡片 description 始终保留原文
+  get('signin-badge').firstChild.data = 'Blocked';
+  await frames.waitForTranslation(window);
+  assert.equal(get('signin-badge').textContent, '已受阻');
+  assert.equal(get('signin-badge').getAttribute('title'), signInTitle);
+  assert.equal(get('signin-card-desc').textContent, signInTitle);
+});
+
+test('App 2.38.0 penetrates outer [data-markdown-root] for verified suggestion cards while protecting markdown prose, third-party descriptions and user steps', async t => {
+  const frames = translationFrames();
+  const descSource = 'Read, draft, and edit docs.';
+  const descExpected = officialPluginDescriptions[descSource].translation;
+  const signInPrompt = 'Sign in to finish setting up this plugin.';
+  const disabledPrompt = 'Disabled. Open the plugin page to finish setup.';
+  const canonical = { id: 'antigravity-plugins-official/plugin/gdocs', marketplace: 'antigravity-plugins-official' };
+
+  const makeMarkdownCard = (id, name, desc, actionHtml = '', badgeHtml = '') => `
+    <div id="wrap-${id}" data-testid="plugin-suggestion-card" class="my-2 max-w-md rounded-xl border border-border">
+      <div data-testid="customization-card" data-card-name="${name}">
+        <div class="flex-1 min-w-0 flex flex-col gap-0.5 pr-4">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <div class="font-medium text-foreground truncate">
+              <a id="open-${id}" href="#plugin" aria-label="Open ${name}">${name}</a>
+            </div>
+            ${badgeHtml}
+          </div>
+          <div id="${id}" class="text-sm text-muted-foreground truncate">${desc}</div>
+        </div>
+        <div class="relative z-10 flex-shrink-0 flex items-center">${actionHtml}</div>
+      </div>
+    </div>`;
+
+  const { document, window } = await fixture(t, `
+    <div data-testid="agent-message">
+      <div id="md-root" data-markdown-root="" class="text-base leading-relaxed flex flex-col">
+        <p id="md-prose-desc">${descSource}</p>
+        <p id="md-prose-fake" class="text-sm text-muted-foreground truncate">${descSource}</p>
+        <p id="md-prose-signin">${signInPrompt}</p>
+        <span id="md-prose-badge" class="pointer-events-none">${signInPrompt}</span>
+        ${makeMarkdownCard('md-official-gdocs', 'Google Docs', descSource,
+          `<button id="md-add-btn" type="button" aria-label="Add Google Docs">Add</button>`,
+          `<span id="md-local-badge" class="rounded-full">Local only</span>`)}
+        ${makeMarkdownCard('md-third-party-gdocs', 'Google Docs', descSource)}
+        ${makeMarkdownCard('md-other-id-gdocs', 'Google Docs', descSource)}
+        ${makeMarkdownCard('md-missing-origin-gdocs', 'Google Docs', descSource)}
+        ${makeMarkdownCard('md-signin-card', 'Settings', signInPrompt,
+          `<span id="md-signin-badge" class="pointer-events-none" title="${signInPrompt}">Sign in needed</span>`)}
+        ${makeMarkdownCard('md-disabled-card', 'Settings', disabledPrompt,
+          `<span id="md-disabled-badge" class="pointer-events-none" title="${disabledPrompt}">Disabled</span>`)}
+        ${makeMarkdownCard('md-blocked-card', 'Settings', signInPrompt,
+          `<span id="md-blocked-badge" class="pointer-events-none" title="${signInPrompt}">Blocked</span>`)}
+        <div data-testid="plugin-card-fallback" id="md-fallback">Suggested plugin: <a href="customization://test/foo"><code>test/foo</code></a></div>
+      </div>
+    </div>
+    <div data-testid="user-input-step">
+      <div data-markdown-root="">
+        ${makeMarkdownCard('user-step-gdocs', 'Google Docs', descSource,
+          `<span id="user-step-badge" class="pointer-events-none" title="${signInPrompt}">Sign in needed</span>`)}
+      </div>
+    </div>`, {
+    pluginDescriptions: true,
+    beforeStart(doc) {
+      frames.beforeStart(doc);
+      const makeRoot = () => {
+        const root = { tag: 3 };
+        root.stateNode = { current: root };
+        return root;
+      };
+      const attachSuggestionFiber = (descId, o3Props) => {
+        const el = doc.getElementById(descId);
+        const card = el.closest('[data-testid="customization-card"]');
+        const wrap = el.closest('[data-testid="plugin-suggestion-card"]');
+        const root = makeRoot();
+        const wrapFiber = { stateNode: wrap, return: root };
+        const owner = {
+          memoizedProps: { name: card.getAttribute('data-card-name'), description: el.textContent, ...o3Props },
+          return: wrapFiber
+        };
+        el.__reactFiber$fixture = {
+          stateNode: el,
+          memoizedProps: { children: { props: { text: el.textContent } } },
+          return: { stateNode: el.parentElement, return: { stateNode: card, return: owner } }
+        };
+      };
+      const pluginRoute = '/customizations/plugins/$pluginId';
+      attachSuggestionFiber('md-official-gdocs', { to: pluginRoute, search: canonical });
+      attachSuggestionFiber('md-third-party-gdocs', { to: pluginRoute, search: { ...canonical, marketplace: 'third-party' } });
+      attachSuggestionFiber('md-other-id-gdocs', { to: pluginRoute, search: { ...canonical, id: 'antigravity-plugins-official/plugin/other' } });
+      attachSuggestionFiber('md-missing-origin-gdocs', { to: pluginRoute, search: undefined });
+      attachSuggestionFiber('md-signin-card', { to: pluginRoute, search: { marketplace: 'third-party', id: 'third-party/plugin/settings' } });
+      attachSuggestionFiber('md-disabled-card', { to: pluginRoute, search: { marketplace: 'third-party', id: 'third-party/plugin/settings' } });
+      attachSuggestionFiber('user-step-gdocs', { to: pluginRoute, search: canonical });
+    }
+  });
+
+  const get = id => document.getElementById(id);
+  // 正例：真实 Markdown 包裹下，经官方目录、ID 与完整原文核验的 gdocs 卡片短介绍、Open 标签、Local only 和 Add 按钮全部汉化
+  assert.equal(get('md-official-gdocs').textContent, descExpected);
+  assert.equal(get('open-md-official-gdocs').textContent, 'Google Docs');
+  assert.equal(get('open-md-official-gdocs').getAttribute('aria-label'), '打开 Google Docs');
+  assert.equal(get('md-local-badge').textContent, '仅限本地');
+  assert.equal(get('md-add-btn').textContent, '添加');
+  assert.equal(get('md-add-btn').getAttribute('aria-label'), '添加 Google Docs');
+  assert.equal(get('md-fallback').firstChild.nodeValue.trim(), '推荐插件：');
+  assert.equal(get('md-fallback').querySelector('code').textContent, 'test/foo');
+
+  // 反例：第三方目录、不同插件 ID、缺来源、普通 Markdown 正文及用户输入区包裹的同文全部保留英文
+  assert.equal(get('md-third-party-gdocs').textContent, descSource);
+  assert.equal(get('md-other-id-gdocs').textContent, descSource);
+  assert.equal(get('md-missing-origin-gdocs').textContent, descSource);
+  assert.equal(get('md-prose-desc').textContent, descSource);
+  assert.equal(get('md-prose-fake').textContent, descSource);
+  assert.equal(get('md-prose-signin').textContent, signInPrompt);
+  assert.equal(get('md-prose-badge').textContent, signInPrompt);
+  assert.equal(get('user-step-gdocs').textContent, descSource);
+  assert.equal(get('user-step-badge').textContent, 'Sign in needed');
+  assert.equal(get('open-user-step-gdocs').getAttribute('aria-label'), 'Open Google Docs');
+
+  // 同文正反例：第三方卡片上的 Sign in needed / Disabled 内置徽章固定 title 翻译，但卡片 description 作者简介即使逐字相同也保留原文
+  assert.equal(get('md-signin-badge').textContent, '需要登录');
+  assert.equal(get('md-signin-badge').getAttribute('title'), '登录以完成此插件的设置。');
+  assert.equal(get('md-signin-card').textContent, signInPrompt);
+  assert.equal(get('md-disabled-badge').textContent, '已禁用');
+  assert.equal(get('md-disabled-badge').getAttribute('title'), '已禁用。请打开插件页面以完成配置。');
+  assert.equal(get('md-disabled-card').textContent, disabledPrompt);
+  assert.equal(get('md-blocked-badge').textContent, '已受阻');
+  assert.equal(get('md-blocked-badge').getAttribute('title'), signInPrompt);
+  assert.equal(get('md-blocked-card').textContent, signInPrompt);
+
+  // Markdown 容器内动态切换为 Blocked 后立即还原徽章 title 为原文，作者简介始终保持原文
+  get('md-signin-badge').firstChild.data = 'Blocked';
+  await frames.waitForTranslation(window);
+  assert.equal(get('md-signin-badge').textContent, '已受阻');
+  assert.equal(get('md-signin-badge').getAttribute('title'), signInPrompt);
+  assert.equal(get('md-signin-card').textContent, signInPrompt);
 });

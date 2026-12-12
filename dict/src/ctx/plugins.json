@@ -609,5 +609,6 @@
   "Search tool for modern web development best practices. MANDATORY: Execute FIRST for all HTML/CSS and clientside JS tasks. Do NOT skip — web APIs evolve rapidly and training weights contain obsolete patterns.": "现代 Web 开发最佳实践搜索工具。强制要求：针对所有 HTML/CSS 及客户端 JS 任务必须首先执行此工具。请勿跳过 —— Web API 演进迅速，训练权重可能包含已过时的模式。",
   "Sign in required": "需要登录",
   "Starting": "正在启动",
-  "Restart": "重启"
+  "Restart": "重启",
+  "Suggested plugin:": "推荐插件："
 }
