@@ -12,6 +12,7 @@
  */
 
 const fs = require('fs');
+const { parseExactSource, checkPatternSources } = require('./dict-source');
 const path = require('path');
 
 const PROJECT_ROOT = path.resolve(__dirname, '..');
@@ -87,7 +88,7 @@ const exactSources = [
 console.log(`📂 发现 exact 词典源文件: ${exactSources.length} 个`);
 for (const file of exactSources) {
   const relativeName = path.relative(SRC_DIR, file);
-  const content = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const content = parseExactSource(fs.readFileSync(file, 'utf8'), relativeName);
   for (const [key, value] of Object.entries(content)) {
     // 门禁 A: 重复 Key 检查
     if (exactDict.hasOwnProperty(key)) {
@@ -176,6 +177,8 @@ if (errorCount > 0) {
   console.error(`\n🚨 编译失败: 共发现 ${errorCount} 处严重违规，已阻断产物生成！请立即修复。`);
   process.exit(1);
 }
+
+checkPatternSources(allPatterns);
 
 // 3. 构建单一交付物 bundle
 const bundleData = {

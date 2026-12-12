@@ -1,10 +1,13 @@
 'use strict';
 
-function installModelQuotaSourceCheck() {
+function installModelQuotaSourceCheck(allowedOrigins) {
   var protocol = window.location && window.location.protocol;
   var hostname = window.location && window.location.hostname;
+  var origin = window.location && window.location.origin;
   var isLocalHost = hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '[::1]';
-  if (protocol !== 'vscode-webview:' && !((protocol === 'https:' || protocol === 'http:') && isLocalHost)) return;
+  var isAllowedForwarded = Array.isArray(allowedOrigins) && typeof origin === 'string' &&
+    (protocol === 'https:' || protocol === 'http:') && allowedOrigins.indexOf(origin) !== -1;
+  if (protocol !== 'vscode-webview:' && !((protocol === 'https:' || protocol === 'http:') && isLocalHost) && !isAllowedForwarded) return;
 
   var activePanel = null;
   var recheckScheduled = false;
@@ -119,8 +122,8 @@ function installModelQuotaSourceCheck() {
       return !!expected && props.detail === expected && payload.label === expected;
     }
     if (kind === 'reset') {
-      // 2.38.0 单桶行在有 group.displayName 时会将 detail 渲染在 .col-span-2；仅无 detail 且确有 resetTime 时才为纯倒计时
-      return (props.detail === undefined || props.detail === null) && hasQuotaResetCountdown(bucket);
+      // 2.38.0+ 单桶行在分组有 displayName 且桶无周期名时传入 detail === ''，此时仅在无实际 detail 文本且确有 resetTime 时才为纯倒计时
+      return (props.detail === undefined || props.detail === null || props.detail === '') && hasQuotaResetCountdown(bucket);
     }
     if (kind === 'reset-suffix') {
       // 仅当 props.detail 严格等于逗号左侧前缀且 bucket 确实拥有重置时间与描述时，才允许拆分翻译末尾倒计时

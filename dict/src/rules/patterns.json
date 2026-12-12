@@ -1144,10 +1144,6 @@
     "replacement": "规则 $1"
   },
   {
-    "regex": "^Show (\\d+) breakdowns?$",
-    "replacement": "显示 $1 项明细"
-  },
-  {
     "regex": "^(.+),\\s*setup required$",
     "replacement": "$1（需要配置）"
   },

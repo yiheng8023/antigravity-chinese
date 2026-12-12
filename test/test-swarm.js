@@ -23,6 +23,119 @@ function domFor(t, extra = '', markers = true) {
 function run(dom) { dom.window.eval('(' + runtime + ')(' + JSON.stringify(data) + ')'); }
 function settle(dom) { return new Promise(resolve => dom.window.setTimeout(resolve, 0)); }
 
+test('Swarm 2.40 hive zoom, thread summary and selected member controls keep data fields intact', async t => {
+  const dom = domFor(t, `
+    <div id="ov-plain"><div class="o2">
+      <div class="o2-runh"><b>Running</b></div><span class="o2-progr"><span class="o2-pchip">1 thread open</span></span>
+      <p class="o2-thn"><span>Now</span>Running</p>
+    </div></div>
+    <div id="hive"><div class="o2 hv">
+      <svg class="hv-svg"><path class="hv-cell" data-c="0"><title>Done  ·  1/2 done · 2/2 done · @Done</title></path></svg>
+      <div class="hv-bees"><button class="hv-bee wait" data-n="Done" title="@Done · Working · Waiting on @New" aria-label="@Done · Working · Waiting on @New"><span>Done</span></button></div>
+      <div class="hv-zoom" role="group" aria-label="Zoom"><button data-hvz="fit" title="Fit the whole swarm"></button></div>
+      <div class="hv-sum"><span><b>8</b> threads</span><span class="busy"><i></i>2 working</span></div>
+      <section class="hv-card"><div class="hv-cht"><b>Zoom</b></div><span class="hv-cc">1 of 3 done</span>
+        <button class="hv-row" data-n="Done" title="Open @Done"><span class="hv-rb"><b>@Done</b><i>Zoom out</i></span><span class="hv-rs">Waiting on @Done</span></button>
+        <p class="hv-re">No one is on this thread yet.</p>
+      </section>
+    </div></div>`);
+  run(dom);
+  const get = selector => dom.window.document.querySelector(selector);
+  assert.equal(get('.o2-runh').textContent, '运行中');
+  assert.equal(get('.o2-pchip').textContent, '1 个任务分组未完成');
+  assert.equal(get('.o2-thn').textContent, '当前Running');
+  assert.equal(get('.hv-cell title').textContent, 'Done  ·  1/2 done · 已完成 2/2 · @Done');
+  assert.equal(get('.hv-bee').title, '@Done · Working · 正在等待 @New');
+  assert.equal(get('.hv-bee').getAttribute('aria-label'), get('.hv-bee').title);
+  assert.equal(get('.hv-bee').textContent, 'Done');
+  assert.equal(get('.hv-zoom').getAttribute('aria-label'), '缩放');
+  assert.equal(get('[data-hvz]').title, '显示完整蜂巢图');
+  assert.equal(get('.hv-sum span').textContent, '8 个任务分组');
+  assert.equal(get('.busy').textContent, '2 个工作中');
+  assert.equal(get('.hv-cc').textContent, '1 / 3 项已完成');
+  assert.equal(get('.hv-cht').textContent, 'Zoom');
+  assert.equal(get('.hv-row').title, '打开 @Done');
+  assert.equal(get('.hv-row').dataset.n, 'Done');
+  assert.equal(get('.hv-rb').textContent, '@DoneZoom out');
+  assert.equal(get('.hv-rs').textContent, '正在等待 @Done');
+  assert.equal(get('.hv-re').textContent, '此任务分组暂无成员。');
+  get('.hv-cc').textContent = '2 bees';
+  get('.hv-rs').textContent = 'Retired';
+  await settle(dom);
+  assert.equal(get('.hv-cc').textContent, '2 位成员');
+  assert.equal(get('.hv-rs').textContent, '已退出');
+});
+
+test('Swarm 2.39 translates task progress and graph replay without rewriting roster or thread names', async t => {
+  const dom = domFor(t, `
+    <div id="ov-plain"><div class="o2">
+      <section class="o2-goal"><div class="o2-glbl">Goal</div><b>Goal</b></section>
+      <button class="o2-progh" data-o2="doneOpen" aria-expanded="false">
+        <span class="o2-progt"><b>7 of 7</b> tasks done</span>
+      </button>
+      <section class="o2-threads"><h3 class="o2-h">Threads</h3>
+        <section class="o2-th done"><button class="o2-thh" data-o2t="custom"><span class="o2-tht"><b>Other</b><em>Done</em></span></button>
+        <p class="o2-thg">Threads</p></section>
+      </section>
+      <section class="o2-team"><h3 class="o2-h">The team</h3><div class="o2-lead"><div class="o2-lb"><b>Coordinator</b><p>Done</p></div></div></section>
+    </div></div>
+    <div id="members"><article class="o2-mrow bees parked coord" data-open-member="coordinator">
+      <header class="o2-mhead"><span class="o2-mwho"><span class="o2-mauth">@coordinator</span><span class="o2-mstat">Coordinator</span></span></header>
+    </article><article class="o2-mrow bees parked retired" data-open-member="unknown-worker">
+      <header class="o2-mhead"><span class="o2-mwho"><span class="o2-mauth">@unknown-worker</span><span class="o2-mstat">Coordinator</span></span></header>
+      <div class="o2-mnow">7 of 7 tasks done</div>
+    </article></div>
+    <div id="tab-graph">
+      <span id="replay-label"><b>74 posts</b> over 128h 47m</span>
+      <div id="hive"><div class="o2 hv" data-size="full">
+        <svg class="hv-svg"><path class="hv-cell" data-c="-1"><title>Coordinator · 7 of 7 done</title></path>
+          <text class="hv-t">Coordinator</text><text class="hv-n">7 of 7 done</text>
+          <text class="hv-t">Coordinator</text><text class="hv-n">1/1</text>
+        </svg>
+        <div class="hv-key"><span><i class="hv-kd"></i>Tasks done</span><span><i class="hv-km"></i>Message just sent</span><span><i class="hv-kw"></i>Waiting on</span></div>
+      </div></div>
+      <div id="replay-caption" class="msg"><span class="msg-author">unknown-worker</span><div class="msg-body">74 posts over 128h 47m</div></div>
+    </div>`);
+  run(dom);
+  const doc = dom.window.document;
+  const find = selector => doc.querySelector(selector);
+  assert.equal(find('.o2-glbl').textContent, '目标');
+  assert.equal(find('.o2-goal > b').textContent, 'Goal');
+  assert.equal(find('.o2-progt').textContent, '7 / 7 项任务已完成');
+  assert.equal(find('.o2-threads > h3').textContent, '任务分组');
+  assert.equal(find('.o2-tht > b').textContent, 'Other');
+  assert.equal(find('.o2-tht > em').textContent, '已完成');
+  assert.equal(find('.o2-thg').textContent, 'Threads');
+  assert.equal(find('.o2-team > h3').textContent, '团队成员');
+  assert.equal(find('.o2-lb > b').textContent, '协调者');
+  assert.equal(find('.o2-lb > p').textContent, 'Done');
+  assert.equal(find('.coord .o2-mstat').textContent, '协调者');
+  assert.equal(find('.coord .o2-mauth').textContent, '@coordinator');
+  assert.equal(find('.retired .o2-mstat').textContent, 'Coordinator');
+  assert.equal(find('.retired .o2-mauth').textContent, '@unknown-worker');
+  assert.equal(find('.retired .o2-mnow').textContent, '7 of 7 tasks done');
+  assert.equal(find('#replay-label').textContent, '74 条消息 · 时间跨度 128 小时 47 分钟');
+  assert.equal(find('#replay-caption .msg-body').textContent, '74 posts over 128h 47m');
+  assert.equal(find('[data-c="-1"] > title').textContent, '协调者 · 7 / 7 项已完成');
+  assert.deepEqual([...doc.querySelectorAll('.hv-t')].map(el => el.textContent), ['协调者', 'Coordinator']);
+  assert.equal(find('.hv-n').textContent, '7 / 7 项已完成');
+  assert.deepEqual([...doc.querySelectorAll('.hv-key span')].map(el => el.textContent), ['任务已完成', '刚发送消息', '等待回复']);
+
+  find('#replay-label').innerHTML = '<b>1</b> of 74 · #2 at 14:58 (+1m 09s)';
+  await settle(dom);
+  assert.equal(find('#replay-label').textContent, '1 / 74 · #2 · 14:58（+1 分钟 09 秒）');
+  assert.equal(find('#replay-label > b').textContent, '1');
+  find('#replay-label').innerHTML = '<b>1 post</b>';
+  await settle(dom);
+  assert.equal(find('#replay-label').textContent, '1 条消息');
+
+  dom.window.SwarmHive = { viewCopy: { ui: { team: 'The team' } } };
+  find('.hv').dataset.size = 'mid';
+  await settle(dom);
+  assert.equal(find('.o2-team > h3').textContent, 'The team');
+  assert.deepEqual([...doc.querySelectorAll('.hv-t')].map(el => el.textContent), ['Coordinator', 'Coordinator']);
+});
+
 test('Swarm graph modes, GIF preview and member statuses translate only the built-in UI', async t => {
   const dom = domFor(t, `
     <div id="tab-graph">

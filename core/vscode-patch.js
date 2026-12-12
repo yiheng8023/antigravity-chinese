@@ -190,10 +190,15 @@ function getI18nBundleScript() {
   return `// --- Antigravity VS Code Webview i18n Bundle ---
 (function() {
   try {
+    var __agyForwardedOrigin = typeof window.__AGY_I18N_FORWARDED_ORIGIN__ === 'string'
+      ? window.__AGY_I18N_FORWARDED_ORIGIN__
+      : '';
+    try { delete window.__AGY_I18N_FORWARDED_ORIGIN__; } catch (_) {}
+    var __agyAllowedOrigins = __agyForwardedOrigin ? [__agyForwardedOrigin] : [];
     window.__AGY_I18N_DATA__ = ${dictContent.trim()};
     window.__AGY_I18N_DATA__.officialPluginDescriptions = ${pluginDescriptions.trim()};
-    (${installOfficialPluginDescriptionSourceCheck})(window.__AGY_I18N_DATA__.officialPluginDescriptions);
-    (${installModelQuotaSourceCheck})();
+    (${installOfficialPluginDescriptionSourceCheck})(window.__AGY_I18N_DATA__.officialPluginDescriptions, __agyAllowedOrigins);
+    (${installModelQuotaSourceCheck})(__agyAllowedOrigins);
     ${runtimeContent}
   } catch(e) {
     console.error('[AGY-i18n] Runtime Injection Error:', e);
@@ -332,9 +337,12 @@ function startProxy() {
 
           let body = buffer.toString('utf-8');
           const bundle = getBundleScript();
-          const scriptTag = '\\n<script>\\n' + bundle + '\\n</script>\\n';
+          const forwardedOriginScript = remoteProxyAddress?.origin
+            ? 'window.__AGY_I18N_FORWARDED_ORIGIN__ = ' + JSON.stringify(remoteProxyAddress.origin).replace(/</g, '\\\\u003c') + ';\\n'
+            : '';
+          const scriptTag = '\\n<script>\\n' + forwardedOriginScript + bundle + '\\n</script>\\n';
           const modified = body.includes('<head>')
-            ? body.replace('<head>', '<head>' + scriptTag)
+            ? body.replace('<head>', () => '<head>' + scriptTag)
             : (scriptTag + body);
 
           const headers = { ...targetRes.headers };

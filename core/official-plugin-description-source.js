@@ -1,10 +1,13 @@
 'use strict';
 
-function installOfficialPluginDescriptionSourceCheck(descriptions) {
+function installOfficialPluginDescriptionSourceCheck(descriptions, allowedOrigins) {
   const protocol = window.location && window.location.protocol;
   const hostname = window.location && window.location.hostname;
+  const origin = window.location && window.location.origin;
   const isLocalHost = hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '[::1]';
-  if (protocol !== 'vscode-webview:' && !((protocol === 'https:' || protocol === 'http:') && isLocalHost)) return;
+  const isAllowedForwarded = Array.isArray(allowedOrigins) && typeof origin === 'string' &&
+    (protocol === 'https:' || protocol === 'http:') && allowedOrigins.indexOf(origin) !== -1;
+  if (protocol !== 'vscode-webview:' && !((protocol === 'https:' || protocol === 'http:') && isLocalHost) && !isAllowedForwarded) return;
 
   function hasCatalogOrigin(origin, entry) {
     const marketplace = entry.marketplace ?? 'antigravity-plugins-official';
@@ -83,7 +86,8 @@ function installOfficialPluginDescriptionSourceCheck(descriptions) {
               return true;
             }
             const ce = val?.catalogEntry || (val?.kind?.case === 'plugin' ? val : null);
-            if (ce && ce.kind?.case === 'plugin' && ce.description === source && hasCatalogOrigin(ce, entry)) {
+            if (ce && ce.kind?.case === 'plugin' && ce.description === source &&
+                hasCatalogOrigin(ce, entry) && (ce.displayName || ce.name || entry.plugin) === props.name) {
               return true;
             }
           }

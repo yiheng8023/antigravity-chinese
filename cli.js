@@ -311,7 +311,6 @@ function patchIpcHandlersFile(ipcFilePath) {
       'Mark Unread': '标记为未读',
       'Mark Read': '标记为已读',
       'Split': '拆分',
-      'Fork': '分支',
       'Archive': '归档',
       'Delete': '删除',
       'View Debug': '查看调试信息',

@@ -10,6 +10,362 @@ const officialPluginDescriptions = require('../dict/scoped/official-plugin-descr
 const { installOfficialPluginDescriptionSourceCheck } = require('../core/official-plugin-description-source');
 const { installModelQuotaSourceCheck } = require('../core/model-quota-source');
 
+test('2.40 customization token counters survive project switches with the same text nodes', async t => {
+  const frames = translationFrames();
+  const { window } = await fixture(t, '<section></section>', frames);
+  const section = window.document.querySelector('section');
+  // The host keeps the literal children and writes only changed values on a switch.
+  const counter = (...parts) => {
+    const span = window.document.createElement('span');
+    span.className = 'tabular-nums text-muted-foreground';
+    span.append(...parts);
+    section.append(span);
+    return { span, nodes: Array.from(span.childNodes) };
+  };
+  const rules = counter('7,156', ' / ', '20,000', ' tokens (', '35.8', '%)');
+  const other = counter('11,526', ' / ', '20,000', ' ', 'tokens (', '57.6', '%)');
+  const detail = counter('(', '7,156', ' tokens)', ' 35.8%');
+  const total = counter('(', '18,682', ' tokens)');
+  total.span.className = 'text-sm font-normal text-muted-foreground';
+  const message = counter('(', '7,156', ' tokens)', ' 35.8%');
+  message.span.setAttribute('data-testid', 'user-input-step');
+  await frames.waitForTranslation(window);
+  assert.equal(rules.span.textContent, '7,156 / 20,000 个 Token (35.8%)');
+  assert.equal(detail.span.textContent, '(7,156 个 Token) 35.8%');
+  assert.equal(message.span.textContent, '(7,156 tokens) 35.8%');
+  assert.equal(total.span.textContent, '(18,682 个 Token)');
+  total.nodes[1].data = '14,103';
+  other.nodes[0].data = '10,000';
+  other.nodes[2].data = '25,000';
+  other.nodes[5].data = '40.0';
+  for (const [used, pct] of [['2,577', '12.9'], ['7,156', '35.8']]) {
+    rules.nodes[0].data = detail.nodes[1].data = used;
+    rules.nodes[4].data = pct;
+    detail.nodes[3].data = ' ' + pct + '%';
+    await frames.waitForTranslation(window);
+    assert.deepEqual([rules, detail, other].map(c => c.span.textContent), [
+      used + ' / 20,000 个 Token (' + pct + '%)', '(' + used + ' 个 Token) ' + pct + '%',
+      '10,000 / 25,000 个 Token (40.0%)'
+    ]);
+    assert.equal(total.span.textContent, '(14,103 个 Token)');
+    assert.deepEqual(Array.from(rules.span.childNodes, n => n.data),
+      [used, ' / ', '20,000', ' 个 Token (', pct, '%)']);
+  }
+});
+
+test('2.40 tab audio, plugin sidebar and scroll controls retain dynamic titles during updates', async t => {
+  const { document, window } = await fixture(t,`
+    <div class="agy-aux-tab">
+      <button data-tab-id="browser__42" title="Mute Tab"><div class="agy-aux-tab-title" title="Mute Tab">Mute Tab</div></button>
+      <div><button id="audio" data-testid="side-panel-tab-audio-toggle" title="Mute tab" aria-label="Mute Mute Tab" aria-pressed="false"></button></div>
+    </div>
+    <div role="menuitem" data-testid="toggle-mute-tab">Mute Tab</div>
+    <button class="agy-scroll-bottom" aria-label="Scroll to Top"></button>
+    <button id="plugins" data-testid="plugins-nav-collapse-button" aria-label="Collapse Plugins" aria-expanded="true"></button>
+    <div data-testid="plugin-sidebar-sortable-item"><a data-sidecar-id="x" data-entry-key="y" title="Collapse Plugins">Collapse Plugins</a></div>
+    <div data-testid="plugin-sidebar-drag-overlay"><span>Scroll to Top</span></div>
+    <div data-testid="user-input-step">Mute Tab</div>
+    <span id="outside" aria-label="Mute Settings"></span>`);
+  const get = selector => document.querySelector(selector);
+  const audio = get('#audio');
+  assert.equal(audio.title, '将标签页静音');
+  assert.equal(audio.getAttribute('aria-label'), '将标签页“Mute Tab”静音');
+  assert.equal(get('[data-tab-id]').title, 'Mute Tab');
+  assert.equal(get('.agy-aux-tab-title').textContent, 'Mute Tab');
+  assert.equal(get('[role=menuitem]').textContent, '将标签页静音');
+  assert.equal(get('.agy-scroll-bottom').getAttribute('aria-label'), '滚动到顶部');
+  assert.equal(get('#plugins').getAttribute('aria-label'), '折叠插件列表');
+  assert.equal(get('a').title, 'Collapse Plugins');
+  assert.equal(get('a').textContent, 'Collapse Plugins');
+  assert.equal(get('[data-testid=plugin-sidebar-drag-overlay]').textContent, 'Scroll to Top');
+  assert.equal(get('[data-testid=user-input-step]').textContent, 'Mute Tab');
+  assert.equal(get('#outside').getAttribute('aria-label'), 'Mute Settings');
+  audio.setAttribute('aria-label', 'Unmute Settings');
+  audio.setAttribute('aria-pressed', 'true');
+  audio.title = 'Unmute tab';
+  get('#plugins').setAttribute('aria-label', 'Expand Plugins');
+  await settle(window);
+  assert.equal(audio.title, '取消标签页静音');
+  assert.equal(audio.getAttribute('aria-label'), '取消标签页“Settings”的静音');
+  assert.equal(audio.getAttribute('aria-pressed'), 'true');
+  assert.equal(get('#plugins').getAttribute('aria-label'), '展开插件列表');
+});
+
+test('2.40 pending notifications are scoped and retain user text and accessible message excerpts', async t => {
+  const { document, window } = await fixture(t, `
+    <div id="a11y-live-announcer"><div id="a11y-live-announcer-polite" aria-live="polite">Message pending. Sends after the current step&nbsp;</div></div>
+    <div data-testid="user-input-step"><span>Message pending. Sends after the current step</span>
+      <div data-testid="queued-decorators"><button id="cancel" aria-label="Cancel sending message: Settings"></button></div>
+    </div>
+    <div class="prose"><button aria-label="Cancel sending message: Settings"></button></div>
+    <div data-testid="side-question-tab-composer">
+      <div role="textbox" contenteditable="true" data-lexical-editor="true" aria-label="Side question message" aria-describedby="topic">Settings</div>
+      <span id="topic" data-find-ignore="true">Topic: Settings</span>
+    </div>
+    <div data-testid="subagent-tab-composer">
+      <div role="combobox" contenteditable="true" data-lexical-editor="true" aria-label="Message Settings">Expand Plugins</div>
+    </div>
+    <div id="outside" role="textbox" contenteditable="true" data-lexical-editor="true" aria-label="Message Settings">Expand Plugins</div>`);
+  const get = selector => document.querySelector(selector);
+  const live = get('[aria-live]');
+  assert.equal(live.textContent, '有 1 条消息待发送。当前步骤结束后发送。\u00a0');
+  assert.equal(get('[data-testid=user-input-step] span').textContent, 'Message pending. Sends after the current step');
+  assert.equal(get('#cancel').getAttribute('aria-label'), '取消发送消息：Settings');
+  assert.equal(get('.prose button').getAttribute('aria-label'), 'Cancel sending message: Settings');
+  assert.equal(get('[role=textbox]').getAttribute('aria-label'), '旁路提问消息');
+  assert.equal(get('[role=textbox]').textContent, 'Settings');
+  assert.equal(get('#topic').textContent, '主题：Settings');
+  assert.equal(get('[role=combobox]').getAttribute('aria-label'), '向 Settings 发送消息');
+  assert.equal(get('[role=combobox]').textContent, 'Expand Plugins');
+  assert.equal(get('#outside').getAttribute('aria-label'), 'Message Settings');
+  for (const [source, expected] of [
+    ['Message pending. 3 messages pending. Agent is idle. Use Send all or cancel.', '有 3 条消息待发送。智能体当前空闲。请选择全部发送或取消。'],
+    ['Message pending. Waiting for agent to stop', '有 1 条消息待发送。正在等待智能体停止。'],
+    ['2 pending messages not sent', '有 2 条待发送的消息未发出。'],
+    ['Message pending. User text', 'Message pending. User text']
+  ]) {
+    live.textContent = source;
+    await settle(window);
+    assert.equal(live.textContent, expected);
+  }
+  document.body.append(get('[role=combobox]'));
+  await settle(window);
+  assert.equal(get('[role=combobox]').getAttribute('aria-label'), 'Message Settings');
+});
+
+test('2.39 command palette repairs the reopen icon and localizes only conversation filter UI and timestamps', async t => {
+  const { document } = await fixture(t, `
+    <div data-testid="fast-pick-viewport">
+      <div data-testid="fastpick-item-reopenClosedAuxTab" data-item-id="reopenClosedAuxTab">
+        <div><span id="restore-icon" class="google-symbols" aria-hidden="true">restore_page</span>
+          <span class="font-normal truncate"><span class="min-w-0 truncate">Reopen Closed Tab</span></span>
+        </div>
+        <span id="shortcut">Ctrl+Shift+T</span>
+      </div>
+      <div data-testid="fastpick-item-12345678-abcd-1234-abcd-0123456789ab" data-item-id="12345678-abcd-1234-abcd-0123456789ab">
+        <svg data-testid="palette-conversation-icon" aria-hidden="true"></svg>
+        <span class="font-normal truncate"><span id="title" class="min-w-0 truncate">Only Archived</span></span>
+        <span id="time" data-screenshot-volatile="true" class="text-sm text-foreground opacity-60 min-w-4 shrink-0 text-right tabular-nums">9d</span>
+      </div>
+      <div data-testid="fastpick-item-file:///9d" data-item-id="file:///9d">
+        <span class="font-normal truncate"><span id="file-name" class="min-w-0 truncate">9d</span></span>
+      </div>
+    </div>
+    <div role="menu" class="agy-overlay">
+      <div role="menuitemcheckbox" aria-checked="false"><span data-testid="palette-filter-archived">Only Archived</span></div>
+      <div role="menuitemcheckbox" aria-checked="true"><span data-testid="palette-filter-scheduled">Only Automations</span></div>
+    </div>
+    <span id="outside-icon" class="google-symbols" aria-hidden="true">restore_page</span>
+    <span id="outside-time" data-screenshot-volatile="true" class="text-right tabular-nums">9d</span>`);
+  const get = id => document.getElementById(id);
+  assert.equal(get('restore-icon').textContent, '\u21b6');
+  assert.equal(get('restore-icon').getAttribute('aria-hidden'), 'true');
+  assert.equal(get('shortcut').textContent, 'Ctrl+Shift+T');
+  assert.equal(document.querySelector('[data-item-id="reopenClosedAuxTab"] .min-w-0.truncate').textContent, '重新打开关闭的标签页');
+  assert.equal(get('time').textContent, '9天');
+  assert.equal(get('title').textContent, 'Only Archived');
+  assert.equal(get('file-name').textContent, '9d');
+  assert.equal(get('outside-time').textContent, '9d');
+  assert.equal(get('outside-icon').textContent, 'restore_page');
+  assert.deepEqual([...document.querySelectorAll('[role="menuitemcheckbox"]')]
+    .map(el => [el.textContent, el.getAttribute('aria-checked')]), [['仅归档', 'false'], ['仅自动化', 'true']]);
+});
+
+test('2.39 weekly quota exhaustion localizes descriptions in model settings only', async t => {
+  const weekly = 'You have hit your weekly limit, it refreshes in 4 天 23 小时. If on a supported paid plan, you can use AI credits in the interim or upgrade to a higher tier.';
+  const fiveHour = 'You have hit your weekly limit, the 5-hour limit does not currently apply. Your weekly limit will fully refresh in 4 天 23 小时.';
+  const descriptionClass = 'text-sm text-muted-foreground whitespace-pre-wrap';
+  const { document, window } = await fixture(t, `
+    <div data-testid="models-quota-section">
+      <div class="w-full flex justify-between"><div class="min-w-0 flex-1 flex flex-col gap-0.5">
+        <div class="flex min-w-0 items-center gap-1.5"><span class="min-w-0"><span>Weekly limit remaining</span></span></div>
+        <span id="weekly" class="${descriptionClass}">${weekly}</span>
+      </div><div class="shrink-0"><span id="percent">0%</span></div></div>
+      <div class="w-full flex justify-between"><div class="min-w-0 flex-1 flex flex-col gap-0.5">
+        <div class="flex min-w-0 items-center gap-1.5"><span class="min-w-0"><span>5 hour limit remaining</span></span></div>
+        <span id="five-hour" class="${descriptionClass}">${fiveHour}</span>
+      </div></div>
+      <span id="other-field">${fiveHour}</span>
+    </div>
+    <div class="settings-modal-container"><span id="other-setting" class="${descriptionClass}">${weekly}</span></div>
+    <div data-markdown-root><span id="message" class="${descriptionClass}">${fiveHour}</span></div>`);
+  const get = id => document.getElementById(id);
+  assert.equal(get('weekly').textContent, '您已用完每周额度，将在 4 天 23 小时后刷新。若您使用支持此功能的付费套餐，可在此期间使用 AI 积分，或升级到更高档位的套餐。');
+  assert.equal(get('five-hour').textContent, '您已用完每周额度，5 小时额度暂不适用。每周额度将在 4 天 23 小时后完全刷新。');
+  assert.equal(get('percent').textContent, '0%');
+  assert.equal(get('other-field').textContent, fiveHour);
+  assert.equal(get('other-setting').textContent, weekly);
+  assert.equal(get('message').textContent, fiveHour);
+  get('weekly').firstChild.data = weekly.replace('4 天 23 小时', '1 day, 2 hours');
+  await settle(window);
+  assert.match(get('weekly').textContent, /将在 1 天 2 小时后刷新/);
+});
+
+test('2.39 conversation navigator localizes counts and preserves chapter titles and previews', async t => {
+  const { document, window } = await fixture(t, `
+    <nav data-testid="conversation-navigator" aria-label="Conversation turns">
+      <button id="group" data-testid="conversation-navigator-group" data-group-key="chapter" aria-label="Keep 2 turns, 2 turns"></button>
+      <button id="turn" data-testid="conversation-navigator-turn" data-turn-index="131" aria-label="Turn 132 of 132"></button>
+    </nav>
+    <div data-hover-card-popup>
+      <div data-testid="conversation-navigator-group-card">
+        <button data-testid="conversation-navigator-group-card-header">
+          <span id="chapter-title" data-titled="true" class="font-medium leading-snug text-foreground">2 turns</span>
+          <span id="count" class="text-[11px] leading-none tabular-nums text-muted-foreground">12月2日周三, 14:58 – 15:26 · 2 turns</span>
+        </button>
+        <ul><li><button><span class="shrink-0 text-[11px] tabular-nums text-muted-foreground">14:58</span>
+          <span id="preview" class="min-w-0 truncate text-secondary-foreground">Turn 1</span>
+        </button></li><li><button><span class="shrink-0 text-[11px] tabular-nums text-muted-foreground">15:26</span>
+          <span id="fallback" class="min-w-0 truncate text-muted-foreground">Turn 2</span>
+        </button></li></ul>
+      </div>
+    </div>
+    <div data-hover-card-popup><button id="card" data-testid="conversation-navigator-card" aria-label="Go to turn 132 of 132">
+      <span class="flex items-center justify-between gap-2 pt-0.5 text-[11px] leading-none tabular-nums text-muted-foreground">
+        <span id="position">132 of 132</span><span id="time">06:35</span>
+      </span>
+    </button></div>
+    <span id="outside">12月2日周三, 14:58 – 15:26 · 2 turns</span>`);
+  const get = id => document.getElementById(id);
+  assert.equal(get('count').textContent, '12月2日周三, 14:58 – 15:26 · 2 轮');
+  assert.equal(get('group').getAttribute('aria-label'), 'Keep 2 turns, 2 轮');
+  assert.equal(get('turn').getAttribute('aria-label'), '第 132 轮（共 132 轮）');
+  assert.equal(get('card').getAttribute('aria-label'), '跳转到第 132 轮（共 132 轮）');
+  assert.equal(get('position').textContent, '第 132 轮（共 132 轮）');
+  assert.equal(get('time').textContent, '06:35');
+  assert.equal(get('chapter-title').textContent, '2 turns');
+  assert.equal(get('preview').textContent, 'Turn 1');
+  assert.equal(get('fallback').textContent, '第 2 轮');
+  assert.equal(get('outside').textContent, '12月2日周三, 14:58 – 15:26 · 2 turns');
+
+  get('count').firstChild.data = '1 turn';
+  get('group').setAttribute('aria-label', 'Keep 2 turns, 1 turn');
+  await settle(window);
+  assert.equal(get('count').textContent, '1 轮');
+  assert.equal(get('group').getAttribute('aria-label'), 'Keep 2 turns, 1 轮');
+});
+
+test('2.39 model menu preserves model badges with leading icons', async t => {
+  const { document } = await fixture(t, `
+    <div data-testid="model-selector-panel">
+      <div role="menuitem" class="agy-overlay-item" data-testid="model-selector-effort-group-row" data-model-base="Gemini 4 Neon">
+        <span class="flex min-w-0 flex-1 items-center gap-1.5 truncate">
+          <img class="shrink-0 object-contain select-none" alt="">
+          <span data-testid="model-selector-effort-group" data-model-base="Gemini 4 Neon">Gemini 4 Neon</span>
+          <span class="shrink-0 opacity-70 text-sm">Medium</span>
+          <div data-tooltip-id="model-badge" class="bg-secondary opacity-70 flex items-center gap-1 rounded-full px-1.5 text-sm">
+            <span id="model-badge">New</span><span class="google-symbols" aria-hidden="true">info</span>
+          </div>
+        </span>
+      </div>
+      <div role="menuitem" class="agy-overlay-item" data-testid="model-selector-orchestrator" data-model-label="Orchestrator">
+        <span class="flex min-w-0 flex-1 items-center gap-1.5 truncate">
+          <img alt=""><span>Orchestrator</span>
+          <span data-testid="model-selector-orchestrator-model">Gemini 4 Neon Extra High</span>
+          <div data-tooltip-id="orchestrator-badge"><span id="orchestrator-badge">New</span><span aria-hidden="true">info</span></div>
+        </span>
+      </div>
+      <button data-testid="model-selector-custom-item" data-model-label="Open"><img alt="">
+        <span data-testid="model-selector-row-label"><span id="custom-model">Open</span><div id="custom-badge">New</div></span>
+      </button>
+      <div role="menuitem" data-testid="model-selector-view-usage"><span id="usage">View Usage</span></div>
+    </div>
+    <button id="new-action">New</button>`);
+  const get = id => document.getElementById(id).textContent;
+  assert.deepEqual(['model-badge', 'orchestrator-badge', 'custom-badge'].map(get), ['New', 'New', 'New']);
+  assert.equal(get('custom-model'), 'Open');
+  assert.equal(get('usage'), '查看用量明细');
+  assert.equal(get('new-action'), '新建');
+});
+
+test('2.39 settings, fork and project controls keep search text, provider errors and user names verbatim', async t => {
+  const { document, window } = await fixture(t, `
+    <section data-testid="api-keys-section">
+      <h2>API Keys</h2>
+      <p id="api-key-description">Add <span class="inline"><a href="https://aistudio.google.com/apikey" target="_blank">your Google AI Studio key</a></span> to use Gemini models at API pricing for chats on this computer.</p>
+      <div data-testid="gemini-api-key-error" role="alert">API key deleted.</div>
+      <form data-testid="api-keys-form">
+        <span id="saved">Saved Gemini API key ending in Settings</span>
+        <input data-testid="gemini-api-key-input" type="password" aria-label="Gemini API key" placeholder="Enter API key" value="Settings">
+        <button aria-label="Delete key" title="Delete key"></button>
+      </form>
+      <span data-testid="api-keys-status-badge">Changes take effect after relaunching Antigravity.</span>
+      <span role="status" data-testid="api-keys-status-badge"><span>API key reset.</span></span>
+    </section>
+    <input id="search" data-testid="settings-search-input" aria-label="Search settings" placeholder="Search settings" value="API Keys">
+    <p data-testid="settings-search-empty">No settings match “API Keys”</p>
+    <div title="Open side-by-side view">
+      <span>Forked from</span><button id="parent" title="Open Settings"><span class="truncate">Settings</span></button>
+    </div>
+    <button id="fork-menu">Fork</button>
+    <button id="fork-message" aria-label="Fork Conversation">Fork Conversation</button>
+    <button id="fork">Fork in New Git Worktree</button>
+    <button id="fork-workspace">Fork in Shared Workspace</button>
+    <div data-hover-card-popup>
+      <div class="flex items-center gap-1 text-sm text-muted-foreground">
+        <span class="shrink-0 flex items-center"><span class="google-symbols" aria-hidden="true">fork_left</span></span>
+        <span class="truncate" id="fork-origin">Forked from Settings</span>
+      </div>
+      <div><span class="truncate" id="hover-title">Forked from Settings</span></div>
+    </div>
+    <span id="git-branch">Branch</span>
+    <button data-testid="conversation-projects-submenu">Move to Project</button>
+    <button data-testid="conversation-project-123" title="Move to Project">Move to Project</button>
+    <div role="status" data-testid="computer-live-state-redacted" data-agy-redact-reason="denied_app">
+      <span>Window hidden for privacy</span><span>This app is excluded from computer view</span>
+    </div>
+    <div role="status" data-testid="computer-live-state-minimized"><span>Settings is minimized</span></div>
+    <div role="group" data-testid="computer-live-viewport-frame" aria-label="Settings"></div>
+    <div id="other">No settings match “API Keys”</div>
+    <div data-markdown-root><p id="author-copy">Add <span><a href="https://aistudio.google.com/apikey">your Google AI Studio key</a></span> to use Gemini models at API pricing for chats on this computer.</p></div>`);
+  const byTestId = id => document.querySelector(`[data-testid="${id}"]`);
+  const credential = byTestId('gemini-api-key-input');
+  assert.equal(document.querySelector('h2').textContent, 'API 密钥');
+  const description = document.getElementById('api-key-description');
+  assert.equal(description.querySelector('a').getAttribute('href'), 'https://aistudio.google.com/apikey');
+  assert.equal(description.querySelector('a').target, '_blank');
+  assert.match(description.textContent, /^添加\s*你的 Google AI Studio 密钥\s*，在此电脑上使用 Gemini 模型对话并按 API 价格计费。$/);
+  assert.equal(document.getElementById('author-copy').textContent, 'Add your Google AI Studio key to use Gemini models at API pricing for chats on this computer.');
+  assert.equal(byTestId('gemini-api-key-error').textContent, 'API key deleted.');
+  assert.equal(document.getElementById('saved').textContent, '已保存的 Gemini API 密钥，末尾为 Settings');
+  assert.equal(byTestId('api-keys-status-badge').textContent, '重新启动 Antigravity 后生效。');
+  assert.equal(document.querySelector('[data-testid="api-keys-status-badge"][role="status"]').textContent, 'API key reset.');
+  assert.equal(credential.value, 'Settings');
+  assert.equal(credential.placeholder, '输入 API 密钥');
+  assert.equal(credential.getAttribute('aria-label'), 'Gemini API 密钥');
+  assert.equal(document.querySelector('form button').title, '删除密钥');
+  assert.equal(document.getElementById('search').value, 'API Keys');
+  assert.equal(document.getElementById('search').placeholder, '搜索设置');
+  assert.equal(byTestId('settings-search-empty').textContent, '未找到与“API Keys”匹配的设置');
+  assert.equal(document.getElementById('other').textContent, 'No settings match “API Keys”');
+  assert.equal(document.getElementById('fork-menu').textContent, '分叉');
+  assert.equal(document.getElementById('fork-message').textContent, '分叉会话');
+  assert.equal(document.getElementById('fork-message').getAttribute('aria-label'), '分叉会话');
+  assert.equal(document.getElementById('fork').textContent, '在新 Git 工作树中分叉会话');
+  assert.equal(document.getElementById('fork-workspace').textContent, '在共享工作区分叉会话');
+  assert.equal(document.getElementById('fork-origin').textContent, '分叉自 Settings');
+  assert.equal(document.getElementById('hover-title').textContent, 'Forked from Settings');
+  assert.equal(document.getElementById('git-branch').textContent, '分支');
+  const parent = document.getElementById('parent');
+  assert.equal(parent.previousElementSibling.textContent, '分叉自');
+  assert.equal(parent.textContent, 'Settings');
+  assert.equal(parent.title, 'Open Settings');
+  assert.equal(byTestId('conversation-projects-submenu').textContent, '移至项目');
+  assert.equal(byTestId('conversation-project-123').textContent, 'Move to Project');
+  assert.equal(byTestId('conversation-project-123').title, 'Move to Project');
+  const redacted = byTestId('computer-live-state-redacted');
+  assert.equal(redacted.firstElementChild.textContent, '窗口因隐私保护已隐藏');
+  assert.equal(redacted.lastElementChild.textContent, '计算机画面不显示此应用');
+  assert.equal(redacted.dataset.agyRedactReason, 'denied_app');
+  assert.equal(byTestId('computer-live-state-minimized').textContent, 'Settings 已最小化');
+  assert.equal(byTestId('computer-live-viewport-frame').getAttribute('aria-label'), 'Settings');
+  credential.placeholder = 'Settings';
+  byTestId('settings-search-empty').textContent = 'No settings match “Open Settings”';
+  await settle(window);
+  assert.equal(credential.placeholder, 'Settings');
+  assert.equal(byTestId('settings-search-empty').textContent, '未找到与“Open Settings”匹配的设置');
+});
+
 test('2.35 automation form translates display text and preserves the draft and option names', async t => {
   const placeholder = 'What should the agent do on each run? For example: summarize new bugs assigned to me and anything that changed overnight.';
   const { document } = await fixture(t, `
@@ -2911,6 +3267,7 @@ test('App 2.37.0 distinguishes built-in quota windows from identically named ser
 });
 
 test('App 2.38.0 verifies reset countdown provenance in single-bucket rows and rechecks on commit without DevTools hook', async t => {
+  const frames = translationFrames();
   const stateNode = { current: null };
   let initialFiber;
   const { document, window } = await fixture(t, `
@@ -2920,6 +3277,16 @@ test('App 2.38.0 verifies reset countdown provenance in single-bucket rows and r
           <span class="truncate text-foreground">Standard</span>
           <span class="flex items-center justify-end gap-1.5"><span class="text-muted-foreground"><span>70</span>% left</span></span>
           <div id="reset-valid-detail" class="col-span-2 text-xs text-muted-foreground truncate">Resets in 1h</div>
+        </div>
+        <div class="grid" id="single-reset-empty-detail-valid">
+          <span class="truncate text-foreground">Team Pool</span>
+          <span class="flex items-center justify-end gap-1.5"><span class="text-muted-foreground"><span>65</span>% left</span></span>
+          <div id="reset-empty-detail-valid" class="col-span-2 text-xs text-muted-foreground truncate">Resets in 1h</div>
+        </div>
+        <div class="grid" id="single-reset-empty-detail-no-time">
+          <span class="truncate text-foreground">Team Pool</span>
+          <span class="flex items-center justify-end gap-1.5"><span class="text-muted-foreground"><span>65</span>% left</span></span>
+          <div id="reset-empty-detail-no-time" class="col-span-2 text-xs text-muted-foreground truncate">Resets in 1h</div>
         </div>
         <div class="grid" id="single-reset-displayname-collision">
           <span class="truncate text-foreground">Team Pool</span>
@@ -2944,6 +3311,7 @@ test('App 2.38.0 verifies reset countdown provenance in single-bucket rows and r
     </div>`, {
     modelQuota: true,
     beforeStart(doc) {
+      frames.beforeStart(doc);
       const rootA = { tag: 3, stateNode };
       stateNode.current = rootA;
       const attach = (rowId, props) => {
@@ -2959,7 +3327,19 @@ test('App 2.38.0 verifies reset countdown provenance in single-bucket rows and r
         title: 'Standard',
         detail: undefined
       });
-      // 反例 1：未知周期且无 resetTime，detail 为 bucket.displayName="Resets in 1h"，必须保留原文
+      // 正例 2：单桶行分组有 displayName、未知周期桶 displayName 为空字符串（props.detail === ''）且确有有效 description 与 resetTime，Resets in 1h 译为「1 小时后重置」
+      attach('single-reset-empty-detail-valid', {
+        bucket: { window: 'unknown-tier', displayName: '', description: 'Custom rolling', resetTime: { seconds: 1796000000, nanos: 0 } },
+        title: 'Team Pool',
+        detail: ''
+      });
+      // 反例 1a：props.detail === '' 但没有有效 resetTime，保留原文 Resets in 1h
+      attach('single-reset-empty-detail-no-time', {
+        bucket: { window: 'unknown-tier', displayName: '', description: 'Custom rolling', resetTime: null },
+        title: 'Team Pool',
+        detail: ''
+      });
+      // 反例 1b：未知周期且无 resetTime，detail 为 bucket.displayName="Resets in 1h"，必须保留原文
       attach('single-reset-displayname-collision', {
         bucket: { window: 'custom', displayName: 'Resets in 1h' },
         title: 'Team Pool',
@@ -2971,7 +3351,7 @@ test('App 2.38.0 verifies reset countdown provenance in single-bucket rows and r
         title: 'Team Pool',
         detail: 'Custom, resets in 5h'
       });
-      // 正例 2：未知周期 bucket.displayName="Custom" 但确有 resetTime 与 description 时，仅末尾倒计时译为中文
+      // 正例 3：未知周期 bucket.displayName="Custom" 但确有 resetTime 与 description 时，仅末尾倒计时译为中文
       attach('single-compound-with-reset', {
         bucket: { window: 'custom', displayName: 'Custom', description: 'Custom window', resetTime: { seconds: 1796000000, nanos: 0 } },
         title: 'Team Pool',
@@ -2988,6 +3368,8 @@ test('App 2.38.0 verifies reset countdown provenance in single-bucket rows and r
   const text = id => document.getElementById(id).textContent;
   assert.equal(window.__REACT_DEVTOOLS_GLOBAL_HOOK__, undefined);
   assert.equal(text('reset-valid-detail'), '1 小时后重置');
+  assert.equal(text('reset-empty-detail-valid'), '1 小时后重置');
+  assert.equal(text('reset-empty-detail-no-time'), 'Resets in 1h');
   assert.equal(text('reset-collision-detail'), 'Resets in 1h');
   assert.equal(text('compound-collision-detail'), 'Custom, resets in 5h');
   assert.equal(text('compound-valid-detail'), 'Custom，5 小时后重置');
@@ -3010,7 +3392,7 @@ test('App 2.38.0 verifies reset countdown provenance in single-bucket rows and r
     alternate: initialFiber
   };
   stateNode.current = rootB;
-  await settle(window);
+  await frames.waitForTranslation(window);
   assert.equal(text('commit-recheck-title'), 'Daily limit');
 
   // 验证反向更新：同一行若在面板内再次由 React commit 切回内置 daily 周期，同样自动重新翻译为「每日限额」
@@ -3024,11 +3406,12 @@ test('App 2.38.0 verifies reset countdown provenance in single-bucket rows and r
     return: rootC
   };
   stateNode.current = rootC;
-  await settle(window);
+  await frames.waitForTranslation(window);
   assert.equal(text('commit-recheck-title'), '每日限额');
 });
 
 test('App 2.37.0 translates genuine loading Resolving link… mentions without .context-scope-mention and reverts on resolve', async t => {
+  const frames = translationFrames();
   const { document, window } = await fixture(t, `
     <div data-testid="composer" contenteditable="true">
       <bdi id="input-mention"><span id="input-pill" data-quotable-inline="true" data-uri="ai-context-provider://drive/doc1"><span class="inline-flex"><svg class="animate-spin h-3.5 w-3.5"></svg></span><span id="input-label">Resolving link…</span></span></bdi>
@@ -3042,7 +3425,7 @@ test('App 2.37.0 translates genuine loading Resolving link… mentions without .
         <div id="plugin-unavail" data-testid="plugin-suggestion-card-unavailable">Couldn't load the suggested plugin.</div>
         <div id="plugin-custom-lock" data-testid="plugin-suggestion-card-unavailable"><span>Settings</span></div>
       </div>
-    </div>`);
+    </div>`, frames);
   const get = id => document.getElementById(id);
   // 输入框真实 loading 状态（无 .context-scope-mention）应译为中文
   assert.equal(get('input-label').textContent, '正在解析链接…');
@@ -3058,7 +3441,7 @@ test('App 2.37.0 translates genuine loading Resolving link… mentions without .
 
   // 在同一个 DOM 节点模拟 pending -> resolved（移除 .animate-spin，且 itemLabel 仍为 "Resolving link…"），须自动还原原文
   get('input-pill').querySelector('.animate-spin').classList.remove('animate-spin');
-  await settle(window);
+  await frames.waitForTranslation(window);
   assert.equal(get('input-label').textContent, 'Resolving link…');
 });
 
@@ -3152,7 +3535,8 @@ test('App 2.37.0 verifies official plugin origin inside chat suggestion cards an
   assert.equal(document.getElementById('open-catalog-gdocs').getAttribute('aria-label'), '打开 Google Docs');
 });
 
-test('App 2.37.0 protects dynamic Blocked disabledReason while translating fixed Sign in needed prompts', async t => {
+test('App 2.37.0 translates fixed badge titles while preserving verbatim third-party descriptions and Blocked disabledReason', async t => {
+  const frames = translationFrames();
   const signInTitle = 'Sign in to finish setting up this plugin.';
   const disabledTitle = 'Disabled. Open the plugin page to finish setup.';
   const { document, window } = await fixture(t, `
@@ -3181,16 +3565,16 @@ test('App 2.37.0 protects dynamic Blocked disabledReason while translating fixed
           <span id="blocked-badge" class="pointer-events-none" title="${signInTitle}">Blocked</span>
         </div>
       </div>
-    </div>`);
+    </div>`, frames);
 
   const get = id => document.getElementById(id);
-  // 正例：Sign in needed 与 Disabled 徽章固定 title 和状态描述均翻译
+  // 正例与反例同文对照：Sign in needed / Disabled 徽章自身与固定 title 翻译，但卡片 description 即使逐字相同也不可凭徽章状态改写
   assert.equal(get('signin-badge').textContent, '需要登录');
   assert.equal(get('signin-badge').getAttribute('title'), '登录以完成此插件的设置。');
-  assert.equal(get('signin-card-desc').textContent, '登录以完成此插件的设置。');
+  assert.equal(get('signin-card-desc').textContent, signInTitle);
   assert.equal(get('disabled-badge').textContent, '已禁用');
   assert.equal(get('disabled-badge').getAttribute('title'), '已禁用。请打开插件页面以完成配置。');
-  assert.equal(get('disabled-card-desc').textContent, '已禁用。请打开插件页面以完成配置。');
+  assert.equal(get('disabled-card-desc').textContent, disabledTitle);
 
   // 反例：Blocked 徽章固定文字翻译，但其来自后端的 disabledReason (即使与上面完全同文) 的 title 与卡片主描述均保留原文
   assert.equal(get('blocked-badge').textContent, '已受阻');
@@ -3199,16 +3583,16 @@ test('App 2.37.0 protects dynamic Blocked disabledReason while translating fixed
   assert.equal(get('open-blocked').textContent, 'Settings');
   assert.equal(get('open-blocked').getAttribute('aria-label'), '打开 Settings');
 
-  // 动态切变为 Blocked 后，先前翻译过的 title 和描述立即还原为原文
+  // 动态切变为 Blocked 后，先前翻译过的徽章 title 立即还原为原文，卡片 description 始终保留原文
   get('signin-badge').firstChild.data = 'Blocked';
-  await new Promise(resolve => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)));
-  await settle(window);
+  await frames.waitForTranslation(window);
   assert.equal(get('signin-badge').textContent, '已受阻');
   assert.equal(get('signin-badge').getAttribute('title'), signInTitle);
   assert.equal(get('signin-card-desc').textContent, signInTitle);
 });
 
-test('App 2.38.0 penetrates outer [data-markdown-root] for verified suggestion cards while protecting markdown prose and user steps', async t => {
+test('App 2.38.0 penetrates outer [data-markdown-root] for verified suggestion cards while protecting markdown prose, third-party descriptions and user steps', async t => {
+  const frames = translationFrames();
   const descSource = 'Read, draft, and edit docs.';
   const descExpected = officialPluginDescriptions[descSource].translation;
   const signInPrompt = 'Sign in to finish setting up this plugin.';
@@ -3242,6 +3626,7 @@ test('App 2.38.0 penetrates outer [data-markdown-root] for verified suggestion c
           `<button id="md-add-btn" type="button" aria-label="Add Google Docs">Add</button>`,
           `<span id="md-local-badge" class="rounded-full">Local only</span>`)}
         ${makeMarkdownCard('md-third-party-gdocs', 'Google Docs', descSource)}
+        ${makeMarkdownCard('md-other-id-gdocs', 'Google Docs', descSource)}
         ${makeMarkdownCard('md-missing-origin-gdocs', 'Google Docs', descSource)}
         ${makeMarkdownCard('md-signin-card', 'Settings', signInPrompt,
           `<span id="md-signin-badge" class="pointer-events-none" title="${signInPrompt}">Sign in needed</span>`)}
@@ -3260,6 +3645,7 @@ test('App 2.38.0 penetrates outer [data-markdown-root] for verified suggestion c
     </div>`, {
     pluginDescriptions: true,
     beforeStart(doc) {
+      frames.beforeStart(doc);
       const makeRoot = () => {
         const root = { tag: 3 };
         root.stateNode = { current: root };
@@ -3284,13 +3670,16 @@ test('App 2.38.0 penetrates outer [data-markdown-root] for verified suggestion c
       const pluginRoute = '/customizations/plugins/$pluginId';
       attachSuggestionFiber('md-official-gdocs', { to: pluginRoute, search: canonical });
       attachSuggestionFiber('md-third-party-gdocs', { to: pluginRoute, search: { ...canonical, marketplace: 'third-party' } });
+      attachSuggestionFiber('md-other-id-gdocs', { to: pluginRoute, search: { ...canonical, id: 'antigravity-plugins-official/plugin/other' } });
       attachSuggestionFiber('md-missing-origin-gdocs', { to: pluginRoute, search: undefined });
+      attachSuggestionFiber('md-signin-card', { to: pluginRoute, search: { marketplace: 'third-party', id: 'third-party/plugin/settings' } });
+      attachSuggestionFiber('md-disabled-card', { to: pluginRoute, search: { marketplace: 'third-party', id: 'third-party/plugin/settings' } });
       attachSuggestionFiber('user-step-gdocs', { to: pluginRoute, search: canonical });
     }
   });
 
   const get = id => document.getElementById(id);
-  // 真实 Markdown 包裹下，经官方来源校验的 gdocs 卡片短介绍、Open 标签、Local only 和 Add 按钮全部汉化
+  // 正例：真实 Markdown 包裹下，经官方目录、ID 与完整原文核验的 gdocs 卡片短介绍、Open 标签、Local only 和 Add 按钮全部汉化
   assert.equal(get('md-official-gdocs').textContent, descExpected);
   assert.equal(get('open-md-official-gdocs').textContent, 'Google Docs');
   assert.equal(get('open-md-official-gdocs').getAttribute('aria-label'), '打开 Google Docs');
@@ -3300,8 +3689,9 @@ test('App 2.38.0 penetrates outer [data-markdown-root] for verified suggestion c
   assert.equal(get('md-fallback').firstChild.nodeValue.trim(), '推荐插件：');
   assert.equal(get('md-fallback').querySelector('code').textContent, 'test/foo');
 
-  // 第三方、缺来源、普通 Markdown 正文及用户输入区包裹的同文全部保留英文
+  // 反例：第三方目录、不同插件 ID、缺来源、普通 Markdown 正文及用户输入区包裹的同文全部保留英文
   assert.equal(get('md-third-party-gdocs').textContent, descSource);
+  assert.equal(get('md-other-id-gdocs').textContent, descSource);
   assert.equal(get('md-missing-origin-gdocs').textContent, descSource);
   assert.equal(get('md-prose-desc').textContent, descSource);
   assert.equal(get('md-prose-fake').textContent, descSource);
@@ -3311,20 +3701,20 @@ test('App 2.38.0 penetrates outer [data-markdown-root] for verified suggestion c
   assert.equal(get('user-step-badge').textContent, 'Sign in needed');
   assert.equal(get('open-user-step-gdocs').getAttribute('aria-label'), 'Open Google Docs');
 
-  // Markdown 容器内的固定提示与 Blocked 动态 disabledReason 严格隔离
+  // 同文正反例：第三方卡片上的 Sign in needed / Disabled 内置徽章固定 title 翻译，但卡片 description 作者简介即使逐字相同也保留原文
   assert.equal(get('md-signin-badge').textContent, '需要登录');
   assert.equal(get('md-signin-badge').getAttribute('title'), '登录以完成此插件的设置。');
-  assert.equal(get('md-signin-card').textContent, '登录以完成此插件的设置。');
+  assert.equal(get('md-signin-card').textContent, signInPrompt);
   assert.equal(get('md-disabled-badge').textContent, '已禁用');
   assert.equal(get('md-disabled-badge').getAttribute('title'), '已禁用。请打开插件页面以完成配置。');
-  assert.equal(get('md-disabled-card').textContent, '已禁用。请打开插件页面以完成配置。');
+  assert.equal(get('md-disabled-card').textContent, disabledPrompt);
   assert.equal(get('md-blocked-badge').textContent, '已受阻');
   assert.equal(get('md-blocked-badge').getAttribute('title'), signInPrompt);
   assert.equal(get('md-blocked-card').textContent, signInPrompt);
 
-  // Markdown 容器内动态切换为 Blocked 后立即还原 title 与动态禁用原因原文
+  // Markdown 容器内动态切换为 Blocked 后立即还原徽章 title 为原文，作者简介始终保持原文
   get('md-signin-badge').firstChild.data = 'Blocked';
-  await settle(window);
+  await frames.waitForTranslation(window);
   assert.equal(get('md-signin-badge').textContent, '已受阻');
   assert.equal(get('md-signin-badge').getAttribute('title'), signInPrompt);
   assert.equal(get('md-signin-card').textContent, signInPrompt);
