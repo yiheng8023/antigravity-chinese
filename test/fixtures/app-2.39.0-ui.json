@@ -3,7 +3,7 @@
     "version": "Antigravity App 2.39.0",
     "platform": "Windows x64",
     "sha256": "e7d4992fa2388334a410049d29fc81c5bde46bfb22c9da3bbec53568c87b51a0",
-    "scope": "Conversation forking, Gemini API keys, settings search, sidebar controls, permission presets, cloud project movement, browser context actions, credit banners and computer preview privacy."
+    "scope": "Conversation forking and navigator counts, Gemini API keys, settings search, sidebar controls, permission presets, cloud project movement, browser context actions, model quota, credit banners and computer preview privacy."
   },
   "ui": [
     "Fork",
@@ -95,6 +95,14 @@
   ],
   "preserve": [
     { "text": "api-keys-section", "kind": "technical", "reason": "Gemini API key section marker." },
+    { "text": "model-selector-effort-group-row", "kind": "technical", "reason": "Protect model names, effort labels and badges even when the row starts with an icon." },
+    { "text": "model-selector-custom-item", "kind": "technical", "reason": "Keep custom model names and badges verbatim. The neighboring edit button remains a separate control." },
+    { "text": "conversation-navigator-group-card-header", "kind": "technical", "reason": "Translate the trailing turn count on the metadata line. Retain the chapter title and date range." },
+    { "text": "conversation-navigator-group-card", "kind": "technical", "reason": "Protect the message previews and translate the fallback turn labels." },
+    { "text": "conversation-navigator-group", "kind": "technical", "reason": "Localize only the trailing turn count in the chapter's accessible label." },
+    { "text": "conversation-navigator-turn", "kind": "technical", "reason": "Localize the turn index and total in the accessible label." },
+    { "text": "conversation-navigator-card", "kind": "technical", "reason": "Localize the jump button's accessible label with the original index and total." },
+    { "text": "models-quota-section", "kind": "technical", "reason": "Scope the two weekly exhaustion translations to quota row descriptions. The server-provided templates are covered by screenshot-based DOM cases." },
     { "text": "gemini-api-key-error", "kind": "technical", "reason": "Provider error container. Error messages remain verbatim." },
     { "text": "gemini-api-key-input", "kind": "technical", "reason": "Only the empty field hint is translated. The typed and masked values remain verbatim." },
     { "text": "Saved Gemini API key ending in ", "kind": "composed", "reason": "Runtime translates the fixed prefix and retains the saved suffix." },

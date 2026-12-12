@@ -12,6 +12,7 @@
  */
 
 const fs = require('fs');
+const { parseExactSource, checkPatternSources } = require('./dict-source');
 const path = require('path');
 const { isDeepStrictEqual } = require('util');
 
@@ -84,7 +85,7 @@ check('分层词库源码与两个发布词库语义一致', () => {
   for (const folder of ['core', 'ctx']) {
     const dir = path.join(sourceRoot, folder);
     for (const name of fs.readdirSync(dir).filter(name => name.endsWith('.json')).sort()) {
-      for (const [key, value] of Object.entries(JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')))) {
+      for (const [key, value] of Object.entries(parseExactSource(fs.readFileSync(path.join(dir, name), 'utf8'), name))) {
         if (pairs.has(key)) throw new Error('分层源码包含重复词条: ' + key);
         pairs.set(key, value);
       }
@@ -93,6 +94,7 @@ check('分层词库源码与两个发布词库语义一致', () => {
   const rulesDir = path.join(sourceRoot, 'rules');
   const sourcePatterns = fs.readdirSync(rulesDir).filter(name => name.endsWith('.json')).sort()
     .flatMap(name => JSON.parse(fs.readFileSync(path.join(rulesDir, name), 'utf8')));
+  checkPatternSources(sourcePatterns);
   const sourceExact = Object.fromEntries(pairs);
   return isDeepStrictEqual(exact, sourceExact) && isDeepStrictEqual(patterns, sourcePatterns) &&
     isDeepStrictEqual(bundle.exact, sourceExact) && isDeepStrictEqual(bundle.patterns, sourcePatterns);
