@@ -1,7 +1,11 @@
 'use strict';
 
 function installOfficialPluginDescriptionSourceCheck(descriptions) {
-  if (window.location.protocol !== 'https:' || window.location.hostname !== '127.0.0.1') return;
+  // Desktop 2.41.1 can load the Hub from an HTTP loopback port.
+  // Keep the legacy HTTPS path and the per-plugin provenance checks below.
+  const { protocol, hostname, port } = window.location;
+  if (window.top !== window || hostname !== '127.0.0.1' ||
+      !(protocol === 'https:' || (protocol === 'http:' && port))) return;
 
   function hasCatalogOrigin(origin, entry) {
     const marketplace = entry.marketplace ?? 'antigravity-plugins-official';

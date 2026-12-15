@@ -444,6 +444,13 @@
     if (el.isContentEditable || el.getAttribute('contenteditable') === '' ||
         el.getAttribute('contenteditable') === 'true' || el.getAttribute('contenteditable') === 'plaintext-only') return true;
     if (isModelSelectorBoundary(el)) return true;
+    if (el.tagName === 'SPAN' && el.classList.contains('truncate') &&
+        (el.parentElement?.matches('[data-testid="model-selector-mode-pill"], [data-testid="customizations-environment-switcher"]') ||
+        el.closest('[data-testid^="customizations-environment-option-"]'))) return true;
+    if (el.tagName === 'DIV' && el.classList.contains('line-clamp-2') && el.closest('[data-testid="mcp-store-row"]')) return true;
+    if ((el.tagName === 'LI' || el.getAttribute('role') === 'alert') && el.closest('[data-testid="settings-import-section"]')) return true;
+    if (el.tagName === 'SPAN' && el.id && el.classList.contains('min-w-0') && el.closest('[data-testid="settings-import-section"]') &&
+        el.closest('.justify-between')?.querySelector('[data-testid^="settings-import-source-toggle-"]')) return true;
     // A web page title or plugin entry can be identical to an action in its menu.
     if (el.tagName === 'BUTTON' && el.getAttribute('data-tab-id')?.startsWith('browser__')) return true;
     if (el.hasAttribute('data-sidecar-id') && el.hasAttribute('data-entry-key')) return true;
@@ -452,6 +459,7 @@
         (el.matches('p.px-1[class~="pb-0.5"].text-secondary-foreground.leading-relaxed') && isPermissionQuestion(el))) return true;
 
     var testId = el.getAttribute('data-testid');
+    if (testId === 'model-selector-row-label' || testId === 'model-selector-row-label-text') return true;
     if (testId?.startsWith('conversation-project-') || testId === 'gemini-api-key-error' ||
         (testId === 'api-keys-status-badge' && el.getAttribute('role') === 'status') ||
         (el.matches('button[title^="Open "]') && el.closest('[title="Open side-by-side view"], [title="打开并排视图"]'))) return true;
@@ -702,6 +710,24 @@
 
   function translateBrowserAndContextAccessibility(text, el) {
     var testId = el.getAttribute('data-testid');
+    if (text.endsWith(' blocked by organization policy') && el.matches('[role="group"][data-tooltip-id]') &&
+        el.closest('[data-testid="mcp-store-row"]')) {
+      return '组织策略已阻止使用 ' + text.slice(0, -' blocked by organization policy'.length);
+    }
+    if (testId === 'customizations-environment-switcher' && text.startsWith('Plugins environment: ')) {
+      var location = el.querySelector('span.truncate')?.textContent;
+      if (location && text === 'Plugins environment: ' + location) return '插件环境：' + location;
+      if (location && text === 'Plugins environment: ' + location + ' (Offline)') return '插件环境：' + location + '（离线）';
+    }
+    if (testId === 'model-selector-mode-back' && text.startsWith('Back to modes, choose model for ')) {
+      return '返回模式列表，为以下模式选择模型：' + text.slice('Back to modes, choose model for '.length);
+    }
+    if (testId === 'model-selector-mode-pill' && text.startsWith('Choose model for ')) {
+      return '为以下模式选择模型：' + text.slice('Choose model for '.length);
+    }
+    if (text.startsWith('Models for ') && el.closest('[data-testid="model-selector-panel"]')) {
+      return '可用模型：' + text.slice('Models for '.length);
+    }
     if (testId === 'context-usage-indicator') {
       var usage = text.match(/^Context window (about )?(\d+)% full(, compacted since the last response)?$/);
       if (usage) return '上下文窗口已使用' + (usage[1] ? '约 ' : ' ') + usage[2] + '%' +
@@ -983,6 +1009,52 @@
     return unsent ? '有 ' + unsent[1] + ' 条待发送的消息未发出。' + (unsent[2] ? '请选择全部发送或取消。' : '') : null;
   }
 
+  // Full rendered messages only. Numeric limits are supplied by the host and
+  // quoted folder names can themselves contain quotes or dictionary entries.
+  function translateUploadLimit(text) {
+    var m = text.match(/^You can attach up to ([\d,]+) files? per message\.$/);
+    if (m) return '每条消息最多可附加 ' + m[1] + ' 个文件。';
+    m = text.match(/^This file exceeds the ([\d.,]+\s*MB) upload limit\.$/);
+    if (m) return '此文件超过了 ' + m[1] + ' 的上传限制。';
+    m = text.match(/^Combined attachments can't exceed ([\d.,]+\s*MB) per message\.$/);
+    if (m) return '每条消息的附件总大小不能超过 ' + m[1] + '。';
+    m = text.match(/^The folder "(.+)" exceeds the ([\d.,]+)(\s*MB| file) upload limit\.$/s);
+    if (m) return '文件夹“' + m[1] + '”' + (m[3] === ' file'
+      ? '中的文件数超过了 ' + m[2] + ' 个的上限。' : '的大小超过了 ' + m[2] + m[3] + ' 的上传限制。');
+    m = text.match(/^The folder "(.+)" is nested deeper than ([\d,]+) levels?\.$/s);
+    if (m) return '文件夹“' + m[1] + '”的嵌套深度超过了 ' + m[2] + ' 层。';
+    m = text.match(/^Direct upload limits: up to ([\d,]+) files? and ([\d.,]+\s*MB) per message, or ([\d,]+) files per folder\.$/);
+    if (m) return '直接上传限制：每条消息最多 ' + m[1] + ' 个文件，总大小不超过 ' + m[2] + '。每个文件夹最多 ' + m[3] + ' 个文件。';
+    return null;
+  }
+
+  function translateImportSummary(text) {
+    if (text === 'Import') return '导入';
+    if (text === 'Apps') return '应用';
+    var m = text.match(/^([\d,]+) rule items? from selected apps$/);
+    if (m) return '所选应用中有 ' + m[1] + ' 条规则';
+    m = text.match(/^([\d,]+) (?:skill, MCP server, or tool|skills, MCP servers, and tools) from selected apps$/);
+    if (m) return '所选应用中共有 ' + m[1] + ' 项技能、MCP 服务器和工具';
+    m = text.match(/^([\d,]+) recent local sessions? from the last 30 days$/);
+    if (m) return '最近 30 天内的 ' + m[1] + ' 个本地会话';
+    m = text.match(/^([\d,]+) items? selected$/);
+    if (m) return '已选择 ' + m[1] + ' 项';
+    m = text.match(/^(.+) · ([\d,]+) items? ready to import$/s);
+    if (m) return m[1] + ' · 有 ' + m[2] + ' 项可导入';
+    m = text.match(/^Imported ([\d,]+) items? into Antigravity\.$/);
+    if (m) return '已将 ' + m[1] + ' 项导入 Antigravity。';
+    m = text.match(/^([\d,]+) chats? (?:was|were) already imported and (?:was|were) skipped\.$/);
+    return m ? '已跳过 ' + m[1] + ' 个已导入的会话。' : null;
+  }
+
+  function translatePickerQuota(text) {
+    if (text === 'Out of quota') return '额度已用完';
+    var m = text.match(/^(Out of quota · resets in |Resets in )(<1m|\d+d(?: \d+h)?|\d+h(?: \d+m)?|\d+m)$/);
+    if (!m) return null;
+    var time = m[2] === '<1m' ? '不到 1 分钟' : m[2].replace(/d/g, ' 天').replace(/h/g, ' 小时').replace(/m/g, ' 分钟');
+    return (m[1].startsWith('Out') ? '额度已用完 · ' : '') + time + '后重置';
+  }
+
   function translateUiText(text, el) {
     if (el?.id === 'a11y-live-announcer-polite' && el.parentElement?.id === 'a11y-live-announcer') {
       var announcement = translatePendingAnnouncement(text);
@@ -992,6 +1064,43 @@
         el.previousElementSibling?.getAttribute('aria-describedby') === el.id &&
         el.closest('[data-testid="side-question-tab-composer"]')) return '主题：' + text.slice(7);
     var testId = el && el.getAttribute('data-testid');
+    if (el?.tagName === 'SPAN' && (text.startsWith('Out of quota') || text.startsWith('Resets in ')) &&
+        el.matches('.text-sm.text-error, .text-sm.text-warning') && el.closest('[data-testid="model-selector-picker-row"]')) {
+      return translatePickerQuota(text);
+    }
+    if (el?.parentElement?.getAttribute('data-testid') === 'model-selector-picker-quota' &&
+        /^\d+(?:[.,]\d+)?\s*% left$/.test(text)) return '剩余 ' + text.slice(0, -5);
+    if (testId === 'upload-limit-modal-dismiss' && text === 'Not now') return '暂不';
+    if (el?.tagName === 'P' && el.closest('[data-testid="upload-limit-modal"]')) {
+      var limit = translateUploadLimit(text);
+      if (limit) return limit;
+    }
+    if ((text === 'Import' || text === 'Apps' || text.includes('import') || text.includes('selected') ||
+        text.endsWith('last 30 days') || text.endsWith('into Antigravity.')) &&
+        el?.closest('[data-testid="settings-import-section"]')) {
+      var summary = translateImportSummary(text);
+      if (summary) return summary;
+    }
+    if (text.startsWith('You are now on ') && el?.closest('[data-testid="nux-card"]')) {
+      return '您已切换到 ' + text.slice('You are now on '.length);
+    }
+    if (text === 'by Organization' && el?.closest('[data-testid="mcp-store-row"]')) return '由组织提供';
+    if (text === 'Blocked' && el?.matches('button:disabled') && el.closest('[data-testid="mcp-store-row"]')) return '已阻止';
+    if (text === 'Choose model' && el?.parentElement?.getAttribute('data-testid') === 'model-selector-mode-pill') return '选择模型';
+    if (text.startsWith('Choose model for ') && el?.parentElement?.getAttribute('data-testid') === 'model-selector-mode-back') {
+      return '为以下模式选择模型：' + text.slice('Choose model for '.length);
+    }
+    if (text === 'Online' || text === 'Offline') {
+      if (el?.closest('[data-testid="customizations-environment-switcher"], [data-testid^="customizations-environment-option-"]')) {
+        return text === 'Online' ? '在线' : '离线';
+      }
+    }
+    if (testId === 'customizations-offline-switch-button' && text.startsWith('Switch to ')) return '切换到 ' + text.slice(10);
+    if (el?.tagName === 'H2' && el.closest('[data-testid="customizations-offline-state"]')) {
+      if (text === 'This environment is unavailable.') return translateSingleUnit(text);
+      if (text.endsWith(' is offline.')) return text.slice(0, -' is offline.'.length) + ' 已离线。';
+      if (text.endsWith(' is unavailable.')) return text.slice(0, -' is unavailable.'.length) + ' 暂不可用。';
+    }
     if (el?.classList.contains('tabular-nums') &&
         el.parentElement?.getAttribute('data-testid') === 'conversation-navigator-group-card-header') {
       return translateNavigatorTurnCount(text);
@@ -1571,6 +1680,12 @@
     var mode = parentMode === undefined ? getElementTranslationMode(parent) : parentMode;
     if (parent && (mode !== 2 || parent.tagName === 'INPUT' || parent.tagName === 'TEXTAREA')) {
       if (mode !== 0 || (!translateUserMessageClock(node) && !translateOfficialPluginDescription(parent))) restoreLocalizedText(node);
+      return;
+    }
+    // The title is a direct text node. The nested publisher badge is UI.
+    if ((parent.tagName === 'A' || parent.tagName === 'SPAN') && parent.classList.contains('truncate') &&
+        parent.closest('[data-testid="mcp-store-row"]')) {
+      restoreLocalizedText(node);
       return;
     }
     if (translateSiteDataFragments(parent)) return;

@@ -96,11 +96,12 @@ function isLikelyUIText(s) {
 const args = process.argv.slice(2);
 const targetBundlePath = args[0];
 const reportIndex = args.indexOf('--report');
+const catalogIndex = args.indexOf('--catalog');
 if (!targetBundlePath || targetBundlePath.startsWith('--') || !fs.existsSync(targetBundlePath) ||
     !fs.statSync(targetBundlePath).isFile() ||
     (reportIndex !== -1 && (!args[reportIndex + 1] || args[reportIndex + 1].startsWith('--')))) {
   console.error('未提供有效的上游 bundle 文件或报告路径，本次未完成漂移分析。');
-  console.log('用法: node tools/drift-detector.js <frontend-bundle.js> [--report <report.json>]');
+  console.log('用法: node tools/drift-detector.js <frontend-bundle.js> [--catalog <i18n/en.json>] [--report <report.json>]');
   process.exit(2);
 }
 const reportPath = reportIndex === -1 ? path.join(__dirname, 'drift-report.json') : path.resolve(args[reportIndex + 1]);
@@ -126,6 +127,27 @@ while ((match = strRegex.exec(content)) !== null) {
   }
 }
 
+// Since 2.41 the frontend references most UI messages by ID. Scanning just
+// its JS literals would incorrectly mark current translations as stale.
+const ids = require('./ui-inventory').messageIdsInSource(content);
+const referenced = new Set();
+if (ids.size || catalogIndex !== -1) {
+  if (catalogIndex === -1 || !args[catalogIndex + 1]) {
+    console.error('检测到消息 ID，请通过 --catalog 提供同一原包的 i18n/en.json。');
+    process.exit(2);
+  }
+  const catalog = JSON.parse(fs.readFileSync(args[catalogIndex + 1], 'utf8'));
+  for (const id of ids) {
+    const message = catalog[id]?.message;
+    if (typeof message !== 'string') {
+      console.error('英文目录缺少消息 ID ' + id);
+      process.exit(2);
+    }
+    referenced.add(message);
+    const clean = message.replace(/\s+/g, ' ').trim();
+    if (isLikelyUIText(clean)) foundStrings.add(clean);
+  }
+}
 const observedCandidates = Array.from(foundStrings);
 const totalObserved = observedCandidates.length;
 
@@ -155,7 +177,7 @@ for (const text of observedCandidates) {
 }
 
 // 反向分析：陈旧/未在当前版本观测到的历史词条 (Decayed / Stale Entries: exactKeys - observed)
-const staleEntries = exactKeys.filter(k => !observedSet.has(k) && !content.includes(k));
+const staleEntries = exactKeys.filter(k => !observedSet.has(k) && !referenced.has(k) && !content.includes(k));
 
 const totalCovered = exactMatchedCount + ruleAssistedCount;
 const exactCoveragePct = totalObserved ? ((exactMatchedCount / totalObserved) * 100).toFixed(2) + '%' : null;
@@ -177,6 +199,7 @@ const report = {
   targetFile: targetBundlePath,
   scope: { frontend: 'static-string-candidates-only', authorContent: 'preserve-source; not scanned', runtimeCoverage: 'not-measured' },
   metrics: {
+    referencedMessageIds: ids.size,
     observedCandidatesCount: totalObserved,
     exactMatchesCount: exactMatchedCount,
     exactCoveragePercentage: exactCoveragePct,
