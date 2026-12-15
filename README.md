@@ -18,9 +18,9 @@
 > [!IMPORTANT]
 > **兼容公告（2026-12-15）**
 >
-> 已发布的 [汉化工具 v3.3.72](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.72) **可直接用于 Antigravity 桌面版 2.40.1**，无需等待新版。若客户端更新后恢复了英文，请完全退出 Antigravity，使用原有的 v3.3.72 重新安装桌面汉化。详见 [Windows x64 兼容性核查](docs/maintenance/antigravity-2.40.1.md)。
+> **Antigravity 桌面版 2.41.1 请使用 v3.3.73**。更新后若界面或插件简介恢复英文，请完全退出客户端，再按下方步骤重新安装桌面汉化。仍在使用 **2.40.1** 的用户可直接使用 [v3.3.72](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.72)。详见 [Windows x64 兼容性核查](docs/maintenance/antigravity-2.40.1.md)。
 
-当前源码版本 **v3.3.72**，维护目标为 **Antigravity App 2.40.1 / VS Code 扩展 1.14.0**。本版补译浏览器标签页静音、回到顶部、插件侧栏、组织策略和排队消息提示，完善会话导航轮次、额度耗尽提示和 Swarm 蜂巢图。修正模型徽标误译和切换项目后自定义扩展 Token 用量数字连写的问题。
+当前版本 **v3.3.73** 面向 **Antigravity App 2.41.1 / VS Code 扩展 1.14.0**。本轮补译方案和额度刷新、模型选择、上传限制、Google Drive 引导、MCP 组织策略和设置导入，并修复桌面插件市场通过本机 HTTP 加载时已收录的官方及合作伙伴插件简介仍显示英文的问题。
 
 这是社区开源项目，提供桌面客户端与 VS Code 扩展的本地中文补丁、备份还原，以及可选的中文交互插件。Google 官方及合作伙伴目录中已核实的短介绍，在市场、精选、已安装、详情和设置中复用同一译文。插件名、发布者提供的命令与技能说明、自定义内容和未匹配的完整字段按原文显示。界面与安装验证见 [2.35.0 维护记录](docs/maintenance/antigravity-2.35.0.md)。Linux 便携路径支持见 [Linux 便携安装维护记录](docs/maintenance/linux-portable-install.md)。
 
@@ -30,13 +30,13 @@ VS Code 扩展更新会覆盖本地汉化。更新扩展后请重新执行 `node
 
 | 组件 | 实现 | 当前验证范围 |
 | --- | --- | --- |
-| Antigravity App | ASAR preload、原生菜单和弹窗文本补丁、版本备份与还原 | Windows x64 2.40.1 已核对原版前端并验证安装、重装和还原。Linux x64 2.33.0 的安装验证见便携安装记录 |
+| Antigravity App | ASAR preload、原生菜单和弹窗文本补丁、版本备份与还原 | Windows x64 2.41.1 已核对原版前端并验证安装、重装和还原。Linux x64 2.33.0 的安装验证见便携安装记录 |
 | VS Code 扩展 | 清单、原生菜单和通知翻译、Webview 本地代理、独立备份/还原 | Windows 1.14.0 副本通过安装、重复安装及还原。1.13.0 的实机范围见 [维护记录](docs/maintenance/antigravity-2.33.1.md) |
 | 社区中文插件 | 中文交互规则与维护诊断技能 | 由 antigravity-chinese 社区维护，可选安装 |
 | 独立 IDE、其他 IDE 扩展 | 尚无专用汉化安装器 | 不声明已适配 |
 | Antigravity CLI | 保留官方原生行为 | 不修改 CLI 二进制或终端界面 |
 
-v3.3.72 的汉化改动见 [2.40.0 维护记录](docs/maintenance/antigravity-2.40.0.md)。语音、远程智能体等灰度功能以实际账号开放情况为准。
+本次核查范围见 [2.41.1 维护记录](docs/maintenance/antigravity-2.41.1.md)。[2.40.0 维护记录](docs/maintenance/antigravity-2.40.0.md) 保留了 v3.3.72 的汉化改动。灰度功能以实际账号开放情况为准。
 
 ## 安装与使用
 
@@ -93,17 +93,17 @@ npm run build:dict
 # 运行全套自动化测试（聚合 13 套测试入口）
 npm test
 npm run audit
-npm run audit:ui -- --bundle <official-main.js>
+npm run audit:ui -- --bundle "<official-main.js>" --catalog "<i18n/en.json>"
 ```
 
 测试包括 DOM/代码及用户内容保护、黄金语义、CDP、菜单、ASAR、路径探测、词库质检、VS Code 和边界回归。数量以当前脚本输出为准。CI 覆盖 Windows、macOS、Ubuntu × Node.js 18/20/22。
 
 内容保护按明确的界面边界保留消息正文、Markdown、文件树、路径导航、文件引用、项目/会话名称及自定义扩展的作者内容；同一区域的固定操作按钮继续翻译。修复依据与验证范围见[用户内容保护维护记录](docs/maintenance/user-content-boundaries.md)和[自定义扩展内容边界记录](docs/maintenance/customization-content-boundaries.md)。
 
-提供明确来源的官方前端脚本后，可分析候选文本：
+2.41.1 的界面脚本使用消息 ID。核对组件或分析文案变化时，请同时提供同一原包的 `main.js` 与 `i18n/en.json`。旧版内嵌文案可省略 `--catalog` 参数。
 
 ```bash
-npm run scan:drift -- "<frontend-bundle.js>" --report "<report.json>"
+npm run scan:drift -- "<frontend-bundle.js>" --catalog "<i18n/en.json>" --report "<report.json>"
 ```
 
 该工具还检查本机发现的内置技能与插件描述；报告是启发式摘要和样本。缺少有效 bundle 时退出失败；没有候选文本时覆盖率为未知。它不能代替实机检查。

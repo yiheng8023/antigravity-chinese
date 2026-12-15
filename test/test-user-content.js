@@ -9,6 +9,97 @@ const dictionary = require('../dict/zh-CN.json');
 const officialPluginDescriptions = require('../dict/scoped/official-plugin-descriptions.json');
 const { installOfficialPluginDescriptionSourceCheck } = require('../core/official-plugin-description-source');
 
+test('2.41 plan refresh and picker quota keep plan, mode and model names', async t => {
+  const { document, window } = await fixture(t, `
+    <button data-testid="settings-account-refresh-button" aria-label="Refresh plan and quota"></button>
+    <div data-testid="nux-card"><div>You are now on Settings</div><div>Your models and quota now reflect your new plan.</div></div>
+    <div data-testid="model-selector-panel">
+      <button data-testid="model-selector-header-refresh" aria-label="Refresh models"></button>
+      <button data-testid="model-selector-mode-back" aria-label="Back to modes, choose model for Settings"><span>Choose model for Settings</span></button>
+      <button data-testid="model-selector-mode-pill"><span class="truncate">Refresh models</span></button>
+      <div data-testid="model-selector-picker-row" data-model-label="Refresh plan and quota">
+        <span data-testid="model-selector-row-label">Refresh plan and quota</span>
+        <span class="text-sm text-error">Out of quota · resets in 2d 3h</span>
+        <span data-testid="model-selector-picker-quota"><span class="tabular-nums">0% left</span></span>
+      </div>
+    </div>
+    <div data-testid="user-input-step">Refresh plan and quota</div>`);
+  const find = id => document.querySelector('[data-testid="' + id + '"]');
+  assert.equal(find('settings-account-refresh-button').getAttribute('aria-label'), '刷新方案和额度');
+  assert.equal(find('model-selector-header-refresh').getAttribute('aria-label'), '刷新模型列表');
+  assert.equal(find('nux-card').firstChild.textContent, '您已切换到 Settings');
+  assert.equal(find('model-selector-mode-back').getAttribute('aria-label'), '返回模式列表，为以下模式选择模型：Settings');
+  assert.equal(find('model-selector-mode-back').textContent, '为以下模式选择模型：Settings');
+  assert.equal(find('model-selector-mode-pill').textContent, 'Refresh models');
+  assert.equal(find('model-selector-row-label').textContent, 'Refresh plan and quota');
+  assert.equal(find('user-input-step').textContent, 'Refresh plan and quota');
+  assert.equal(find('model-selector-picker-quota').textContent, '剩余 0%');
+  const status = document.querySelector('.text-error');
+  assert.equal(status.textContent, '额度已用完 · 2 天 3 小时后重置');
+  status.firstChild.data = 'Resets in <1m';
+  await settle(window);
+  assert.equal(status.textContent, '不到 1 分钟后重置');
+});
+
+test('2.41 upload dialog translates rendered limits only and preserves the Drive action', async t => {
+  const samples = [
+    ['You can attach up to 1 file per message.', '每条消息最多可附加 1 个文件。'],
+    ['This file exceeds the 3.5 MB upload limit.', '此文件超过了 3.5 MB 的上传限制。'],
+    ["Combined attachments can't exceed 20 MB per message.", '每条消息的附件总大小不能超过 20 MB。'],
+    ['The folder "Settings" exceeds the 1,000 file upload limit.', '文件夹“Settings”中的文件数超过了 1,000 个的上限。'],
+    ['The folder "Open" exceeds the 20 MB upload limit.', '文件夹“Open”的大小超过了 20 MB 的上传限制。'],
+    ['The folder "A · Settings" is nested deeper than 2 levels.', '文件夹“A · Settings”的嵌套深度超过了 2 层。'],
+    ['Direct upload limits: up to 5 files and 20 MB per message, or 1,000 files per folder.',
+      '直接上传限制：每条消息最多 5 个文件，总大小不超过 20 MB。每个文件夹最多 1,000 个文件。']
+  ];
+  const { document } = await fixture(t, `
+    <div data-testid="upload-limit-modal"><h2>Too many files to upload</h2>
+      ${samples.map(([text]) => '<p>' + text + '</p>').join('')}
+      <button data-testid="upload-limit-modal-dismiss">Not now</button>
+      <button data-testid="upload-limit-modal-drive-cta" data-action="@drive">Use @drive</button>
+    </div><p>${samples[3][0]}</p><div class="prose">Use @drive</div>`);
+  assert.deepEqual([...document.querySelectorAll('p')].map(p => p.textContent), [...samples.map(row => row[1]), samples[3][0]]);
+  assert.equal(document.querySelector('button').textContent, '暂不');
+  const drive = document.querySelector('[data-action]');
+  assert.equal(drive.textContent, '使用 @drive');
+  assert.equal(drive.dataset.action, '@drive');
+  assert.equal(document.querySelector('.prose').textContent, 'Use @drive');
+});
+
+test('2.41 MCP Store separates publisher and policy from server metadata', async t => {
+  const { document } = await fixture(t, `
+    <div data-testid="mcp-store-row"><a class="font-medium truncate" href="#server">Approved<span>by Organization</span></a>
+      <span id="badge">Approved</span><div class="mt-1 line-clamp-2">Refresh models</div>
+      <span role="group" aria-label="Approved blocked by organization policy" data-tooltip-id="policy"><button disabled>Blocked</button></span></div>
+    <div data-testid="mcp-store-row"><span class="font-medium truncate">Blocked</span></div>`);
+  assert.equal(document.querySelector('a').textContent, 'Approved由组织提供');
+  assert.equal(document.querySelector('a').hash, '#server');
+  assert.equal(document.querySelector('.line-clamp-2').textContent, 'Refresh models');
+  assert.equal(document.querySelector('#badge').textContent, '已批准');
+  assert.equal(document.querySelector('[role=group]').getAttribute('aria-label'), '组织策略已阻止使用 Approved');
+  assert.equal(document.querySelector('button').textContent, '已阻止');
+  assert.equal(document.querySelector('span.truncate').textContent, 'Blocked');
+});
+
+test('2.41 import and environment settings preserve roots, service warnings and device names', async t => {
+  const { document } = await fixture(t, `
+    <section data-testid="settings-import-section"><h3>Import</h3><div class="justify-between">
+      <span id="app" class="min-w-0">Settings</span><div id="root">Open · 2 items ready to import</div>
+      <button data-testid="settings-import-source-toggle-sample"></button></div><li>Refresh models</li>
+      <div id="recent">1 recent local session from the last 30 days</div></section>
+    <button data-testid="customizations-environment-switcher" aria-label="Plugins environment: Settings (Offline)"><span class="truncate">Settings</span><span>Offline</span></button>
+    <div data-testid="customizations-offline-state"><h2>Settings is offline.</h2><button data-testid="customizations-offline-switch-button">Switch to Open</button></div>`);
+  assert.equal(document.querySelector('h3').textContent, '导入');
+  assert.equal(document.querySelector('#app').textContent, 'Settings');
+  assert.equal(document.querySelector('#root').textContent, 'Open · 有 2 项可导入');
+  assert.equal(document.querySelector('li').textContent, 'Refresh models');
+  assert.equal(document.querySelector('#recent').textContent, '最近 30 天内的 1 个本地会话');
+  assert.equal(document.querySelector('[aria-label]').getAttribute('aria-label'), '插件环境：Settings（离线）');
+  assert.equal(document.querySelector('[aria-label]').textContent, 'Settings离线');
+  assert.equal(document.querySelector('h2').textContent, 'Settings 已离线。');
+  assert.equal(document.querySelector('h2 + button').textContent, '切换到 Open');
+});
+
 test('2.40 customization token counters survive project switches with the same text nodes', async t => {
   const frames = translationFrames();
   const { window } = await fixture(t, '<section></section>', frames);
@@ -1580,7 +1671,7 @@ async function fixture(t, html, options = {}) {
   const dom = new JSDOM('<!doctype html><body>' + html + '</body>', {
     runScripts: 'outside-only',
     pretendToBeVisual: true,
-    url: options.url || (options.pluginDescriptions ? 'https://127.0.0.1:1500/' : undefined)
+    url: options.url || (options.pluginDescriptions ? 'http://127.0.0.1:1500/' : undefined)
   });
   t.after(() => dom.window.close());
   const { window } = dom;
@@ -2800,6 +2891,56 @@ test('official description translation follows the committed renderer and restor
   document.querySelector('[data-testid="user-input-step"]').append(el);
   translate(el);
   assert.equal(el.textContent, source);
+});
+
+test('2.41 desktop Hub localizes verified Drive and featured Stripe only on desktop origins', async t => {
+  const drive = 'Search, upload, download, and share files.';
+  const stripe = "Accept payments and grow your business. Stripe's official MCP server enables AI agents to manage customers, products, prices, payment links, invoices, subscriptions, and refunds, as well as search Stripe documentation.";
+  const markup = `<div data-testid="customizations-marketplace">
+    <div data-testid="customization-card" data-card-name="Google Drive">
+      <div class="text-sm text-muted-foreground truncate">${drive}</div></div>
+    <section data-testid="featured-carousel"><div role="tabpanel"><div>
+      <p class="text-muted-foreground leading-relaxed line-clamp-3" title="${stripe}">${stripe}</p>
+    </div></div></section></div>`;
+  for (const [url, allowed] of [
+    ['http://127.0.0.1:1500/', true], ['https://127.0.0.1:1500/', true],
+    ['http://127.0.0.1.example.org:1500/', false], ['http://localhost:1500/', false],
+    ['http://127.0.0.1/', false], ['ftp://127.0.0.1:1500/', false]
+  ]) {
+    const { document, translate } = await fixture(t, markup, {
+      pluginDescriptions: true, url,
+      beforeStart(doc) {
+        const root = { tag: 3 };
+        root.stateNode = { current: root };
+        const row = doc.querySelector('.truncate');
+        const marketplace = 'antigravity-plugins-official';
+        const owner = { return: root, memoizedProps: {
+          name: 'Google Drive', description: drive, to: '/customizations/marketplaces/$marketplace/plugins/$pluginId',
+          search: { marketplace, id: marketplace + '/plugin/gdrive' }
+        } };
+        row.__reactFiber$fixture = { stateNode: row, memoizedProps: { children: { props: { text: drive } } },
+          return: { stateNode: row.parentElement, return: owner } };
+        const featured = doc.querySelector('p');
+        featured.__reactFiber$fixture = { stateNode: featured, memoizedProps: { children: stripe, title: stripe },
+          return: { return: { return: root, memoizedProps: { member: { description: stripe, item: {
+            kind: { case: 'plugin' }, marketplace: 'antigravity-plugins-partners',
+            id: 'antigravity-plugins-partners/plugin/stripe', description: stripe
+          } } } } } };
+      }
+    });
+    const row = document.querySelector('.truncate');
+    const featured = document.querySelector('p');
+    assert.equal(row.textContent, allowed ? '搜索、上传、下载和共享文件。' : drive, url);
+    assert.equal(featured.textContent, allowed ? officialPluginDescriptions[stripe].translation : stripe, url);
+    assert.equal(featured.title, featured.textContent);
+    row.__reactFiber$fixture.return.return.memoizedProps.search.marketplace = 'local';
+    featured.__reactFiber$fixture.return.return.memoizedProps.member.item.id = 'antigravity-plugins-partners/plugin/other';
+    translate(row);
+    translate(featured);
+    assert.equal(row.textContent, drive);
+    assert.equal(featured.textContent, stripe);
+    assert.equal(featured.title, stripe);
+  }
 });
 
 test('marketplace, installed cards, and detail headers share the official copy and preserve local lookalikes', async t => {

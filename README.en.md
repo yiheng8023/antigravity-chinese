@@ -18,9 +18,9 @@
 > [!IMPORTANT]
 > **Compatibility notice (2026-12-15)**
 >
-> [Localization tool v3.3.72](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.72) **works with Antigravity Desktop 2.40.1**. You can use the existing release right away. If the app reverted to English after updating, quit Antigravity completely and reinstall the desktop patch using v3.3.72. See the [Windows x64 compatibility checks](docs/maintenance/antigravity-2.40.1.md).
+> **Use v3.3.73 with Antigravity Desktop 2.41.1**. If the interface or plugin summaries revert to English after updating, quit the app completely and reinstall the desktop patch using the steps below. Desktop **2.40.1** users can still use [v3.3.72](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.72). See the [Windows x64 compatibility checks](docs/maintenance/antigravity-2.40.1.md).
 
-Source version **v3.3.72** targets **Antigravity App 2.40.1 / VS Code extension 1.14.0**. This update covers browser tab muting, scrolling to the top, plugin navigation, organization policies, pending messages, conversation turn counts, exhausted quotas and the Swarm hive map. It also preserves model badges and fixes customization token counts that ran together when switching projects.
+**v3.3.73** targets **Antigravity App 2.41.1 / VS Code extension 1.14.0**. It adds translations for plan and quota refresh, model selection, upload limits, Google Drive prompts, organization policies in the MCP Store and settings import. It also restores translations for known official and partner plugin summaries when the desktop marketplace loads over local HTTP.
 
 This community project provides local Chinese patches, backup and restore for the desktop app and VS Code extension, plus an optional Chinese interaction plugin. Verified summaries from the Google and partner catalogs use the same translation in Featured, Marketplace, Installed, plugin details, and settings. Plugin names, publisher-authored command and skill instructions, custom content, and unmatched fields retain their original text. See the [2.35.0 maintenance record](docs/maintenance/antigravity-2.35.0.md) for UI and installation coverage and the [Linux portable installation record](docs/maintenance/linux-portable-install.md) for portable path support.
 
@@ -30,13 +30,13 @@ VS Code extension updates overwrite the local patch. After an extension update, 
 
 | Surface | Implementation | Verified scope |
 | --- | --- | --- |
-| Antigravity App | ASAR preload, native menu/dialog text, versioned backup and restore | The original frontend, installation, reinstallation and restore were checked on Windows x64 with 2.40.1. See the portable installation record for Linux x64 2.33.0. |
+| Antigravity App | ASAR preload, native menu/dialog text, versioned backup and restore | The original frontend, installation, reinstallation and restore were checked on Windows x64 with 2.41.1. See the portable installation record for Linux x64 2.33.0. |
 | VS Code extension | Manifest, native menu and notification translation, local Webview proxy, separate backup/restore | Installation, repeat installation and restore passed on a copy of 1.14.0 on Windows. See the [1.13.0 maintenance record](docs/maintenance/antigravity-2.33.1.md) for the live UI checks. |
 | Community Chinese plugin | Chinese interaction rules and maintenance diagnostics | Optional, maintained by the antigravity-chinese community |
 | Standalone IDE and other IDE extensions | No dedicated localization installer | No adaptation claim |
 | Antigravity CLI | Preserves upstream behavior | CLI binaries and terminal UI are unchanged |
 
-See the [2.40.0 maintenance record](docs/maintenance/antigravity-2.40.0.md) for localization changes in v3.3.72. Gradually rolled-out features depend on account availability.
+See the [2.41.1 checks](docs/maintenance/antigravity-2.41.1.md) and the [2.40.0 record for v3.3.72](docs/maintenance/antigravity-2.40.0.md). Gradually rolled-out features depend on account availability.
 
 ## Installation and use
 
@@ -93,17 +93,17 @@ npm run build:dict
 # Run all automated tests (aggregating 13 test suites)
 npm test
 npm run audit
-npm run audit:ui -- --bundle <official-main.js>
+npm run audit:ui -- --bundle "<official-main.js>" --catalog "<i18n/en.json>"
 ```
 
 Tests cover DOM/code and user-content boundaries, golden translations, CDP, menus, ASAR, discovery, proofreading, VS Code and regression cases. Read current output for counts. CI covers Windows, macOS and Ubuntu with Node.js 18/20/22.
 
 Explicit content boundaries preserve message bodies, Markdown, file trees, path breadcrumbs, file references, project/conversation names and customization author content while fixed action buttons remain translated. See the [user-content boundary record](docs/maintenance/user-content-boundaries.md) and [customization content record](docs/maintenance/customization-content-boundaries.md) for evidence and validation scope.
 
-For an official frontend bundle with known provenance:
+The 2.41.1 frontend uses message IDs. For inventory and drift checks, supply both `main.js` and `i18n/en.json` from the same installation. Omit `--catalog` for older bundles with inline strings.
 
 ```bash
-npm run scan:drift -- "<frontend-bundle.js>" --report "<report.json>"
+npm run scan:drift -- "<frontend-bundle.js>" --catalog "<i18n/en.json>" --report "<report.json>"
 ```
 
 The tool also checks discovered local built-in skill and plugin descriptions. Its report contains heuristic summaries and samples. A missing bundle fails; coverage is unknown when no candidates exist. Live verification remains separate.

@@ -55,6 +55,32 @@ test('dictionary sources reject shadowed keys and duplicate patterns before buil
   assert.throws(() => checkPatternSources([{ regex: '^x$' }, { regex: '^x$' }]), /重复正则/);
 });
 
+test('2.41 catalog checks bind the message ID to both the frontend and the exact English string', () => {
+  const { checkInventory } = require('../tools/ui-inventory');
+  const dict = require('../dict/zh-CN.json');
+  const saved = require('./fixtures/app-2.41.1-ui.json');
+  assert.equal(checkInventory(dict, saved).ok, true);
+  const text = 'Refresh plan and quota';
+  const id = saved.messageIds[text][0];
+  const catalog = Buffer.from(JSON.stringify({ [id]: { message: text } }));
+  const bundle = Buffer.from('chrome.i18n.getMessage("' + id + '")');
+  const hash = b => crypto.createHash('sha256').update(b).digest('hex');
+  const inventory = {
+    source: { sha256: hash(bundle), catalogSha256: hash(catalog) }, ui: [text], preserve: [],
+    messageIds: { [text]: [id] }, expected: { [text]: '刷新方案和额度' }
+  };
+  assert.equal(checkInventory(dict, inventory, bundle, catalog).sourceVerified, true);
+  assert.equal(checkInventory(dict, inventory, bundle).ok, false);
+  assert.equal(checkInventory(dict, inventory, bundle, Buffer.from('{}')).sourceVerified, false);
+  const changed = Buffer.from(JSON.stringify({ [id]: { message: 'Refresh models' } }));
+  const rebased = { ...inventory, source: { ...inventory.source, catalogSha256: hash(changed) } };
+  assert.equal(checkInventory(dict, rebased, bundle, changed).sourceVerified, false);
+  const unrelated = Buffer.from('const id = "' + id + '"');
+  const unused = { ...inventory, source: { ...inventory.source, sha256: hash(unrelated) } };
+  assert.equal(checkInventory(dict, unused, unrelated, catalog).sourceVerified, false);
+  assert.equal(checkInventory({ ...dict, exact: { ...dict.exact, [text]: '刷新模型列表' } }, saved).ok, false);
+});
+
 test('reviewed component inventory catches omitted descriptions and changed upstream sources', () => {
   const { checkInventory } = require('../tools/ui-inventory');
   const inventory = require('./fixtures/app-2.32.1-ui.json');
@@ -472,6 +498,30 @@ test('drift detection refuses a missing bundle without reporting success', (t) =
   assert.equal(result.status, 2);
   assert.doesNotMatch(result.stdout, /100%/);
   assert.ok(!fs.existsSync(path.join(dir, 'report.json')));
+});
+
+test('drift detection requires a catalog for 2.41 and scans referenced messages only', t => {
+  const dir = tempDir(t);
+  const target = path.join(dir, 'frontend.js');
+  const report = path.join(dir, 'report.json');
+  const catalog = path.join(dir, 'en.json');
+  fs.writeFileSync(target, 'chrome.i18n.getMessage("1234567890123456789")');
+  assert.equal(runDriftFixture(target, report, dir).status, 2);
+  assert.ok(!fs.existsSync(report));
+  const run = () => spawnSync(process.execPath, [path.join(__dirname, '../tools/drift-detector.js'),
+    target, '--catalog', catalog, '--report', report], { encoding: 'utf8' });
+  fs.writeFileSync(catalog, '{}');
+  assert.equal(run().status, 2);
+  fs.writeFileSync(catalog, JSON.stringify({
+    '1234567890123456789': { message: 'Refresh plan and quota' },
+    '2345678901234567890': { message: 'Unused catalog entry' }
+  }));
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  const { metrics } = JSON.parse(fs.readFileSync(report, 'utf8'));
+  assert.equal(metrics.referencedMessageIds, 1);
+  assert.equal(metrics.observedCandidatesCount, 1);
+  assert.equal(metrics.exactMatchesCount, 1);
 });
 
 test('drift detection writes a requested report for a known fixture', (t) => {
