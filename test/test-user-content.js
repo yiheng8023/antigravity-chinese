@@ -2437,6 +2437,170 @@ for (const [host, url] of [
   });
 }
 
+function suggestionCard(name, description, action) {
+  return `<div data-testid="plugin-suggestion-card">
+    <div data-testid="customization-card" data-card-name="${name}"><div class="flex">
+      <div class="flex-1"><div class="flex items-center">
+        <div class="font-medium text-foreground truncate"><button aria-label="Open ${name}">${name}</button></div>
+        <span class="inline-flex items-center rounded-full">Skill</span>
+      </div><div class="text-sm text-muted-foreground truncate">${description}</div></div>
+      <div class="relative z-10 flex-shrink-0 flex items-center">${action}</div>
+    </div></div></div>`;
+}
+
+test('2.41.2 suggestion controls localize inside Markdown without exposing titles or the surrounding answer', async t => {
+  const markup = suggestionCard('Add', 'Added', '<button aria-label="Add Add">Add</button>');
+  const { document, window, translate } = await fixture(t, `
+    <div data-testid="agent-message"><div data-testid="planner-response-text"><div data-markdown-root class="prose">
+      <button id="plain" aria-label="Open Add">Add</button>${markup}
+      <span data-testid="plugin-card-fallback">Suggested plugin: <a><code>Settings</code></a></span>
+    </div></div></div>
+    <pre>${markup}</pre><div class="monaco-editor">${markup}</div><div class="xterm">${markup}</div>
+    <div contenteditable="true">${markup}</div><div data-ag-localization-skip>${markup}</div>
+    <div data-testid="user-input-step">${markup}</div>`, { webview: true });
+  const card = document.querySelector('[data-testid="plugin-suggestion-card"]');
+  const [title, action] = card.querySelectorAll('button');
+  assert.equal(action.textContent, '添加');
+  assert.equal(action.getAttribute('aria-label'), '添加 Add');
+  assert.equal(title.textContent, 'Add');
+  assert.equal(title.getAttribute('aria-label'), '打开 Add');
+  assert.equal(card.querySelector('.rounded-full').textContent, '技能');
+  assert.equal(card.querySelector('.text-muted-foreground').textContent, 'Added');
+  assert.equal(document.querySelector('#plain').textContent, 'Add');
+  assert.equal(document.querySelector('#plain').getAttribute('aria-label'), 'Open Add');
+  assert.equal(document.querySelector('[data-testid="plugin-card-fallback"]').textContent, '推荐插件：Settings');
+  for (const [label, prefix, zh] of [
+    ['Adding...', 'Adding...', '正在添加...'], ['Added', 'Added', '已添加'], ['Sign in', 'Sign in to', '登录']
+  ]) {
+    action.firstChild.data = label;
+    action.setAttribute('aria-label', prefix + ' Add');
+    await settle(window);
+    assert.equal(action.textContent, zh);
+    assert.equal(action.getAttribute('aria-label'), zh + ' Add');
+  }
+  const prose = document.querySelector('.prose');
+  for (const container of [...document.body.children].slice(1)) {
+    assert.equal(container.querySelector('.relative button').textContent, 'Add');
+    assert.equal(container.querySelector('button').getAttribute('aria-label'), 'Open Add');
+    container.append(card);
+    await settle(window);
+    assert.equal(action.textContent, 'Sign in');
+    assert.equal(action.getAttribute('aria-label'), 'Sign in to Add');
+    assert.equal(title.getAttribute('aria-label'), 'Open Add');
+    prose.append(card);
+    translate(prose);
+    assert.equal(action.textContent, '登录');
+  }
+});
+
+test('2.41.2 suggestion badges distinguish fixed help from a matching author description or block reason', async t => {
+  const signIn = 'Sign in to finish setting up this plugin.';
+  const disabled = 'Disabled. Open the plugin page to finish setup.';
+  const rows = [
+    ['Sign in needed', signIn, '需要登录', '登录以完成此插件的设置。'],
+    ['Disabled', disabled, '已禁用', '已禁用。请打开插件页面以完成配置。'],
+    ['Blocked', signIn, '已受阻', signIn],
+    ['Blocked', disabled, '已受阻', disabled],
+    ['Disabled', signIn, '已禁用', signIn],
+    ['Local only', '', '仅限本地', '']
+  ];
+  const { document, window } = await fixture(t, `<div data-markdown-root>${rows.map(([label, reason]) =>
+    suggestionCard('Default', reason, `<span class="inline-flex items-center rounded-full pointer-events-none" title="${reason}">${label}</span>`)
+  ).join('')}</div>`, { desktopBundle: true, url: 'http://127.0.0.1:1500/' });
+  const badges = document.querySelectorAll('.pointer-events-none');
+  rows.forEach(([, reason, label, title], i) => {
+    assert.equal(badges[i].textContent, label);
+    assert.equal(badges[i].title, title);
+    assert.equal(document.querySelectorAll('.text-muted-foreground')[i].textContent, reason);
+  });
+  // Same DOM node and identical title, but the reason is now backend content.
+  badges[0].firstChild.data = 'Blocked';
+  await settle(window);
+  assert.equal(badges[0].textContent, '已受阻');
+  assert.equal(badges[0].title, signIn);
+  badges[0].textContent = 'Sign in needed';
+  await settle(window);
+  assert.equal(badges[0].title, '登录以完成此插件的设置。');
+  badges[0].title = 'Open';
+  await settle(window);
+  assert.equal(badges[0].title, 'Open');
+});
+
+test('2.41.2 suggestion descriptions require the current card’s official ID and complete source in Markdown', async t => {
+  const source = 'Read, draft, and edit docs.';
+  const official = 'antigravity-plugins-official';
+  const origin = { marketplace: official, id: official + '/plugin/gdocs' };
+  const link = { to: '/customizations/marketplaces/$marketplace/plugins/$pluginId', search: origin };
+  const rows = [
+    link, { ...link, search: { marketplace: 'third-party', id: 'third-party/plugin/gdocs' } },
+    { ...link, search: { ...origin, id: official + '/plugin/gdrive' } }, { ...link, search: undefined },
+    { ...link, params: { marketplace: 'third-party', pluginId: 'gdocs' } },
+    { ...link, params: { marketplace: official, pluginId: 'gdrive' } },
+    { ...link, description: source + ' More.' }, { ...link, to: '/customizations/installed' }
+  ];
+  const markup = suggestionCard('Google Docs', source, '<button aria-label="Add Google Docs">Add</button>');
+  const { document, translate, window } = await fixture(t,
+    `<div data-testid="planner-response-text"><div data-markdown-root class="prose">
+      ${markup.repeat(rows.length + 1)}</div></div><div class="xterm"></div>`, {
+      desktopBundle: true, url: 'http://127.0.0.1:1500/',
+      beforeStart(doc) {
+        const root = { tag: 3 };
+        root.stateNode = { current: root };
+        // A matching installed record higher in the tree does not identify the rendered suggestion.
+        const plugin = { $typeName: 'exa.language_server_pb.Plugin', name: 'gdocs', displayName: 'Google Docs',
+          description: source, installedFrom: origin, isGlobal: true, isBuiltin: false };
+        const list = { memoizedProps: { installedPlugins: [plugin], plugins: [plugin] }, return: root };
+        doc.querySelectorAll('.text-muted-foreground').forEach((el, i) => {
+          if (!rows[i]) return;
+          const owner = { key: 'gdocs', memoizedProps: { compact: true, name: 'Google Docs', description: source, ...rows[i] }, return: list };
+          el.__reactFiber$fixture = { stateNode: el, memoizedProps: { children: { props: { text: source } } },
+            return: { stateNode: el.closest('[data-card-name]'), return: owner } };
+        });
+      }
+    });
+  const [first, ...others] = document.querySelectorAll('.text-muted-foreground');
+  assert.equal(first.textContent, '读取、起草和编辑文档。');
+  for (const other of others) assert.equal(other.textContent, source);
+  const card = first.closest('[data-testid="plugin-suggestion-card"]');
+  document.querySelector('.xterm').append(card);
+  await settle(window);
+  assert.equal(first.textContent, source);
+  document.querySelector('.prose').append(card);
+  await settle(window);
+  assert.equal(first.textContent, '读取、起草和编辑文档。');
+  first.__reactFiber$fixture.return.return.memoizedProps.search = rows[1].search;
+  translate(document.querySelector('.prose'));
+  assert.equal(first.textContent, source);
+});
+
+for (const host of ['desktop', 'Webview']) {
+  test('2.41.2 suggestion ' + host + ' keeps dynamic access reasons even when they match a load error', async t => {
+    const rows = [
+      ['info', "Couldn't load the suggested plugin.", '无法加载推荐插件。'],
+      ['info', "The suggested plugin isn\'t in the marketplace.", '推荐插件不在插件市场中。'],
+      ['lock', "Couldn't load the suggested plugin."],
+      ['lock', 'Disabled'],
+      ['info', 'Settings'],
+      [null, "Couldn't load the suggested plugin."]
+    ];
+    const { document, translate } = await fixture(t, `<div data-markdown-root>${rows.map(([, text]) =>
+      `<div data-testid="plugin-suggestion-card-unavailable"><svg aria-hidden="true"></svg>${text}</div>`).join('')}</div>`,
+    { url: 'http://127.0.0.1:1500/', desktopBundle: host === 'desktop', webview: host === 'Webview', beforeStart(doc) {
+      const root = { tag: 3 };
+      root.stateNode = { current: root };
+      doc.querySelectorAll('[data-testid]').forEach((el, i) => {
+        const [name, source] = rows[i];
+        if (name) el.__reactFiber$fixture = { stateNode: el, memoizedProps: { children: [{ props: { name } }, source] }, return: root };
+      });
+    } });
+    const errors = document.querySelectorAll('[data-testid]');
+    rows.forEach(([, text, expected], i) => assert.equal(errors[i].textContent, expected || text));
+    errors[0].__reactFiber$fixture.memoizedProps.children[0].props.name = 'lock';
+    translate(document.body);
+    assert.equal(errors[0].textContent, rows[0][1]);
+  });
+}
+
 test('App 2.29 quoted file pills retain file names without blocking unrelated buttons', async t => {
   const { document } = await fixture(t, `
     <button class="inline-pill" data-uri="file:///workspace/Settings" data-quotable-inline

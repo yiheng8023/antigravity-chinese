@@ -1,8 +1,7 @@
 'use strict';
 
-// Runs in the renderer world. The desktop preload can ask about one visible
-// label but does not need the account, model, or other quota data.
-function installModelQuotaSourceCheck(webview = false) {
+// Only a yes/no decision about a visible label crosses the renderer boundary.
+function installUiSourceChecks(webview = false) {
   // A VS Code iframe may be reached through asExternalUri on a forwarded
   // origin. Only the extension's generated script opts into that path.
   const { protocol, hostname, port } = window.location;
@@ -28,26 +27,41 @@ function installModelQuotaSourceCheck(webview = false) {
     return !!timed && label === Number(timed[1]) + timed[2] + ' limit';
   }
 
-  function check(event) {
-    const field = event.target;
-    if (typeof event.detail !== 'string' || !field.matches?.('[data-testid="model-quota-panel"] .grid > span.truncate')) return;
-    const row = field.parentElement;
-    const key = Object.keys(row).find(name => name.startsWith('__reactFiber$'));
-    let fiber = key && row[key];
+  function hasCurrentSource(el, matches) {
+    const key = Object.keys(el).find(name => name.startsWith('__reactFiber$'));
+    let fiber = key && el[key];
     let verified = false;
     for (let i = 0; fiber && i < 2; i++, fiber = fiber.alternate) {
       let top = fiber;
       while (top.return) top = top.return;
       if (top.tag !== 3 || top.stateNode?.current !== top) continue;
-      if (fiber.stateNode !== row || !matchesField(fiber.return?.memoizedProps, field, event.detail,
-          event.type === 'agy-localization-quota-timer')) return;
+      if (fiber.stateNode !== el || !matches(fiber)) return false;
       verified = true;
     }
-    if (verified) event.preventDefault();
+    return verified;
   }
 
-  document.addEventListener('agy-localization-quota-period', check, true);
-  document.addEventListener('agy-localization-quota-timer', check, true);
+  function checkQuota(event) {
+    const field = event.target;
+    if (typeof event.detail !== 'string' || !field.matches?.('[data-testid="model-quota-panel"] .grid > span.truncate')) return;
+    const timer = event.type === 'agy-localization-quota-timer';
+    if (hasCurrentSource(field.parentElement, fiber => matchesField(
+      fiber.return?.memoizedProps, field, event.detail, timer
+    ))) event.preventDefault();
+  }
+
+  document.addEventListener('agy-localization-quota-period', checkQuota, true);
+  document.addEventListener('agy-localization-quota-timer', checkQuota, true);
+  document.addEventListener('agy-localization-suggestion-error', event => {
+    const el = event.target;
+    if (typeof event.detail !== 'string' || el.getAttribute?.('data-testid') !== 'plugin-suggestion-card-unavailable') return;
+    // The lock icon accompanies a server-provided reason. Only the info
+    // variant renders the two built-in marketplace errors.
+    if (hasCurrentSource(el, fiber => {
+      const children = fiber.memoizedProps?.children;
+      return children?.[0]?.props?.name === 'info' && children[1] === event.detail;
+    })) event.preventDefault();
+  }, true);
 }
 
-module.exports = { installModelQuotaSourceCheck };
+module.exports = { installUiSourceChecks };

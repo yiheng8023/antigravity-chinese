@@ -13,7 +13,7 @@ const { execSync } = require('child_process');
 const { getUnpackArgs, verifyUnpackedOutput } = require('./core/asar-unpack');
 const { patchSwarmFrames } = require('./core/swarm-frame-patch');
 const { installOfficialPluginDescriptionSourceCheck } = require('./core/official-plugin-description-source');
-const { installModelQuotaSourceCheck } = require('./core/model-quota-source');
+const { installUiSourceChecks } = require('./core/ui-source-checks');
 
 const PROJECT_ROOT = __dirname;
 const DICT_PATH = path.join(PROJECT_ROOT, 'dict', 'zh-CN.json');
@@ -215,7 +215,7 @@ function getBundleScript() {
   const runtimeContent = fs.readFileSync(RUNTIME_PATH, 'utf-8');
   const pluginDescriptions = fs.readFileSync(path.join(PROJECT_ROOT, 'dict/scoped/official-plugin-descriptions.json'), 'utf-8');
   const sourceChecks = `(${installOfficialPluginDescriptionSourceCheck})(${pluginDescriptions.trim()});
-    (${installModelQuotaSourceCheck})();`;
+    (${installUiSourceChecks})();`;
 
   return `
 // --- Antigravity Chinese Localization Injection Start ---
@@ -227,7 +227,7 @@ function getBundleScript() {
     if (window.top === window) {
       require('electron').webFrame.executeJavaScript(${JSON.stringify(sourceChecks)}).then(() => {
         // An already mounted panel may have been scanned before the renderer was ready.
-        document.querySelectorAll('[data-testid="model-quota-panel"], [data-testid="plugin-suggestion-card"]')
+        document.querySelectorAll('[data-testid="model-quota-panel"], [data-testid="plugin-suggestion-card"], [data-testid="plugin-suggestion-card-unavailable"]')
           .forEach(window.__AGY_TRANSLATE_EL__);
       }).catch(() => {});
     }

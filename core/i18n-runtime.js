@@ -439,7 +439,7 @@
     return el.getAttribute('dir') === 'rtl' || (!category && icon === 'terminal');
   }
 
-  function isProtectedBoundary(el, embeddedUi) {
+  function isProtectedBoundary(el, embeddedUi, cardField) {
     if (IGNORED_TAGS[el.tagName]) return true;
     if (el.isContentEditable || el.getAttribute('contenteditable') === '' ||
         el.getAttribute('contenteditable') === 'true' || el.getAttribute('contenteditable') === 'plaintext-only') return true;
@@ -487,6 +487,8 @@
       if (disconnect && readOriginalAriaLabel(disconnect) === 'Disconnect ' + readOriginalText(el.firstChild)) return true;
     }
     var allowMarkdown = embeddedUi === 'resolver' || embeddedUi === 'suggestion';
+    if (embeddedUi !== 'suggestion' && (testId === 'plugin-suggestion-card' ||
+        testId === 'plugin-card-fallback' || testId === 'plugin-suggestion-card-unavailable')) return true;
     if (el.hasAttribute('data-ag-localization-skip') || (!allowMarkdown && el.hasAttribute('data-markdown-root'))) return true;
     if (CONTENT_TEST_IDS[testId] === 1 && !(allowMarkdown && testId === 'planner-response-text') &&
         !isCustomizationBreadcrumb(el)) return true;
@@ -518,7 +520,7 @@
         if (!allowMarkdown && CONTENT_CLASSES[classes[ci]] === 1) return true;
       }
     }
-    return isRemoteMetadata(el, testId) || isCustomizationContent(el) || isMcpServerContent(el);
+    return isRemoteMetadata(el, testId) || (el !== cardField && isCustomizationContent(el)) || isMcpServerContent(el);
   }
 
   function isCustomizationBreadcrumb(el) {
@@ -1428,7 +1430,9 @@
       texts.push(text);
     }
     var entry = Object.hasOwn(officialPluginDescriptions, source) && officialPluginDescriptions[source];
-    if (entry && getElementTranslationMode(el.parentElement) === 2 && !el.dispatchEvent(new root.CustomEvent(
+    var allowed = entry && (el.matches('div.text-sm.truncate') && el.closest(suggestionSelector)
+      ? canTranslateEmbeddedUi(el, 'suggestion', el) : getElementTranslationMode(el.parentElement) === 2);
+    if (allowed && !el.dispatchEvent(new root.CustomEvent(
       'agy-localization-check-official-plugin-description', {detail: source, cancelable: true}
     ))) {
       primary = primary || texts[0];
@@ -1591,10 +1595,79 @@
 
   // A marked widget can live in rendered Markdown. Never relax an enclosing
   // editor, terminal, code block or user message, even on a deep observer scan.
-  function canTranslateEmbeddedUi(el, kind) {
+  function canTranslateEmbeddedUi(el, kind, cardField) {
     for (var current = el; current; current = current.parentElement) {
-      if (isProtectedBoundary(current, kind)) return false;
+      if (isProtectedBoundary(current, kind, cardField)) return false;
     }
+    return true;
+  }
+
+  // Recommendations are embedded in the answer. Keep the entire card protected
+  // except for its own controls, including when scanning a detached subtree.
+  var suggestionSelector = '[data-testid="plugin-suggestion-card"] > [data-testid="customization-card"][data-card-name]';
+  var suggestionAction = 'div.relative.z-10.flex-shrink-0.flex.items-center';
+  var suggestionActions = { 'Add': 'Add', 'Adding...': 'Adding...', 'Added': 'Added', 'Sign in': 'Sign in to' };
+  var suggestionBadgeTitles = {
+    'Sign in needed': 'Sign in to finish setting up this plugin.',
+    'Disabled': 'Disabled. Open the plugin page to finish setup.'
+  };
+
+  function isSuggestionStatus(el) {
+    return el?.tagName === 'SPAN' && el.classList.contains('rounded-full') &&
+      el.matches('span.inline-flex.items-center') && el.parentElement?.matches(suggestionAction) && !!el.closest(suggestionSelector);
+  }
+
+  function translateSuggestionText(node) {
+    var el = node.parentElement;
+    var source = readOriginalText(node);
+    var value;
+    if (source === 'Suggested plugin: ' && el?.getAttribute('data-testid') === 'plugin-card-fallback' &&
+        node === el.firstChild && el.querySelector('code')) {
+      value = '推荐插件：';
+    } else if ((source === "Couldn't load the suggested plugin." || source === "The suggested plugin isn't in the marketplace.") &&
+        el?.getAttribute('data-testid') === 'plugin-suggestion-card-unavailable' &&
+        !el.dispatchEvent(new root.CustomEvent('agy-localization-suggestion-error', { detail: source, cancelable: true }))) {
+      value = exactDict[source];
+    } else if (Object.hasOwn(suggestionActions, source)) {
+      var button = el?.closest('button');
+      var card = button?.closest(suggestionSelector);
+      if (!card || !button.parentElement.matches(suggestionAction) ||
+          readOriginalAriaLabel(button) !== suggestionActions[source] + ' ' + card.getAttribute('data-card-name')) return false;
+      value = exactDict[source];
+    } else if ((Object.hasOwn(suggestionBadgeTitles, source) || source === 'Blocked' || source === 'Local only') &&
+        isSuggestionStatus(el)) {
+      value = exactDict[source];
+    } else if (source === 'Skill' && el?.matches('span.inline-flex.items-center.rounded-full') &&
+        el.previousElementSibling?.matches('div.font-medium.text-foreground.truncate') && el.closest(suggestionSelector)) {
+      value = exactDict[source];
+    }
+    if (!value || !canTranslateEmbeddedUi(el, 'suggestion')) return false;
+    writeLocalizedText(node, value, 'suggestion');
+    return true;
+  }
+
+  function translateSuggestionAttributes(el) {
+    if (el.hasAttribute('title') && isSuggestionStatus(el)) {
+      var status = readOriginalText(el.firstChild);
+      var help = suggestionBadgeTitles[status];
+      // Blocked shows a free-form reason, even when it equals a built-in hint.
+      if (!help || readOriginalAttribute(el, 'title') !== help || !canTranslateEmbeddedUi(el, 'suggestion')) return false;
+      writeLocalizedAttribute(el, 'title', exactDict[help]);
+      return true;
+    }
+    if ((el.tagName !== 'BUTTON' && el.tagName !== 'A') || !el.hasAttribute('aria-label')) return false;
+    var card = el.closest(suggestionSelector);
+    if (!card) return false;
+    var name = card.getAttribute('data-card-name');
+    var label = readOriginalAriaLabel(el);
+    var action;
+    if (el.parentElement.matches('div.font-medium.text-foreground.truncate') && label === 'Open ' + name) {
+      action = 'Open';
+    } else if (el.parentElement.matches(suggestionAction)) {
+      action = Object.keys(suggestionActions).find(function (key) { return label === suggestionActions[key] + ' ' + name; });
+    }
+    if (!action || !canTranslateEmbeddedUi(el, 'suggestion', action === 'Open' ? el.parentElement : null)) return false;
+    writeLocalizedAttribute(el, 'aria-label', exactDict[action] + ' ' + name);
     return true;
   }
 
@@ -1674,7 +1747,7 @@
 
   // Only the accessible control label may change inside a protected editor/bubble.
   function translateProtectedControl(el) {
-    if (translateSideQuestionOriginAttributes(el)) return true;
+    if (translateSideQuestionOriginAttributes(el) || translateSuggestionAttributes(el)) return true;
     var translated;
     if (el.tagName === 'BUTTON' && el.parentElement?.getAttribute('data-testid') === 'queued-decorators' &&
         el.closest('[data-testid="user-input-step"]') && !el.closest('[data-markdown-root], .prose, [contenteditable="true"]')) {
@@ -1695,24 +1768,32 @@
     return true;
   }
 
+  function translateProtectedText(node) {
+    if (!translateUserMessageClock(node) && !translateResolvingLink(node) && !translateModelQuotaField(node) &&
+        !translateSuggestionText(node) && !translateOfficialPluginDescription(node.parentElement)) restoreLocalizedText(node);
+  }
+
   function restoreProtectedSubtree(el) {
     if (!translateProtectedControl(el)) restoreLocalizedAttributes(el);
     var walker = doc.createTreeWalker(el, root.NodeFilter.SHOW_ELEMENT | root.NodeFilter.SHOW_TEXT);
     var node = walker.nextNode();
     while (node) {
       if (node.nodeType === 3) {
-        if (!translateUserMessageClock(node) && !translateSideQuestionOriginText(node) &&
-            !translateResolvingLink(node) && !translateModelQuotaField(node)) restoreLocalizedText(node);
+        if (!translateSideQuestionOriginText(node)) translateProtectedText(node);
       }
       else if (!translateProtectedControl(node)) restoreLocalizedAttributes(node);
       node = walker.nextNode();
     }
   }
 
-  function readOriginalAriaLabel(el) {
-    var current = el.getAttribute('aria-label');
-    var edit = attributeEdits.get(el)?.['aria-label'];
+  function readOriginalAttribute(el, attr) {
+    var current = el.getAttribute(attr);
+    var edit = attributeEdits.get(el)?.[attr];
     return edit && edit.localized === current ? edit.source : current;
+  }
+
+  function readOriginalAriaLabel(el) {
+    return readOriginalAttribute(el, 'aria-label');
   }
 
   function getLocalizedModelSelectorLabel(el) {
@@ -1741,8 +1822,8 @@
     var parent = node.parentElement || node.parentNode;
     var mode = parentMode === undefined ? getElementTranslationMode(parent) : parentMode;
     if (parent && (mode !== 2 || parent.tagName === 'INPUT' || parent.tagName === 'TEXTAREA')) {
-      if (mode !== 0 || (!translateUserMessageClock(node) && !translateResolvingLink(node) && !translateModelQuotaField(node) &&
-          !translateOfficialPluginDescription(parent))) restoreLocalizedText(node);
+      if (mode === 0) translateProtectedText(node);
+      else restoreLocalizedText(node);
       return;
     }
     // The title is a direct text node. The nested publisher badge is UI.
@@ -2260,6 +2341,7 @@
     for (var i = 0; i < mutations.length; i++) {
       var mutation = mutations[i];
       if (mutation.type === 'childList') {
+        if (isSuggestionStatus(mutation.target)) enqueueNode(mutation.target);
         enqueuePermissionPresetDependents(mutation.target);
         // The spinner can disappear without a write to the neighboring label.
         if (mutation.target.tagName === 'SPAN' || mutation.target.tagName === 'BDI') {
@@ -2282,6 +2364,7 @@
           enqueueNode(child);
         }
       } else if (mutation.type === 'characterData') {
+        if (isSuggestionStatus(mutation.target.parentElement)) enqueueNode(mutation.target.parentElement);
         enqueuePermissionPresetDependents(mutation.target.parentElement);
         // Writes made while observing belong to the renderer, even when the value is unchanged.
         textEdits.delete(mutation.target);
