@@ -1678,7 +1678,13 @@ async function fixture(t, html, options = {}) {
   window.__AGY_I18N_DATA__ = options.pluginDescriptions ? { ...dictionary, officialPluginDescriptions } : dictionary;
   options.beforeStart?.(window.document);
   if (options.pluginDescriptions) window.eval(`(${installOfficialPluginDescriptionSourceCheck})(${JSON.stringify(officialPluginDescriptions)})`);
-  window.eval(runtime);
+  if (options.desktopBundle) {
+    window.require = module => {
+      assert.equal(module, 'electron');
+      return { webFrame: { executeJavaScript: async source => window.eval(source) } };
+    };
+    window.eval(require('../cli').getBundleScript());
+  } else window.eval(options.webview ? require('../core/vscode-patch').getI18nBundleScript() : runtime);
   await (options.waitForTranslation || settle)(window);
   return { window, document: window.document, translate: window.__AGY_TRANSLATE_EL__ };
 }
@@ -2325,6 +2331,111 @@ test('2.41.2 inline references preserve names without a URI and only localize a 
   assert.equal(get('entity').textContent, 'Settings');
   assert.equal(get('entity').getAttribute('aria-label'), 'Open');
 });
+
+test('2.41.2 quota names stay verbatim while the numeric column handles whole and split updates', async t => {
+  const { document, window } = await fixture(t, `
+    <div data-testid="model-quota-panel">
+      <div class="flex flex-col gap-1 px-2 py-1 text-sm">
+        <span class="font-medium text-foreground">Settings</span>
+        <p class="m-0 whitespace-pre-wrap text-muted-foreground">Default</p>
+      </div>
+      <div class="font-medium !pt-1 !pb-0 !text-foreground">Weekly limit</div>
+      <div class="grid items-center"><span class="truncate text-foreground" title="Open">80% left</span>
+        <span class="flex items-center justify-end"><span id="percent" class="text-muted-foreground">80% left</span></span>
+        <span class="col-span-2 truncate text-muted-foreground">5h limit</span>
+      </div>
+      <div class="text-sm whitespace-pre-wrap text-muted-foreground">Settings</div>
+      <div data-testid="model-quota-refreshing">Refreshing...</div>
+    </div>`);
+  const names = document.querySelectorAll('.font-medium, p, .truncate, div.whitespace-pre-wrap');
+  assert.deepEqual(Array.from(names, el => el.textContent),
+    ['Settings', 'Default', 'Weekly limit', '80% left', '5h limit', 'Settings']);
+  assert.equal(document.querySelector('[title]').title, 'Open');
+  const percent = document.getElementById('percent');
+  assert.equal(percent.textContent, '剩余 80%');
+  percent.className = 'font-medium text-warning';
+  percent.firstChild.data = '19% left';
+  await settle(window);
+  assert.equal(percent.textContent, '剩余 19%');
+  percent.replaceChildren('10', '% left');
+  await settle(window);
+  assert.equal(percent.textContent, '剩余 10%');
+  percent.firstChild.data = '0';
+  await settle(window);
+  assert.equal(percent.textContent, '剩余 0%');
+  assert.equal(percent.childNodes.length, 2);
+  assert.notEqual(document.querySelector('[data-testid="model-quota-refreshing"]').textContent, 'Refreshing...');
+});
+
+function bindQuotaRow(row, props) {
+  const root = { tag: 3, stateNode: {} };
+  root.stateNode.current = root;
+  const owner = { memoizedProps: props, return: root };
+  row.__reactFiber$quota = { stateNode: row, return: owner };
+  return owner;
+}
+
+for (const [host, url] of [
+  ['desktop', 'http://127.0.0.1:1500/'],
+  ['Webview', 'http://127.0.0.1:5168/'],
+  ['forwarded Webview', 'https://forwarded.example.test/']
+]) {
+  test('2.41.2 quota ' + host + ' binds periods and timers to the displayed row', async t => {
+    const timer = { resetTime: { seconds: 1797600000 }, description: 'Usage' };
+    const rows = [
+      [{ bucket: { window: 'daily', ...timer }, title: 'Daily limit' }, 'Resets in 1h', '每日限额', '1 小时后重置'],
+      [{ bucket: { window: 'weekly' }, title: 'Weekly limit' }, '', '周限额', ''],
+      [{ bucket: { window: '5h' }, title: '5h limit' }, '', '5 小时限额', ''],
+      [{ bucket: { window: 'unknown', displayName: 'Weekly limit' }, title: 'Weekly limit' }, '', 'Weekly limit', ''],
+      [{ bucket: { window: 'daily', ...timer }, title: 'Daily limit', detail: 'Daily limit' },
+        'Daily limit, resets in 2d 4h', 'Daily limit', '每日限额，2 天 4 小时后重置'],
+      [{ bucket: { window: 'other', displayName: 'Resets in 1h' }, title: 'Settings', detail: 'Resets in 1h' },
+        'Resets in 1h', 'Settings', 'Resets in 1h'],
+      [{ bucket: { window: 'other', displayName: 'Custom, resets in 5h' }, title: 'Default', detail: 'Custom, resets in 5h' },
+        'Custom, resets in 5h', 'Default', 'Custom, resets in 5h'],
+      [{ bucket: { window: 'other', displayName: '', ...timer }, title: 'Settings', detail: '' },
+        'Resets in <1m', 'Settings', '不到 1 分钟后重置'],
+      [{ bucket: { window: 'other', displayName: 'Open', ...timer }, title: 'Default', detail: 'Open' },
+        'Open, resets in 1h', 'Default', 'Open，1 小时后重置']
+    ];
+    const owners = [];
+    const { document, translate, window } = await fixture(t, `<div data-testid="model-quota-panel">${rows.map(([props, detail]) =>
+      `<div class="grid"><span class="truncate text-foreground">${props.title}</span>
+        <span class="flex justify-end"><span class="text-muted-foreground">80% left</span></span>
+        <span class="col-span-2 truncate text-muted-foreground">${detail}</span></div>`).join('')}</div>`,
+    { url, desktopBundle: host === 'desktop', webview: host !== 'desktop', beforeStart(doc) {
+      doc.querySelectorAll('.grid').forEach((el, i) => owners.push(bindQuotaRow(el, rows[i][0])));
+    } });
+    const grids = document.querySelectorAll('.grid');
+    grids.forEach((grid, i) => {
+      assert.equal(grid.firstElementChild.textContent, rows[i][2], 'title ' + i);
+      assert.equal(grid.lastElementChild.textContent, rows[i][3], 'detail ' + i);
+      assert.equal(grid.children[1].textContent, '剩余 80%');
+    });
+    const row = grids[0];
+    row.querySelector('.justify-end span').firstChild.data = '19% left';
+    await settle(window);
+    assert.equal(row.children[1].textContent, '剩余 19%');
+    const root = owners[0].return;
+    const fiber = row.__reactFiber$quota;
+    owners[0].return = null;
+    translate(row);
+    assert.equal(row.firstElementChild.textContent, 'Daily limit');
+    owners[0].return = root;
+    fiber.stateNode = null;
+    translate(row);
+    assert.equal(row.firstElementChild.textContent, 'Daily limit');
+    fiber.stateNode = row;
+    translate(row);
+    assert.equal(row.firstElementChild.textContent, '每日限额');
+    const next = { tag: 3, stateNode: root.stateNode };
+    fiber.alternate = { stateNode: row, return: { memoizedProps: { bucket: { window: 'other' }, title: 'Daily limit' }, return: next } };
+    root.stateNode.current = next;
+    translate(row);
+    assert.equal(row.firstElementChild.textContent, 'Daily limit');
+    assert.equal(row.lastElementChild.textContent, 'Resets in 1h');
+  });
+}
 
 test('App 2.29 quoted file pills retain file names without blocking unrelated buttons', async t => {
   const { document } = await fixture(t, `

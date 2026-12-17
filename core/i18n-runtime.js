@@ -459,6 +459,13 @@
         (el.matches('p.px-1[class~="pb-0.5"].text-secondary-foreground.leading-relaxed') && isPermissionQuestion(el))) return true;
 
     var testId = el.getAttribute('data-testid');
+    // The same label can be a group name, a bucket's displayName or a
+    // built-in window. Never send these fields through the global dictionary.
+    if (el.className && (el.classList.contains('!text-foreground') ||
+        (embeddedUi !== 'quota' && el.classList.contains('truncate') && el.parentElement?.classList.contains('grid')) ||
+        (el.classList.contains('whitespace-pre-wrap') && el.classList.contains('text-muted-foreground')) ||
+        (el.tagName === 'SPAN' && el.classList.contains('font-medium') && el.classList.contains('text-foreground'))) &&
+        el.closest('[data-testid="model-quota-panel"]')) return true;
     if (testId === 'model-selector-row-label' || testId === 'model-selector-row-label-text') return true;
     if (testId?.startsWith('conversation-project-') || testId === 'gemini-api-key-error' ||
         (testId === 'api-keys-status-badge' && el.getAttribute('role') === 'status') ||
@@ -479,8 +486,9 @@
       var disconnect = el.parentElement.nextElementSibling?.querySelector(':scope.flex-shrink-0 > button:last-child');
       if (disconnect && readOriginalAriaLabel(disconnect) === 'Disconnect ' + readOriginalText(el.firstChild)) return true;
     }
-    if (el.hasAttribute('data-ag-localization-skip') || (!embeddedUi && el.hasAttribute('data-markdown-root'))) return true;
-    if (CONTENT_TEST_IDS[testId] === 1 && !(embeddedUi && testId === 'planner-response-text') &&
+    var allowMarkdown = embeddedUi === 'resolver' || embeddedUi === 'suggestion';
+    if (el.hasAttribute('data-ag-localization-skip') || (!allowMarkdown && el.hasAttribute('data-markdown-root'))) return true;
+    if (CONTENT_TEST_IDS[testId] === 1 && !(allowMarkdown && testId === 'planner-response-text') &&
         !isCustomizationBreadcrumb(el)) return true;
     if (el.hasAttribute('data-quotable-inline') && (testId === 'entity-pill' ||
         (embeddedUi !== 'resolver' && (el.hasAttribute('data-uri') || el.classList.contains('context-scope-mention'))))) return true;
@@ -507,7 +515,7 @@
       }
       var classes = className.split(/\s+/);
       for (var ci = 0; ci < classes.length; ci++) {
-        if (!embeddedUi && CONTENT_CLASSES[classes[ci]] === 1) return true;
+        if (!allowMarkdown && CONTENT_CLASSES[classes[ci]] === 1) return true;
       }
     }
     return isRemoteMetadata(el, testId) || isCustomizationContent(el) || isMcpServerContent(el);
@@ -1195,9 +1203,6 @@
         el.closest('[data-testid="models-quota-section"]')) {
       return translateWeeklyQuotaExhaustion(text) ?? translateSingleUnit(text);
     }
-    if (/^\d+% left$/.test(text) && el?.closest('[data-testid="model-quota-panel"]')) {
-      return '剩余 ' + text.slice(0, -5);
-    }
     if (/^\d+ cookies?$/.test(text) && el?.closest('[data-testid="browser-site-data-site"][data-site]')) {
       return text.split(' ')[0] + ' 个 Cookie';
     }
@@ -1470,13 +1475,45 @@
   }
 
   function translateModelQuotaFragments(el) {
-    if (el?.tagName !== 'SPAN' || el.childNodes.length !== 2 ||
-        !el.closest('[data-testid="model-quota-panel"]')) return false;
-    var [number, suffix] = el.childNodes;
+    if (el?.tagName !== 'SPAN' || el.firstChild?.nodeType !== 3 || el.childNodes.length > 2) return false;
+    var number = el.firstChild;
+    var suffix = number.nextSibling;
     var count = readOriginalText(number);
-    if (!/^\d+$/.test(count || '') || readOriginalText(suffix) !== '% left') return false;
+    if (!count || !/^\d+(?:% left)?$/.test(count) || !el.closest('[data-testid="model-quota-panel"]')) return false;
+    if (!suffix && count.endsWith('% left') && el.parentElement.matches('.flex.justify-end, [data-testid="model-quota-panel"]')) {
+      writeLocalizedText(number, '剩余 ' + count.slice(0, -5), 'model-quota');
+      return true;
+    }
+    if (count.endsWith('% left') || readOriginalText(suffix) !== '% left') return false;
     writeLocalizedText(number, '剩余 ' + count, 'model-quota');
     writeLocalizedText(suffix, '%', 'model-quota');
+    return true;
+  }
+
+  function translateModelQuotaField(node) {
+    var el = node.parentElement;
+    if (el?.tagName !== 'SPAN' || !el.classList.contains('truncate') || el.childNodes.length !== 1 ||
+        !el.matches('[data-testid="model-quota-panel"] .grid > span.truncate') ||
+        isProtectedBoundary(el, 'quota') || getElementTranslationMode(el.parentElement) !== 2) return false;
+    var source = readOriginalText(node);
+    var countdown = source.match(/^(?:(.+), r|R)esets in (.+)$/);
+    var label = countdown ? countdown[1] || '' : source;
+    function confirmed(kind) {
+      return !el.dispatchEvent(new root.CustomEvent('agy-localization-quota-' + kind, {
+        detail: label, cancelable: true
+      }));
+    }
+    var timer = countdown && translatePickerQuota('Resets in ' + countdown[2]);
+    if (countdown && (!timer || !confirmed('timer'))) return false;
+    var translated = label;
+    var period = label.match(/^(\d+)([smhd]) limit$/);
+    if ((label === 'Weekly limit' || label === 'Daily limit' || period) && confirmed('period')) {
+      translated = period ? period[1] + ' ' + ({ s: '秒', m: '分钟', h: '小时', d: '天' })[period[2]] + '限额'
+        : label === 'Daily limit' ? '每日限额' : '周限额';
+    }
+    if (timer) translated += (label ? '，' : '') + timer;
+    if (translated === source) return false;
+    writeLocalizedText(node, translated, 'model-quota');
     return true;
   }
 
@@ -1665,7 +1702,7 @@
     while (node) {
       if (node.nodeType === 3) {
         if (!translateUserMessageClock(node) && !translateSideQuestionOriginText(node) &&
-            !translateResolvingLink(node)) restoreLocalizedText(node);
+            !translateResolvingLink(node) && !translateModelQuotaField(node)) restoreLocalizedText(node);
       }
       else if (!translateProtectedControl(node)) restoreLocalizedAttributes(node);
       node = walker.nextNode();
@@ -1704,7 +1741,7 @@
     var parent = node.parentElement || node.parentNode;
     var mode = parentMode === undefined ? getElementTranslationMode(parent) : parentMode;
     if (parent && (mode !== 2 || parent.tagName === 'INPUT' || parent.tagName === 'TEXTAREA')) {
-      if (mode !== 0 || (!translateUserMessageClock(node) && !translateResolvingLink(node) &&
+      if (mode !== 0 || (!translateUserMessageClock(node) && !translateResolvingLink(node) && !translateModelQuotaField(node) &&
           !translateOfficialPluginDescription(parent))) restoreLocalizedText(node);
       return;
     }

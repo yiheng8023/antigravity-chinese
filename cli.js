@@ -13,6 +13,7 @@ const { execSync } = require('child_process');
 const { getUnpackArgs, verifyUnpackedOutput } = require('./core/asar-unpack');
 const { patchSwarmFrames } = require('./core/swarm-frame-patch');
 const { installOfficialPluginDescriptionSourceCheck } = require('./core/official-plugin-description-source');
+const { installModelQuotaSourceCheck } = require('./core/model-quota-source');
 
 const PROJECT_ROOT = __dirname;
 const DICT_PATH = path.join(PROJECT_ROOT, 'dict', 'zh-CN.json');
@@ -213,7 +214,8 @@ function getBundleScript() {
   const dictContent = fs.readFileSync(DICT_PATH, 'utf-8');
   const runtimeContent = fs.readFileSync(RUNTIME_PATH, 'utf-8');
   const pluginDescriptions = fs.readFileSync(path.join(PROJECT_ROOT, 'dict/scoped/official-plugin-descriptions.json'), 'utf-8');
-  const checkPluginSource = `(${installOfficialPluginDescriptionSourceCheck})(${pluginDescriptions.trim()});`;
+  const sourceChecks = `(${installOfficialPluginDescriptionSourceCheck})(${pluginDescriptions.trim()});
+    (${installModelQuotaSourceCheck})();`;
 
   return `
 // --- Antigravity Chinese Localization Injection Start ---
@@ -223,7 +225,11 @@ function getBundleScript() {
     window.__AGY_I18N_DATA__.officialPluginDescriptions = ${pluginDescriptions.trim()};
     ${runtimeContent}
     if (window.top === window) {
-      require('electron').webFrame.executeJavaScript(${JSON.stringify(checkPluginSource)}).catch(() => {});
+      require('electron').webFrame.executeJavaScript(${JSON.stringify(sourceChecks)}).then(() => {
+        // An already mounted panel may have been scanned before the renderer was ready.
+        document.querySelectorAll('[data-testid="model-quota-panel"], [data-testid="plugin-suggestion-card"]')
+          .forEach(window.__AGY_TRANSLATE_EL__);
+      }).catch(() => {});
     }
   } catch(e) {
     console.error('[AGY-i18n] Runtime Injection Error:', e);
@@ -1404,6 +1410,7 @@ Antigravity 社区中文本地化工具 (Antigravity Chinese Localization)
 }
 
 module.exports = {
+  getBundleScript,
   getCandidateAsarPaths,
   findAsarPath,
   tryRecoverSwappedAsar,
