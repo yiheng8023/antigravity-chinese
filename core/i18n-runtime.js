@@ -205,6 +205,8 @@
 
   var I18N_DATA = (root && root.__AGY_I18N_DATA__) || { exact: {}, patterns: [] };
   var officialPluginDescriptions = I18N_DATA.officialPluginDescriptions;
+  var appsTitle = I18N_DATA.appsTitle && root.top === root && doc?.location?.hostname === '127.0.0.1' &&
+    (doc.location.protocol === 'https:' || (doc.location.protocol === 'http:' && doc.location.port)) && I18N_DATA.appsTitle;
   var defaultEngine = createI18nEngine(I18N_DATA);
   var exactDict = defaultEngine.exactDict;
   var patterns = defaultEngine.patterns;
@@ -1756,9 +1758,84 @@
     return value?.startsWith(prefix) ? '取消发送消息：' + value.slice(prefix.length) : null;
   }
 
+  // The sidebar, route title and iframe are separate from the Apps document.
+  // Never translate "Apps" as a general plugin, project or conversation name.
+  var appsPath = '/view/sidecar%2Fgoogle-cloud%2Fdashboard%3A%2F';
+  var appsLink = 'a[data-testid="plugin-sidebar-item"][data-sidecar-id="google-cloud/dashboard"][data-entry-key="google-cloud/dashboard:/"]';
+  function dashboardEntry(el) {
+    var item = el?.closest('[data-testid="plugin-sidebar-sortable-item"]');
+    if (!item || getElementTranslationMode(item.parentElement) !== 2) return null;
+    sourceContainers.add(item);
+    var link = item.querySelector(appsLink);
+    return link && link.origin === doc.location.origin && link.pathname === appsPath ? link : null;
+  }
+
+  function translateDashboardControl(el, testId) {
+    if (!appsTitle) return false;
+    if (testId === 'plugin-sidebar-more-button' && el.tagName === 'BUTTON' &&
+        readOriginalAriaLabel(el) === 'More options for Apps' && dashboardEntry(el)) {
+      writeLocalizedAttribute(el, 'aria-label', appsTitle[1] + '的更多选项');
+      return true;
+    }
+    if ((testId !== 'plugin-sidebar-item' && testId !== 'sidecar-iframe') ||
+        readOriginalAttribute(el, 'title') !== appsTitle[0]) return false;
+    if (testId === 'plugin-sidebar-item' && dashboardEntry(el) === el) {
+      writeLocalizedAttribute(el, 'title', appsTitle[1]);
+      return true;
+    }
+    if (testId === 'sidecar-iframe' && el.tagName === 'IFRAME' && el.dataset.sidecarLoopback === 'true') {
+      var slot = el.closest('[data-testid="sidecar-iframe-slot"]');
+      if (slot?.dataset.sidecarId === 'google-cloud/dashboard' && getElementTranslationMode(slot) === 2) {
+        writeLocalizedAttribute(el, 'title', appsTitle[1]);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function translateNavigationText(node) {
+    if (!appsTitle) return false;
+    var el = node.parentElement;
+    if (!el) return false;
+    var edit = textEdits.get(node);
+    var source = edit?.scope === 'navigation' ? readOriginalText(node) : node.nodeValue;
+    var value;
+    if (source === 'This computer' || source === '· This computer') {
+      if (el.matches('span.flex.text-muted-foreground.select-none.text-left.text-sm > span.flex-1.min-w-0.truncate:last-child')) {
+        var row = el.closest('[data-testid="conversation-row-sidebar"][data-subtext][data-cascade-id]');
+        if (row && el.childNodes.length === 1 && getElementTranslationMode(row.parentElement) === 2 &&
+            !el.closest('[contenteditable], [data-markdown-root], .prose, [data-testid="user-input-step"]') &&
+            !row.dispatchEvent(new root.CustomEvent('agy-localization-local-machine', { cancelable: true }))) {
+          value = source.replace('This computer', exactDict['This computer']);
+        }
+        // A remote device with the same label must stay in its original language.
+        if (row && !value) { restoreLocalizedText(node); return true; }
+      }
+    } else if (source === appsTitle[0]) {
+      if (el.parentElement?.matches(appsLink) && dashboardEntry(el) === el.parentElement) {
+        value = appsTitle[1];
+      } else if (doc.location.pathname === appsPath &&
+          el.matches('[data-testid="plugin-view-title-bar"] [data-testid="plugin-view-title-bar-title"]') &&
+          getElementTranslationMode(el.parentElement) === 2) {
+        value = appsTitle[1];
+      } else {
+        var tip = el.closest('[role="tooltip"][id]');
+        var link = tip && doc.querySelector(appsLink);
+        if (tip && link && tip.id === link.getAttribute('aria-describedby') &&
+            getElementTranslationMode(tip) === 2 && dashboardEntry(link) === link) value = appsTitle[1];
+      }
+    } else if (source === 'Apps - Antigravity' && el.tagName === 'TITLE' && el.parentElement === doc.head &&
+        doc.location.pathname === appsPath) value = appsTitle[1] + ' - Antigravity';
+    if (value) writeLocalizedText(node, value, 'navigation');
+    else if (edit?.scope === 'navigation') restoreLocalizedText(node);
+    else return false;
+    return true;
+  }
+
   // Only the accessible control label may change inside a protected editor/bubble.
   function translateProtectedControl(el) {
     var testId = el.getAttribute('data-testid');
+    if (translateDashboardControl(el, testId)) return true;
     if (testId === 'plugin-suggestion-card' || testId === 'plugin-suggestion-card-unavailable') sourceContainers.add(el);
     if (translateSideQuestionOriginAttributes(el) || translateSuggestionAttributes(el)) return true;
     var translated;
@@ -1792,7 +1869,7 @@
     var node = walker.nextNode();
     while (node) {
       if (node.nodeType === 3) {
-        if (!translateSideQuestionOriginText(node)) translateProtectedText(node);
+        if (!translateSideQuestionOriginText(node) && !translateNavigationText(node)) translateProtectedText(node);
       }
       else if (!translateProtectedControl(node)) restoreLocalizedAttributes(node);
       node = walker.nextNode();
@@ -1831,7 +1908,7 @@
 
   function translateTextNode(node, parentMode) {
     if (!node || node.nodeType !== 3) return;
-    if (translateSideQuestionOriginText(node)) return;
+    if (translateSideQuestionOriginText(node) || translateNavigationText(node)) return;
     var parent = node.parentElement || node.parentNode;
     var mode = parentMode === undefined ? getElementTranslationMode(parent) : parentMode;
     if (parent && (mode !== 2 || parent.tagName === 'INPUT' || parent.tagName === 'TEXTAREA')) {
@@ -2166,7 +2243,9 @@
         characterData: true,
         attributes: true,
         attributeFilter: TRANSLATABLE_ATTRS.concat('data-model-label', 'class', 'data-quotable-inline', 'data-uri', 'data-testid',
-          'contenteditable', 'data-lexical-editor', 'data-lexical-decorator', 'data-ag-localization-skip', 'data-card-name')
+          'contenteditable', 'data-lexical-editor', 'data-lexical-decorator', 'data-ag-localization-skip', 'data-card-name',
+          appsTitle ? ['data-sidecar-id', 'data-entry-key', 'data-sidecar-loopback', 'data-cascade-id',
+            'data-subtext', 'aria-describedby', 'href'] : [])
       });
       observing = true;
     }
@@ -2349,11 +2428,19 @@
     // A SPA route can reuse an unchanged breadcrumb node with a different role.
     if (doc.location.pathname !== observedDocumentPath) {
       observedDocumentPath = doc.location.pathname;
+      if (appsTitle) doc.querySelectorAll('head title, [data-testid="plugin-view-title-bar-title"], [role="tooltip"]').forEach(el => enqueueNode(el));
       var breadcrumbs = doc.querySelectorAll('[data-testid="breadcrumb-segment"]');
       for (var bi = 0; bi < breadcrumbs.length; bi++) enqueueNode(breadcrumbs[bi]);
     }
     for (var i = 0; i < mutations.length; i++) {
       var mutation = mutations[i];
+      if (appsTitle && mutation.type === 'attributes') {
+        if (mutation.target.getAttribute('data-testid') === 'plugin-sidebar-item') {
+          doc.querySelectorAll('[role="tooltip"]').forEach(el => enqueueNode(el));
+        } else if (mutation.attributeName === 'href' || mutation.attributeName === 'aria-describedby') {
+          continue;
+        }
+      }
       var owner = mutation.target.nodeType === 3 ? mutation.target.parentElement : mutation.target;
       // Even the nested card action is within eight elements of its owner.
       // Do not walk deep answer trees for unrelated mutations.

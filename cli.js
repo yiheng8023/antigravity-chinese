@@ -214,6 +214,7 @@ function getBundleScript() {
   const dictContent = fs.readFileSync(DICT_PATH, 'utf-8');
   const runtimeContent = fs.readFileSync(RUNTIME_PATH, 'utf-8');
   const pluginDescriptions = fs.readFileSync(path.join(PROJECT_ROOT, 'dict/scoped/official-plugin-descriptions.json'), 'utf-8');
+  const appsTitle = require('./dict/scoped/google-cloud-apps.json').title;
   const sourceChecks = `(${installOfficialPluginDescriptionSourceCheck})(${pluginDescriptions.trim()});
     (${installUiSourceChecks})();`;
 
@@ -223,11 +224,12 @@ function getBundleScript() {
   try {
     window.__AGY_I18N_DATA__ = ${dictContent.trim()};
     window.__AGY_I18N_DATA__.officialPluginDescriptions = ${pluginDescriptions.trim()};
+    window.__AGY_I18N_DATA__.appsTitle = ${JSON.stringify(appsTitle)};
     ${runtimeContent}
     if (window.top === window) {
       require('electron').webFrame.executeJavaScript(${JSON.stringify(sourceChecks)}).then(() => {
         // An already mounted panel may have been scanned before the renderer was ready.
-        document.querySelectorAll('[data-testid="model-quota-panel"], [data-testid="plugin-suggestion-card"], [data-testid="plugin-suggestion-card-unavailable"]')
+        document.querySelectorAll('[data-testid="model-quota-panel"], [data-testid="plugin-suggestion-card"], [data-testid="plugin-suggestion-card-unavailable"], [data-testid="conversation-row-sidebar"][data-subtext] span.flex-1.truncate')
           .forEach(window.__AGY_TRANSLATE_EL__);
       }).catch(() => {});
     }

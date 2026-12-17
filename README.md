@@ -18,11 +18,11 @@
 > [!IMPORTANT]
 > **兼容公告（2026-12-17）**
 >
-> [汉化工具 v3.3.73](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.73) **可直接用于 Antigravity 桌面版 2.41.2 和 2.41.1**。更新后若界面或插件简介恢复英文，请完全退出客户端，再按下方步骤重新安装桌面汉化。仍在使用 **2.40.1** 的用户可直接使用 [v3.3.72](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.72)。详见 [Windows x64 兼容性核查](docs/maintenance/antigravity-2.40.1.md)。
+> [汉化工具 v3.3.74](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.74) 适配 **Antigravity 桌面版 2.41.2**。更新后若界面恢复英文，请完全退出客户端，再重新安装桌面汉化。使用 2.41.1 或 2.40.1 的用户可分别使用 [v3.3.73](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.73) 和 [v3.3.72](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.72)。
 
-当前版本 **v3.3.73** 面向 **Antigravity App 2.41.2 / VS Code 扩展 1.14.0**。本轮补译方案和额度刷新、模型选择、上传限制、Google Drive 引导、MCP 组织策略和设置导入，并修复桌面插件市场通过本机 HTTP 加载时已收录的官方及合作伙伴插件简介仍显示英文的问题。
+当前版本 **v3.3.74** 面向 **Antigravity App 2.41.2 / VS Code 扩展 1.14.0**。桌面端补译了 Google Cloud「应用」入口、连接引导、刷新提示和会话侧栏的本机位置。已部署应用的名称、项目名和远程设备名称保留原文。
 
-**尚未发布的源码改动**包括 [macOS 更新验签提示与复测步骤](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤)，以及[额度面板、链接引用和会话推荐卡的汉化修正](docs/maintenance/antigravity-2.41.2.md#界面汉化候选版)。这两项均未收录在 v3.3.73 发行包中。
+桌面和扩展同时修正了额度周期与倒计时、链接加载状态和会话推荐卡的翻译。详见[验证记录](docs/maintenance/antigravity-2.41.2.md)和 [macOS 更新复测步骤](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤)。
 
 这是社区开源项目，提供桌面客户端与 VS Code 扩展的本地中文补丁、备份还原，以及可选的中文交互插件。Google 官方及合作伙伴目录中已核实的短介绍，在市场、精选、已安装、详情和设置中复用同一译文。插件名、发布者提供的命令与技能说明、自定义内容和未匹配的完整字段按原文显示。界面与安装验证见 [2.35.0 维护记录](docs/maintenance/antigravity-2.35.0.md)。Linux 便携路径支持见 [Linux 便携安装维护记录](docs/maintenance/linux-portable-install.md)。
 
@@ -51,7 +51,7 @@ node cli.js install
 
 `install` 自动检测桌面客户端及 VS Code 扩展，处理已安装的组件。Windows 可双击 `install.bat`；macOS/Linux 可运行 `bash install.sh`。这两个脚本还会安装可选的社区中文插件。
 
-**macOS 桌面更新。** 桌面汉化会对应用进行本地临时签名（ad-hoc）。源码版安装器在备份前会提示应用内更新的验签风险，v3.3.73 尚无这条提示。在 Apple Silicon 上从 2.33.1 更新至 2.34.0 时，有用户遇到更新已下载、安装时签名验证失败的情况。遇到此提示，请保存工作并退出应用，从官方 DMG 重新安装完整的 Antigravity App，启动核对版本后再应用适配该版本的汉化。仅还原 `app.asar` 无法恢复整个应用的 Google 签名。[官方下载](https://antigravity.google/download) · [复现记录 #12](https://github.com/yiheng8023/antigravity-chinese/issues/12)
+**macOS 桌面更新。** 桌面汉化会对应用进行本地临时签名（ad-hoc）。从 v3.3.74 起，安装器会在备份前提示应用内更新的验签风险。在 Apple Silicon 上从 2.33.1 更新至 2.34.0 时，有用户遇到更新已下载、安装时签名验证失败的情况。遇到此提示，请保存工作并退出应用，从官方 DMG 重新安装完整的 Antigravity App，启动核对版本后再应用适配该版本的汉化。仅还原 `app.asar` 无法恢复整个应用的 Google 签名。[官方下载](https://antigravity.google/download) · [复现记录 #12](https://github.com/yiheng8023/antigravity-chinese/issues/12)
 
 ```bash
 node cli.js status
@@ -92,7 +92,7 @@ bash uninstall.sh --path "$HOME/Applications/Portable/Antigravity"
 
 ```bash
 npm run build:dict
-# 运行全套自动化测试（聚合 13 套测试入口）
+# 运行全套自动化测试（聚合 14 套测试入口）
 npm test
 npm run audit
 npm run audit:ui -- --bundle "<official-main.js>" --catalog "<i18n/en.json>"

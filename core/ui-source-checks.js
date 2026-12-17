@@ -52,6 +52,29 @@ function installUiSourceChecks(webview = false) {
 
   document.addEventListener('agy-localization-quota-period', checkQuota, true);
   document.addEventListener('agy-localization-quota-timer', checkQuota, true);
+  if (!webview) document.addEventListener('agy-localization-local-machine', event => {
+    const row = event.target;
+    const id = row.getAttribute?.('data-cascade-id');
+    if (!id || !row.matches('[data-testid="conversation-row-sidebar"]')) return;
+    // 2.41.2 uses the same subtitle field for the local machine and for
+    // arbitrary remote names. Only accept this conversation's cached
+    // location selector, without calling providers or reading device names.
+    if (hasCurrentSource(row, fiber => {
+      let component = fiber.return;
+      for (let i = 0; component && i < 18; i++, component = component.return) {
+        if (component.memoizedProps?.cascadeId !== id) continue;
+        let hook = component.memoizedState;
+        for (let j = 0; hook && j < 640; j++, hook = hook.next) {
+          const selector = hook.memoizedState?.[0];
+          const args = selector?._argsCache;
+          if (args?.length !== 4 || args[2] !== id || args[3] !== 'local') continue;
+          const result = selector._resultCache;
+          if (result?.isSet && result.value?.id === 'local' && result.value.kind === 'machine') return true;
+        }
+      }
+      return false;
+    })) event.preventDefault();
+  }, true);
   document.addEventListener('agy-localization-suggestion-error', event => {
     const el = event.target;
     if (typeof event.detail !== 'string' || el.getAttribute?.('data-testid') !== 'plugin-suggestion-card-unavailable') return;

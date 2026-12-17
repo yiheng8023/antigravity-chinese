@@ -2610,6 +2610,105 @@ test('2.41.2 inline resolver only enters a non-editable Lexical decorator inside
   assert.equal(label.textContent, 'Resolving link…');
 });
 
+const appsPath = '/view/sidecar%2Fgoogle-cloud%2Fdashboard%3A%2F';
+
+test('2.41.2 Apps link, tooltip, panel and page titles require the Google Cloud dashboard', async t => {
+  const entry = `<div data-testid="plugin-sidebar-sortable-item">
+    <a data-testid="plugin-sidebar-item" data-sidecar-id="google-cloud/dashboard" data-entry-key="google-cloud/dashboard:/"
+       title="Apps" aria-describedby="tip" href="${appsPath}"><span class="truncate">Apps</span></a>
+    <button data-testid="plugin-sidebar-more-button" aria-label="More options for Apps"></button></div>`;
+  const { document, window } = await fixture(t, entry + `
+    <div role="tooltip" id="tip">Apps</div>
+    <div data-testid="plugin-view-title-bar"><span data-testid="plugin-view-title-bar-title">Apps</span></div>
+    <div data-testid="sidecar-iframe-slot" data-sidecar-id="google-cloud/dashboard">
+      <iframe data-testid="sidecar-iframe" data-sidecar-loopback="true" title="Apps"></iframe></div>
+    <div id="other">${entry.replace('google-cloud/dashboard', 'other/dashboard')}</div>
+    <div id="chat" data-markdown-root>${entry}</div><div role="tooltip" id="otherTip">Apps</div>
+    <div data-testid="conversation-row-sidebar" id="user">Apps</div>`, {
+    desktopBundle: true, url: 'http://127.0.0.1:1500' + appsPath,
+    beforeStart(doc) { doc.title = 'Apps - Antigravity'; }
+  });
+  const find = sel => document.querySelector(sel);
+  const header = find('[data-testid="plugin-view-title-bar-title"]');
+  assert.equal(find('a span').textContent, '应用');
+  assert.equal(find('a').title, '应用');
+  assert.equal(find('a').getAttribute('href'), appsPath);
+  assert.equal(find('button').getAttribute('aria-label'), '应用的更多选项');
+  assert.equal(find('#tip').textContent, '应用');
+  assert.equal(header.textContent, '应用');
+  assert.equal(document.title, '应用 - Antigravity');
+  assert.equal(find('iframe').title, '应用');
+  for (const selector of ['#other a', '#chat a', '#otherTip', '#user']) assert.equal(find(selector).textContent, 'Apps');
+  assert.equal(find('#other button').getAttribute('aria-label'), 'More options for Apps');
+  find('a').href = 'https://example.org' + appsPath;
+  find('iframe').dataset.sidecarLoopback = 'false';
+  await settle(window);
+  assert.equal(find('a').textContent, 'Apps');
+  assert.equal(find('#tip').textContent, 'Apps');
+  assert.equal(find('iframe').title, 'Apps');
+  find('a').href = appsPath;
+  find('iframe').dataset.sidecarLoopback = 'true';
+  await settle(window);
+  assert.equal(find('a').textContent, '应用');
+  assert.equal(find('#tip').textContent, '应用');
+  assert.equal(find('iframe').title, '应用');
+  window.history.pushState({}, '', '/view/other');
+  find('a').setAttribute('data-sidecar-id', 'third-party/dashboard');
+  await settle(window);
+  assert.equal(header.textContent, 'Apps');
+  assert.equal(document.title, 'Apps - Antigravity');
+  assert.equal(find('a').textContent, 'Apps');
+  assert.equal(find('a').title, 'Apps');
+  assert.equal(find('button').getAttribute('aria-label'), 'More options for Apps');
+  assert.equal(find('#tip').textContent, 'Apps');
+});
+
+test('Apps labels are left alone on a forwarded Webview or a non-Hub page', async t => {
+  for (const options of [{ webview: true }, { desktopBundle: true }]) {
+    const { document } = await fixture(t, `
+      <div data-testid="plugin-sidebar-sortable-item">
+        <a data-testid="plugin-sidebar-item" data-sidecar-id="google-cloud/dashboard" data-entry-key="google-cloud/dashboard:/"
+           title="Apps" href="${appsPath}"><span>Apps</span></a>
+      </div>
+      <div data-testid="plugin-view-title-bar"><span data-testid="plugin-view-title-bar-title">Apps</span></div>`,
+    { ...options, url: 'https://forwarded.example.org' + appsPath });
+    assert.equal(document.querySelector('a').title, 'Apps');
+    assert.ok(Array.from(document.querySelectorAll('span')).every(el => el.textContent === 'Apps'));
+  }
+});
+
+test('2.41.2 sidebar translates only local machine subtitles, even with identical project and device names', async t => {
+  const row = (id, project = '') => `<div data-testid="conversation-row-sidebar" data-cascade-id="${id}" data-subtext="This computer">
+    <span class="truncate text-left">This computer</span>
+    <span class="flex text-muted-foreground select-none text-left text-sm">${project}<span class="flex-1 min-w-0 truncate">${project ? '· ' : ''}This computer</span></span>
+    </div>`;
+  const { document, window } = await fixture(t, row('local1') + row('local2', '<span class="min-w-0 truncate">This computer</span>') +
+    row('remote') + row('unverified') + row('unrelated') + '<div data-markdown-root>' + row('markdown') + '</div>', {
+    desktopBundle: true, url: 'http://127.0.0.1:1500/',
+    beforeStart(doc) {
+      for (const el of doc.querySelectorAll('[data-cascade-id]')) {
+        const id = el.dataset.cascadeId;
+        if (id === 'unverified') continue;
+        const root = { tag: 3, stateNode: {} };
+        root.stateNode.current = root;
+        const location = id === 'remote' ? 'office' : 'local';
+        const state = { _argsCache: [{}, () => {}, id === 'unrelated' ? 'other' : id, location],
+          _resultCache: { isSet: true, value: { id: location, kind: 'machine' } } };
+        el.__reactFiber$fixture = { stateNode: el, return: { memoizedProps: { cascadeId: id },
+          memoizedState: { memoizedState: [state] }, return: root } };
+      }
+    }
+  });
+  const rows = Array.from(document.querySelectorAll('[data-cascade-id]'));
+  const labels = () => rows.map(el => el.querySelector('.flex-1').textContent);
+  assert.deepEqual(labels(), ['此电脑', '· 此电脑', 'This computer', 'This computer', 'This computer', 'This computer']);
+  assert.ok(rows.every(el => el.firstElementChild.textContent === 'This computer'));
+  assert.equal(rows[1].querySelector('span.min-w-0:not(.flex-1)').textContent, 'This computer');
+  rows[0].setAttribute('data-cascade-id', 'remote');
+  await settle(window);
+  assert.equal(labels()[0], 'This computer');
+});
+
 test('App 2.29 quoted file pills retain file names without blocking unrelated buttons', async t => {
   const { document } = await fixture(t, `
     <button class="inline-pill" data-uri="file:///workspace/Settings" data-quotable-inline

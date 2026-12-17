@@ -18,11 +18,11 @@
 > [!IMPORTANT]
 > **Compatibility notice (2026-12-17)**
 >
-> [Localization tool v3.3.73](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.73) **works with Antigravity Desktop 2.41.2 and 2.41.1**. If the interface or plugin summaries revert to English after updating, quit the app completely and reinstall the desktop patch using the steps below. Desktop **2.40.1** users can still use [v3.3.72](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.72). See the [Windows x64 compatibility checks](docs/maintenance/antigravity-2.40.1.md).
+> [Localization tool v3.3.74](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.74) targets **Antigravity Desktop 2.41.2**. If the interface reverts to English after updating, quit the app completely and reinstall the desktop patch. For 2.41.1 use [v3.3.73](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.73). For 2.40.1 use [v3.3.72](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.72).
 
-**v3.3.73** targets **Antigravity App 2.41.2 / VS Code extension 1.14.0**. It adds translations for plan and quota refresh, model selection, upload limits, Google Drive prompts, organization policies in the MCP Store and settings import. It also restores translations for known official and partner plugin summaries when the desktop marketplace loads over local HTTP.
+**v3.3.74** targets **Antigravity App 2.41.2 / VS Code extension 1.14.0**. On desktop it translates the Google Cloud Apps entry, connection card, Refresh tooltip and local computer label in the conversation sidebar. Deployed app names, projects and remote device names stay in their original language.
 
-**Unreleased changes** include a [macOS update verification warning and test instructions](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤) and [localization fixes for quota panels, inline references, and plugin suggestions in chat](docs/maintenance/antigravity-2.41.2.md#界面汉化候选版). The v3.3.73 release predates both changes.
+Both clients include fixes for quota periods and countdowns, link loading messages and plugin suggestions in chat. See the [verification notes](docs/maintenance/antigravity-2.41.2.md) and [macOS update test instructions](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤).
 
 This community project provides local Chinese patches, backup and restore for the desktop app and VS Code extension, plus an optional Chinese interaction plugin. Verified summaries from the Google and partner catalogs use the same translation in Featured, Marketplace, Installed, plugin details, and settings. Plugin names, publisher-authored command and skill instructions, custom content, and unmatched fields retain their original text. See the [2.35.0 maintenance record](docs/maintenance/antigravity-2.35.0.md) for UI and installation coverage and the [Linux portable installation record](docs/maintenance/linux-portable-install.md) for portable path support.
 
@@ -51,7 +51,7 @@ node cli.js install
 
 `install` detects the desktop app and VS Code extension and handles installed components. Windows users can run `install.bat`; macOS/Linux users can run `bash install.sh`. These wrapper scripts also install the optional community plugin.
 
-**macOS desktop updates.** The desktop patch applies a local ad-hoc signature to the app. The source installer warns about potential update verification failures before creating a backup. This warning is pending release after v3.3.73. An Apple Silicon user updating from 2.33.1 to 2.34.0 reported that the update downloaded but failed signature verification during installation. If this happens, save your work, quit the app and reinstall the complete Antigravity App from the official DMG. Launch it and confirm the version before applying a compatible localization patch. Restoring `app.asar` alone cannot restore Google's signature for the whole app. [Official download](https://antigravity.google/download) · [Reproduction in #12](https://github.com/yiheng8023/antigravity-chinese/issues/12)
+**macOS desktop updates.** The desktop patch applies a local ad-hoc signature to the app. Starting in v3.3.74, the installer warns about potential update verification failures before creating a backup. An Apple Silicon user updating from 2.33.1 to 2.34.0 reported that the update downloaded but failed signature verification during installation. If this happens, save your work, quit the app and reinstall the complete Antigravity App from the official DMG. Launch it and confirm the version before applying a compatible localization patch. Restoring `app.asar` alone cannot restore Google's signature for the whole app. [Official download](https://antigravity.google/download) · [Reproduction in #12](https://github.com/yiheng8023/antigravity-chinese/issues/12)
 
 ```bash
 node cli.js status
@@ -92,7 +92,7 @@ Edit dictionary sources under `dict/src/`. Both `dict/zh-CN.json` and `dist/zh-C
 
 ```bash
 npm run build:dict
-# Run all automated tests (aggregating 13 test suites)
+# Run all automated tests (aggregating 14 test suites)
 npm test
 npm run audit
 npm run audit:ui -- --bundle "<official-main.js>" --catalog "<i18n/en.json>"
