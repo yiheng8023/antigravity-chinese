@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { execSync } = require('child_process');
+const { execSync, execFileSync } = require('child_process');
 const { isAsarPatched, getAsarFingerprint } = require('../cli');
 const asar = require('@electron/asar');
 
@@ -23,11 +23,31 @@ function assert(condition, message) {
 }
 
 const testDir = path.join(os.tmpdir(), `agy_test_asar_${Date.now()}`);
-const resourcesDir = path.join(testDir, 'resources');
+const appDir = process.platform === 'darwin' ? path.join(testDir, 'Antigravity.app') : testDir;
+const resourcesDir = process.platform === 'darwin'
+  ? path.join(appDir, 'Contents', 'Resources')
+  : path.join(appDir, 'resources');
 const mockSrcDir = path.join(testDir, 'src_mock');
 const asarPath = path.join(resourcesDir, 'app.asar');
 const backupPath = path.join(resourcesDir, 'app.asar.bak');
 const cliPath = path.join(__dirname, '..', 'cli.js');
+function runCliAndCheckUpdateNotice(command) {
+  const output = execFileSync(process.execPath, [cliPath, command, '--path', appDir], {
+    encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']
+  });
+  const marker = '[macOS 更新提示]';
+  if (process.platform !== 'darwin' || command !== 'install') {
+    assert(!output.includes(marker), `${command} 不显示无关的 macOS 安装提示`);
+    return;
+  }
+  const start = output.indexOf(marker);
+  const backup = output.indexOf('[2/5]');
+  assert(start >= 0 && start < backup && start === output.lastIndexOf(marker),
+    'macOS 每次安装在备份前提示一次更新风险');
+  const notice = output.slice(start, backup);
+  assert(['临时签名', '应用内更新', '验签失败', 'https://antigravity.google/download', 'DMG', 'restore', 'Google 签名']
+    .every(text => notice.includes(text)), '提示说明更新风险、官方恢复途径和 restore 的限制');
+}
 const asarBin = path.join(__dirname, '..', 'node_modules', '.bin', os.platform() === 'win32' ? 'asar.cmd' : 'asar');
 const asarCli = fs.existsSync(asarBin) ? `"${asarBin}"` : 'npx -y @electron/asar@3.2.14';
 
@@ -100,7 +120,7 @@ try {
   assert(!isAsarPatched(asarPath), '初始版本 A 确认为原生未修改状态');
 
   // 3. 首次执行 install
-  execSync(`node "${cliPath}" install --path "${testDir}"`, { stdio: 'ignore' });
+  runCliAndCheckUpdateNotice('install');
   assert(fs.existsSync(backupPath), '首次安装成功生成纯净备份 app.asar.bak (版本 A)');
   assert(isAsarPatched(asarPath), '首次安装后当前 ASAR 处于汉化状态');
   asar.uncache(asarPath);
@@ -120,7 +140,7 @@ try {
 
   // 4. 【P0 关键用例】二次重复执行 install (验证绝不把已打补丁的 ASAR 存为备份)
   console.log('🔄 执行二次重复 install...');
-  execSync(`node "${cliPath}" install --path "${testDir}"`, { stdio: 'ignore' });
+  runCliAndCheckUpdateNotice('install');
   assert(isAsarPatched(asarPath), '二次安装后仍然处于汉化状态');
   asar.uncache(asarPath);
   assert(asar.extractFile(asarPath, path.join('dist', 'preload.js')).toString() === firstPreload,
@@ -129,7 +149,7 @@ try {
     '重复安装的 main.js 必须字节一致，Swarm 加载器不重复累积');
 
   // 执行 restore 并验证是否 100% 回滚为纯净版本 A
-  execSync(`node "${cliPath}" restore --path "${testDir}"`, { stdio: 'ignore' });
+  runCliAndCheckUpdateNotice('restore');
   assert(!isAsarPatched(asarPath), '二次安装后执行 restore，成功恢复为未打补丁状态');
 
   const unpackDirA = path.join(testDir, 'unpack_A');
@@ -152,15 +172,15 @@ contextBridge.exposeInMainWorld('api', { version: 'B_UPSTREAM_NEW' });
   assert(!isAsarPatched(asarPath), '官方新版本 B 已覆盖为原生未打补丁状态');
 
   // 在版本 B 上执行 install
-  execSync(`node "${cliPath}" install --path "${testDir}"`, { stdio: 'ignore' });
+  runCliAndCheckUpdateNotice('install');
   assert(isAsarPatched(asarPath), '版本 B 注入汉化成功');
 
   // 再次在版本 B 上重复执行 install
-  execSync(`node "${cliPath}" install --path "${testDir}"`, { stdio: 'ignore' });
+  runCliAndCheckUpdateNotice('install');
   assert(isAsarPatched(asarPath), '版本 B 重复安装保持有效');
 
   // 执行 restore，必须 100% 还原为官方版本 B（绝不能退回历史旧版本 A！）
-  execSync(`node "${cliPath}" restore --path "${testDir}"`, { stdio: 'ignore' });
+  runCliAndCheckUpdateNotice('restore');
   assert(!isAsarPatched(asarPath), '版本 B restore 后恢复为未修改状态');
 
   const unpackDirB = path.join(testDir, 'unpack_B');
@@ -171,7 +191,7 @@ contextBridge.exposeInMainWorld('api', { version: 'B_UPSTREAM_NEW' });
   // 6. 【P1 专项验证】在留存旧备份时，官方后台静默升级为全新原生版本 C，此时直接执行 restore，绝不能将新版本 C 降级覆盖为旧备份！
   console.log('\n📦 【阶段 3】模拟留存旧备份时官方静默推送新版 C，直接执行 restore 防降级验证...');
   // 先打上补丁建立基准备份
-  execSync(`node "${cliPath}" install --path "${testDir}"`, { stdio: 'ignore' });
+  runCliAndCheckUpdateNotice('install');
   assert(isAsarPatched(asarPath), '版本 B 汉化就绪，存在有效备份');
 
   // 模拟官方静默升级为全新版本 C (覆盖 asar 为原生未修改状态，保留旧 bak)
@@ -184,7 +204,7 @@ contextBridge.exposeInMainWorld('api', { version: 'C_SILENT_UPGRADE_NEW' });
   assert(!isAsarPatched(asarPath), '官方新版本 C 已静默覆盖为原生未打补丁状态');
 
   // 此时直接执行 restore
-  execSync(`node "${cliPath}" restore --path "${testDir}"`, { stdio: 'ignore' });
+  runCliAndCheckUpdateNotice('restore');
 
   // 验证当前 asar 仍 100% 为版本 C，绝未被旧 bak 降级覆盖！
   const unpackDirC = path.join(testDir, 'unpack_C');
@@ -197,13 +217,13 @@ contextBridge.exposeInMainWorld('api', { version: 'C_SILENT_UPGRADE_NEW' });
 
   // Case A: 旧版纯净 bak 且无 .fingerprint 文件，当前仍是已汉化版本，执行 restore 成功还原并补齐指纹
   // 先打补丁
-  execSync(`node "${cliPath}" install --path "${testDir}"`, { stdio: 'ignore' });
+  runCliAndCheckUpdateNotice('install');
   assert(isAsarPatched(asarPath), 'Case A: 汉化就绪');
   // 人为删除 .fingerprint 文件以模拟历史旧版本升级上来的遗留状态
   if (fs.existsSync(bakFpPath)) fs.rmSync(bakFpPath, { force: true });
   assert(!fs.existsSync(bakFpPath), 'Case A: 已成功模拟历史缺失 fingerprint 文件状态');
   // 执行 restore
-  execSync(`node "${cliPath}" restore --path "${testDir}"`, { stdio: 'ignore' });
+  runCliAndCheckUpdateNotice('restore');
   assert(!isAsarPatched(asarPath), '【AG-02 Case A 验证通过】缺失 fingerprint 的纯净备份成功执行还原，未打补丁状态恢复');
   assert(fs.existsSync(bakFpPath), '【AG-02 Case A 验证通过】自适应迁移策略成功补齐并持久化 fingerprint 凭据');
 
@@ -223,7 +243,7 @@ contextBridge.exposeInMainWorld('api', { version: 'D_OFFICIAL_NEW_PRISTINE' });
   assert(!isAsarPatched(asarPath), 'Case B: 官方版本 D 已就绪');
 
   // 此时无 fingerprint 文件，执行 restore
-  execSync(`node "${cliPath}" restore --path "${testDir}"`, { stdio: 'ignore' });
+  runCliAndCheckUpdateNotice('restore');
 
   // 验证当前 asar 仍 100% 为版本 D，绝未被旧 bak 降级覆盖！
   const unpackDirD = path.join(testDir, 'unpack_D');
@@ -257,7 +277,7 @@ contextBridge.exposeInMainWorld('api', { version: 'D_OFFICIAL_NEW_PRISTINE' });
   assert(fs.existsSync(swapOldPath), '模拟突发断电：磁盘仅留存 app.asar.swap-old 孤儿文件');
 
   // 调用 node cli.js status 触发冷启动自愈
-  execSync(`node "${cliPath}" status --path "${testDir}"`, { stdio: 'ignore' });
+  runCliAndCheckUpdateNotice('status');
   assert(fs.existsSync(asarPath), '【冷启动自愈验证通过】CLI 自动识别孤儿 swap-old 并成功将其满血复原为 app.asar！');
   assert(!fs.existsSync(swapOldPath), '【冷启动自愈验证通过】孤儿 swap-old 文件已被自动清理干净！');
   const asarRecoveredFp = getAsarFingerprint(asarPath);

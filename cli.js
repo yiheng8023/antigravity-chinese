@@ -574,6 +574,12 @@ function install(customPath) {
 
   const asarPath = preflight.asarPath;
 
+  if (os.platform() === 'darwin') {
+    console.log('\n⚠️ [macOS 更新提示] 桌面汉化使用本地临时签名，应用内更新下载后可能验签失败。');
+    console.log('   如遇此问题，请保存工作并退出应用，从 https://antigravity.google/download 下载官方 DMG，重新安装完整应用。');
+    console.log('   启动并确认新版本后再安装对应汉化。仅用 restore 还原 app.asar 无法恢复整个应用的 Google 签名。');
+  }
+
   // 只有在未指定 customPath（即针对当前本机默认宿主安装）时，才检测并征求用户同意后安全退出客户端
   if (!customPath && isProcessRunning()) {
     if (isProtectedEnvironment()) {
