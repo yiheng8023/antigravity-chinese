@@ -1,0 +1,21 @@
+{
+  "title": ["Apps", "应用"],
+  "refresh": ["Refresh", "刷新"],
+  "dismiss": ["Dismiss", "关闭"],
+  "card": {
+    ".onboard-head > h2.onboard-title": {
+      "Publish live apps": "发布在线应用"
+    },
+    ".onboard-head > p.onboard-sub": {
+      "Connect Google Cloud to see and manage apps deployed from chat.": "连接 Google Cloud，即可查看和管理从对话中部署的应用。"
+    },
+    "ul.onboard-list > li.onboard-item > span": {
+      "Instant shareable HTTPS URLs": "即时获取可分享的 HTTPS 网址",
+      "Cloud Run hosting, database & Sign-In": "提供 Cloud Run 托管、数据库和登录功能",
+      "Use your project or 10 no-cost apps, no card": "可使用自己的项目，也可免费部署 10 个应用，无需信用卡"
+    },
+    ".onboard-actions > button.btn": {
+      "Connect Google Cloud": "连接 Google Cloud"
+    }
+  }
+}

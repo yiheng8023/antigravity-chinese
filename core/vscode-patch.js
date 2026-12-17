@@ -13,6 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
+const { installUiSourceChecks } = require('./ui-source-checks');
 
 // 高优先级精准精修词库映射
 const VSCODE_TRANSLATION_MAP = {
@@ -187,6 +188,7 @@ function getI18nBundleScript() {
 (function() {
   try {
     window.__AGY_I18N_DATA__ = ${dictContent.trim()};
+    (${installUiSourceChecks})(true);
     ${runtimeContent}
   } catch(e) {
     console.error('[AGY-i18n] Runtime Injection Error:', e);

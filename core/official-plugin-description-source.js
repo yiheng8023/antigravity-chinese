@@ -36,10 +36,16 @@ function installOfficialPluginDescriptionSourceCheck(descriptions) {
     const props = owner?.memoizedProps;
     if (props?.description !== source || props.name !== card.getAttribute('data-card-name')) return false;
 
-    // The catalog renderer passes the shown entry's canonical ID to the card.
-    if (card.closest('[data-testid="customizations-marketplace"]')) {
-      return (props.to === '/customizations/marketplaces/$marketplace/plugins/$pluginId' ||
-        props.to === '/customizations/plugins/$pluginId') && hasCatalogOrigin(props.search, entry);
+    // The recommendation and marketplace renderers pass the shown entry's
+    // canonical ID to the card. An ancestor's plugins cannot prove its origin.
+    const suggestion = card.parentElement?.getAttribute('data-testid') === 'plugin-suggestion-card';
+    if (suggestion || card.closest('[data-testid="customizations-marketplace"]')) {
+      if (!hasCatalogOrigin(props.search, entry)) return false;
+      if (suggestion && props.params?.marketplace != null && props.params.marketplace !== props.search.marketplace) return false;
+      if (props.to === '/customizations/marketplaces/$marketplace/plugins/$pluginId') {
+        return !suggestion || props.params?.pluginId == null || props.params.pluginId === entry.plugin;
+      }
+      return props.to === '/customizations/plugins/$pluginId';
     }
     if (!card.closest('[data-testid="customizations-installed"] [data-testid="customizations-installed-plugins"]')) return false;
     for (let list = owner.return; list; list = list.return) {

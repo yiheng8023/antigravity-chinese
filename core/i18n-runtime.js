@@ -205,6 +205,8 @@
 
   var I18N_DATA = (root && root.__AGY_I18N_DATA__) || { exact: {}, patterns: [] };
   var officialPluginDescriptions = I18N_DATA.officialPluginDescriptions;
+  var appsTitle = I18N_DATA.appsTitle && root.top === root && doc?.location?.hostname === '127.0.0.1' &&
+    (doc.location.protocol === 'https:' || (doc.location.protocol === 'http:' && doc.location.port)) && I18N_DATA.appsTitle;
   var defaultEngine = createI18nEngine(I18N_DATA);
   var exactDict = defaultEngine.exactDict;
   var patterns = defaultEngine.patterns;
@@ -439,10 +441,10 @@
     return el.getAttribute('dir') === 'rtl' || (!category && icon === 'terminal');
   }
 
-  function isProtectedBoundary(el) {
+  function isProtectedBoundary(el, embeddedUi, cardField) {
     if (IGNORED_TAGS[el.tagName]) return true;
-    if (el.isContentEditable || el.getAttribute('contenteditable') === '' ||
-        el.getAttribute('contenteditable') === 'true' || el.getAttribute('contenteditable') === 'plaintext-only') return true;
+    if (embeddedUi !== 'resolver-host' && (el.isContentEditable || el.getAttribute('contenteditable') === '' ||
+        el.getAttribute('contenteditable') === 'true' || el.getAttribute('contenteditable') === 'plaintext-only')) return true;
     if (isModelSelectorBoundary(el)) return true;
     if (el.tagName === 'SPAN' && el.classList.contains('truncate') &&
         (el.parentElement?.matches('[data-testid="model-selector-mode-pill"], [data-testid="customizations-environment-switcher"]') ||
@@ -459,6 +461,13 @@
         (el.matches('p.px-1[class~="pb-0.5"].text-secondary-foreground.leading-relaxed') && isPermissionQuestion(el))) return true;
 
     var testId = el.getAttribute('data-testid');
+    // The same label can be a group name, a bucket's displayName or a
+    // built-in window. Never send these fields through the global dictionary.
+    if (el.className && (el.classList.contains('!text-foreground') ||
+        (embeddedUi !== 'quota' && el.classList.contains('truncate') && el.parentElement?.classList.contains('grid')) ||
+        (el.classList.contains('whitespace-pre-wrap') && el.classList.contains('text-muted-foreground')) ||
+        (el.tagName === 'SPAN' && el.classList.contains('font-medium') && el.classList.contains('text-foreground'))) &&
+        el.closest('[data-testid="model-quota-panel"]')) return true;
     if (testId === 'model-selector-row-label' || testId === 'model-selector-row-label-text') return true;
     if (testId?.startsWith('conversation-project-') || testId === 'gemini-api-key-error' ||
         (testId === 'api-keys-status-badge' && el.getAttribute('role') === 'status') ||
@@ -479,9 +488,14 @@
       var disconnect = el.parentElement.nextElementSibling?.querySelector(':scope.flex-shrink-0 > button:last-child');
       if (disconnect && readOriginalAriaLabel(disconnect) === 'Disconnect ' + readOriginalText(el.firstChild)) return true;
     }
-    if ((CONTENT_TEST_IDS[testId] === 1 && !isCustomizationBreadcrumb(el)) || el.hasAttribute('data-ag-localization-skip') ||
-        el.hasAttribute('data-markdown-root')) return true;
-    if (el.hasAttribute('data-uri') && el.hasAttribute('data-quotable-inline')) return true;
+    var allowMarkdown = embeddedUi === 'resolver' || embeddedUi === 'suggestion';
+    if (embeddedUi !== 'suggestion' && (testId === 'plugin-suggestion-card' ||
+        testId === 'plugin-card-fallback' || testId === 'plugin-suggestion-card-unavailable')) return true;
+    if (el.hasAttribute('data-ag-localization-skip') || (!allowMarkdown && el.hasAttribute('data-markdown-root'))) return true;
+    if (CONTENT_TEST_IDS[testId] === 1 && !(allowMarkdown && testId === 'planner-response-text') &&
+        !isCustomizationBreadcrumb(el)) return true;
+    if (el.hasAttribute('data-quotable-inline') && (testId === 'entity-pill' ||
+        (embeddedUi !== 'resolver' && (el.hasAttribute('data-uri') || el.classList.contains('context-scope-mention'))))) return true;
     if (el.classList.contains('opacity-90') && isFloatingComposerPreview(el)) return true;
     if (el.matches('[data-testid="step-plan-item"] > span.min-w-0.truncate[title]')) return true;
     if (testId === 'project-header' && el.hasAttribute('data-project-label')) return true;
@@ -505,10 +519,10 @@
       }
       var classes = className.split(/\s+/);
       for (var ci = 0; ci < classes.length; ci++) {
-        if (CONTENT_CLASSES[classes[ci]] === 1) return true;
+        if (!allowMarkdown && CONTENT_CLASSES[classes[ci]] === 1) return true;
       }
     }
-    return isRemoteMetadata(el, testId) || isCustomizationContent(el) || isMcpServerContent(el);
+    return isRemoteMetadata(el, testId) || (el !== cardField && isCustomizationContent(el)) || isMcpServerContent(el);
   }
 
   function isCustomizationBreadcrumb(el) {
@@ -1193,9 +1207,6 @@
         el.closest('[data-testid="models-quota-section"]')) {
       return translateWeeklyQuotaExhaustion(text) ?? translateSingleUnit(text);
     }
-    if (/^\d+% left$/.test(text) && el?.closest('[data-testid="model-quota-panel"]')) {
-      return '剩余 ' + text.slice(0, -5);
-    }
     if (/^\d+ cookies?$/.test(text) && el?.closest('[data-testid="browser-site-data-site"][data-site]')) {
       return text.split(' ')[0] + ' 个 Cookie';
     }
@@ -1396,6 +1407,9 @@
   var MARK_ATTR = '_agyDone';
   var textEdits = new WeakMap();
   var attributeEdits = new WeakMap();
+  // React can keep an identical English string when only the field's owner
+  // changes. Track small rows/cards so a sibling update rechecks their source.
+  var sourceContainers = new WeakSet();
 
   function translateOfficialPluginDescription(el) {
     if (!officialPluginDescriptions || !el?.classList) return false;
@@ -1421,7 +1435,9 @@
       texts.push(text);
     }
     var entry = Object.hasOwn(officialPluginDescriptions, source) && officialPluginDescriptions[source];
-    if (entry && getElementTranslationMode(el.parentElement) === 2 && !el.dispatchEvent(new root.CustomEvent(
+    var allowed = entry && (el.matches('div.text-sm.truncate') && el.closest(suggestionSelector)
+      ? canTranslateEmbeddedUi(el, 'suggestion', el) : getElementTranslationMode(el.parentElement) === 2);
+    if (allowed && !el.dispatchEvent(new root.CustomEvent(
       'agy-localization-check-official-plugin-description', {detail: source, cancelable: true}
     ))) {
       primary = primary || texts[0];
@@ -1468,13 +1484,46 @@
   }
 
   function translateModelQuotaFragments(el) {
-    if (el?.tagName !== 'SPAN' || el.childNodes.length !== 2 ||
-        !el.closest('[data-testid="model-quota-panel"]')) return false;
-    var [number, suffix] = el.childNodes;
+    if (el?.tagName !== 'SPAN' || el.firstChild?.nodeType !== 3 || el.childNodes.length > 2) return false;
+    var number = el.firstChild;
+    var suffix = number.nextSibling;
     var count = readOriginalText(number);
-    if (!/^\d+$/.test(count || '') || readOriginalText(suffix) !== '% left') return false;
+    if (!count || !/^\d+(?:% left)?$/.test(count) || !el.closest('[data-testid="model-quota-panel"]')) return false;
+    if (!suffix && count.endsWith('% left') && el.parentElement.matches('.flex.justify-end, [data-testid="model-quota-panel"]')) {
+      writeLocalizedText(number, '剩余 ' + count.slice(0, -5), 'model-quota');
+      return true;
+    }
+    if (count.endsWith('% left') || readOriginalText(suffix) !== '% left') return false;
     writeLocalizedText(number, '剩余 ' + count, 'model-quota');
     writeLocalizedText(suffix, '%', 'model-quota');
+    return true;
+  }
+
+  function translateModelQuotaField(node) {
+    var el = node.parentElement;
+    if (el?.tagName !== 'SPAN' || !el.classList.contains('truncate') || el.childNodes.length !== 1 ||
+        !el.matches('[data-testid="model-quota-panel"] .grid > span.truncate') ||
+        isProtectedBoundary(el, 'quota') || getElementTranslationMode(el.parentElement) !== 2) return false;
+    sourceContainers.add(el.parentElement);
+    var source = readOriginalText(node);
+    var countdown = source.match(/^(?:(.+), r|R)esets in (.+)$/);
+    var label = countdown ? countdown[1] || '' : source;
+    function confirmed(kind) {
+      return !el.dispatchEvent(new root.CustomEvent('agy-localization-quota-' + kind, {
+        detail: label, cancelable: true
+      }));
+    }
+    var timer = countdown && translatePickerQuota('Resets in ' + countdown[2]);
+    if (countdown && (!timer || !confirmed('timer'))) return false;
+    var translated = label;
+    var period = label.match(/^(\d+)([smhd]) limit$/);
+    if ((label === 'Weekly limit' || label === 'Daily limit' || period) && confirmed('period')) {
+      translated = period ? period[1] + ' ' + ({ s: '秒', m: '分钟', h: '小时', d: '天' })[period[2]] + '限额'
+        : label === 'Daily limit' ? '每日限额' : '周限额';
+    }
+    if (timer) translated += (label ? '，' : '') + timer;
+    if (translated === source) return false;
+    writeLocalizedText(node, translated, 'model-quota');
     return true;
   }
 
@@ -1550,6 +1599,104 @@
     return true;
   }
 
+  // A marked widget can live in rendered Markdown. Never relax an enclosing
+  // editor, terminal, code block or user message, even on a deep observer scan.
+  function canTranslateEmbeddedUi(el, kind, cardField) {
+    // Lexical renders the loader in a read-only decorator. Only its ancestors
+    // through that editor inherit editability; keep all other guards in force.
+    var decorator = kind === 'resolver' && el.closest('span[data-lexical-decorator="true"][contenteditable="false"]');
+    var editor = decorator && decorator.parentElement?.closest('[contenteditable]');
+    if (editor && !editor.matches('[data-lexical-editor="true"][contenteditable="true"]')) editor = null;
+    for (var current = el; current; current = current.parentElement) {
+      if (editor && current === decorator) kind = 'resolver-host';
+      if (isProtectedBoundary(current, kind, cardField)) return false;
+      if (current === editor) kind = 'resolver';
+    }
+    return true;
+  }
+
+  // Recommendations are embedded in the answer. Keep the entire card protected
+  // except for its own controls, including when scanning a detached subtree.
+  var suggestionSelector = '[data-testid="plugin-suggestion-card"] > [data-testid="customization-card"][data-card-name]';
+  var suggestionAction = 'div.relative.z-10.flex-shrink-0.flex.items-center';
+  var suggestionActions = { 'Add': 'Add', 'Adding...': 'Adding...', 'Added': 'Added', 'Sign in': 'Sign in to' };
+  var suggestionBadgeTitles = {
+    'Sign in needed': 'Sign in to finish setting up this plugin.',
+    'Disabled': 'Disabled. Open the plugin page to finish setup.'
+  };
+
+  function isSuggestionStatus(el) {
+    return el?.tagName === 'SPAN' && el.classList.contains('rounded-full') &&
+      el.matches('span.inline-flex.items-center') && el.parentElement?.matches(suggestionAction) && !!el.closest(suggestionSelector);
+  }
+
+  function translateSuggestionText(node) {
+    var el = node.parentElement;
+    var source = readOriginalText(node);
+    var value;
+    if (source === 'Suggested plugin: ' && el?.getAttribute('data-testid') === 'plugin-card-fallback' &&
+        node === el.firstChild && el.querySelector('code')) {
+      value = '推荐插件：';
+    } else if ((source === "Couldn't load the suggested plugin." || source === "The suggested plugin isn't in the marketplace.") &&
+        el?.getAttribute('data-testid') === 'plugin-suggestion-card-unavailable' &&
+        !el.dispatchEvent(new root.CustomEvent('agy-localization-suggestion-error', { detail: source, cancelable: true }))) {
+      value = exactDict[source];
+    } else if (Object.hasOwn(suggestionActions, source)) {
+      var button = el?.closest('button');
+      var card = button?.closest(suggestionSelector);
+      if (!card || !button.parentElement.matches(suggestionAction) ||
+          readOriginalAriaLabel(button) !== suggestionActions[source] + ' ' + card.getAttribute('data-card-name')) return false;
+      value = exactDict[source];
+    } else if ((Object.hasOwn(suggestionBadgeTitles, source) || source === 'Blocked' || source === 'Local only') &&
+        isSuggestionStatus(el)) {
+      value = exactDict[source];
+    } else if (source === 'Skill' && el?.matches('span.inline-flex.items-center.rounded-full') &&
+        el.previousElementSibling?.matches('div.font-medium.text-foreground.truncate') && el.closest(suggestionSelector)) {
+      value = exactDict[source];
+    }
+    if (!value || !canTranslateEmbeddedUi(el, 'suggestion')) return false;
+    writeLocalizedText(node, value, 'suggestion');
+    return true;
+  }
+
+  function translateSuggestionAttributes(el) {
+    if (el.hasAttribute('title') && isSuggestionStatus(el)) {
+      var status = readOriginalText(el.firstChild);
+      var help = suggestionBadgeTitles[status];
+      // Blocked shows a free-form reason, even when it equals a built-in hint.
+      if (!help || readOriginalAttribute(el, 'title') !== help || !canTranslateEmbeddedUi(el, 'suggestion')) return false;
+      writeLocalizedAttribute(el, 'title', exactDict[help]);
+      return true;
+    }
+    if ((el.tagName !== 'BUTTON' && el.tagName !== 'A') || !el.hasAttribute('aria-label')) return false;
+    var card = el.closest(suggestionSelector);
+    if (!card) return false;
+    var name = card.getAttribute('data-card-name');
+    var label = readOriginalAriaLabel(el);
+    var action;
+    if (el.parentElement.matches('div.font-medium.text-foreground.truncate') && label === 'Open ' + name) {
+      action = 'Open';
+    } else if (el.parentElement.matches(suggestionAction)) {
+      action = Object.keys(suggestionActions).find(function (key) { return label === suggestionActions[key] + ' ' + name; });
+    }
+    if (!action || !exactDict[action] || !canTranslateEmbeddedUi(el, 'suggestion', action === 'Open' ? el.parentElement : null)) return false;
+    writeLocalizedAttribute(el, 'aria-label', exactDict[action] + ' ' + name);
+    return true;
+  }
+
+  // The composer wraps a pending inline pill in a plain bdi. Rendered
+  // mentions also have a context-scope-mention wrapper without a URI.
+  var mentionSelector = '.context-scope-mention[data-quotable-inline], bdi .inline-pill[data-uri][data-quotable-inline]';
+  function translateResolvingLink(node) {
+    if (readOriginalText(node) !== 'Resolving link…' || !exactDict['Resolving link…']) return false;
+    var parent = node.parentElement;
+    var pill = parent?.closest('[data-quotable-inline]');
+    if (!pill?.closest(mentionSelector) || !pill.querySelector('.animate-spin') ||
+        !canTranslateEmbeddedUi(parent, 'resolver')) return false;
+    writeLocalizedText(node, exactDict['Resolving link…'], 'resolver');
+    return true;
+  }
+
   // The origin button lives inside the protected user bubble. Translate its
   // fixed labels separately and preserve the original message it quotes.
   function translateSideQuestionOriginText(node) {
@@ -1611,9 +1758,86 @@
     return value?.startsWith(prefix) ? '取消发送消息：' + value.slice(prefix.length) : null;
   }
 
+  // The sidebar, route title and iframe are separate from the Apps document.
+  // Never translate "Apps" as a general plugin, project or conversation name.
+  var appsPath = '/view/sidecar%2Fgoogle-cloud%2Fdashboard%3A%2F';
+  var appsLink = 'a[data-testid="plugin-sidebar-item"][data-sidecar-id="google-cloud/dashboard"][data-entry-key="google-cloud/dashboard:/"]';
+  function dashboardEntry(el) {
+    var item = el?.closest('[data-testid="plugin-sidebar-sortable-item"]');
+    if (!item || getElementTranslationMode(item.parentElement) !== 2) return null;
+    sourceContainers.add(item);
+    var link = item.querySelector(appsLink);
+    return link && link.origin === doc.location.origin && link.pathname === appsPath ? link : null;
+  }
+
+  function translateDashboardControl(el, testId) {
+    if (!appsTitle) return false;
+    if (testId === 'plugin-sidebar-more-button' && el.tagName === 'BUTTON' &&
+        readOriginalAriaLabel(el) === 'More options for Apps' && dashboardEntry(el)) {
+      writeLocalizedAttribute(el, 'aria-label', appsTitle[1] + '的更多选项');
+      return true;
+    }
+    if ((testId !== 'plugin-sidebar-item' && testId !== 'sidecar-iframe') ||
+        readOriginalAttribute(el, 'title') !== appsTitle[0]) return false;
+    if (testId === 'plugin-sidebar-item' && dashboardEntry(el) === el) {
+      writeLocalizedAttribute(el, 'title', appsTitle[1]);
+      return true;
+    }
+    if (testId === 'sidecar-iframe' && el.tagName === 'IFRAME' && el.dataset.sidecarLoopback === 'true') {
+      var slot = el.closest('[data-testid="sidecar-iframe-slot"]');
+      if (slot?.dataset.sidecarId === 'google-cloud/dashboard' && getElementTranslationMode(slot) === 2) {
+        writeLocalizedAttribute(el, 'title', appsTitle[1]);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function translateNavigationText(node) {
+    if (!appsTitle) return false;
+    var el = node.parentElement;
+    if (!el) return false;
+    var edit = textEdits.get(node);
+    var source = edit?.scope === 'navigation' ? readOriginalText(node) : node.nodeValue;
+    var value;
+    if (source === 'This computer' || source === '· This computer') {
+      if (el.matches('span.flex.text-muted-foreground.select-none.text-left.text-sm > span.flex-1.min-w-0.truncate:last-child')) {
+        var row = el.closest('[data-testid="conversation-row-sidebar"][data-subtext][data-cascade-id]');
+        if (row && el.childNodes.length === 1 && getElementTranslationMode(row.parentElement) === 2 &&
+            !el.closest('[contenteditable], [data-markdown-root], .prose, [data-testid="user-input-step"]') &&
+            !row.dispatchEvent(new root.CustomEvent('agy-localization-local-machine', { cancelable: true }))) {
+          value = source.replace('This computer', exactDict['This computer']);
+        }
+        // A remote device with the same label must stay in its original language.
+        if (row && !value) { restoreLocalizedText(node); return true; }
+      }
+    } else if (source === appsTitle[0]) {
+      if (el.parentElement?.matches(appsLink) && dashboardEntry(el) === el.parentElement) {
+        value = appsTitle[1];
+      } else if (doc.location.pathname === appsPath &&
+          el.matches('[data-testid="plugin-view-title-bar"] [data-testid="plugin-view-title-bar-title"]') &&
+          getElementTranslationMode(el.parentElement) === 2) {
+        value = appsTitle[1];
+      } else {
+        var tip = el.closest('[role="tooltip"][id]');
+        var link = tip && doc.querySelector(appsLink);
+        if (tip && link && tip.id === link.getAttribute('aria-describedby') &&
+            getElementTranslationMode(tip) === 2 && dashboardEntry(link) === link) value = appsTitle[1];
+      }
+    } else if (source === 'Apps - Antigravity' && el.tagName === 'TITLE' && el.parentElement === doc.head &&
+        doc.location.pathname === appsPath) value = appsTitle[1] + ' - Antigravity';
+    if (value) writeLocalizedText(node, value, 'navigation');
+    else if (edit?.scope === 'navigation') restoreLocalizedText(node);
+    else return false;
+    return true;
+  }
+
   // Only the accessible control label may change inside a protected editor/bubble.
   function translateProtectedControl(el) {
-    if (translateSideQuestionOriginAttributes(el)) return true;
+    var testId = el.getAttribute('data-testid');
+    if (translateDashboardControl(el, testId)) return true;
+    if (testId === 'plugin-suggestion-card' || testId === 'plugin-suggestion-card-unavailable') sourceContainers.add(el);
+    if (translateSideQuestionOriginAttributes(el) || translateSuggestionAttributes(el)) return true;
     var translated;
     if (el.tagName === 'BUTTON' && el.parentElement?.getAttribute('data-testid') === 'queued-decorators' &&
         el.closest('[data-testid="user-input-step"]') && !el.closest('[data-markdown-root], .prose, [contenteditable="true"]')) {
@@ -1634,23 +1858,32 @@
     return true;
   }
 
+  function translateProtectedText(node) {
+    if (!translateUserMessageClock(node) && !translateResolvingLink(node) && !translateModelQuotaField(node) &&
+        !translateSuggestionText(node) && !translateOfficialPluginDescription(node.parentElement)) restoreLocalizedText(node);
+  }
+
   function restoreProtectedSubtree(el) {
     if (!translateProtectedControl(el)) restoreLocalizedAttributes(el);
     var walker = doc.createTreeWalker(el, root.NodeFilter.SHOW_ELEMENT | root.NodeFilter.SHOW_TEXT);
     var node = walker.nextNode();
     while (node) {
       if (node.nodeType === 3) {
-        if (!translateUserMessageClock(node) && !translateSideQuestionOriginText(node)) restoreLocalizedText(node);
+        if (!translateSideQuestionOriginText(node) && !translateNavigationText(node)) translateProtectedText(node);
       }
       else if (!translateProtectedControl(node)) restoreLocalizedAttributes(node);
       node = walker.nextNode();
     }
   }
 
-  function readOriginalAriaLabel(el) {
-    var current = el.getAttribute('aria-label');
-    var edit = attributeEdits.get(el)?.['aria-label'];
+  function readOriginalAttribute(el, attr) {
+    var current = el.getAttribute(attr);
+    var edit = attributeEdits.get(el)?.[attr];
     return edit && edit.localized === current ? edit.source : current;
+  }
+
+  function readOriginalAriaLabel(el) {
+    return readOriginalAttribute(el, 'aria-label');
   }
 
   function getLocalizedModelSelectorLabel(el) {
@@ -1675,11 +1908,12 @@
 
   function translateTextNode(node, parentMode) {
     if (!node || node.nodeType !== 3) return;
-    if (translateSideQuestionOriginText(node)) return;
+    if (translateSideQuestionOriginText(node) || translateNavigationText(node)) return;
     var parent = node.parentElement || node.parentNode;
     var mode = parentMode === undefined ? getElementTranslationMode(parent) : parentMode;
     if (parent && (mode !== 2 || parent.tagName === 'INPUT' || parent.tagName === 'TEXTAREA')) {
-      if (mode !== 0 || (!translateUserMessageClock(node) && !translateOfficialPluginDescription(parent))) restoreLocalizedText(node);
+      if (mode === 0) translateProtectedText(node);
+      else restoreLocalizedText(node);
       return;
     }
     // The title is a direct text node. The nested publisher badge is UI.
@@ -2008,7 +2242,10 @@
         subtree: true,
         characterData: true,
         attributes: true,
-        attributeFilter: TRANSLATABLE_ATTRS.concat('data-model-label', 'class')
+        attributeFilter: TRANSLATABLE_ATTRS.concat('data-model-label', 'class', 'data-quotable-inline', 'data-uri', 'data-testid',
+          'contenteditable', 'data-lexical-editor', 'data-lexical-decorator', 'data-ag-localization-skip', 'data-card-name',
+          appsTitle ? ['data-sidecar-id', 'data-entry-key', 'data-sidecar-loopback', 'data-cascade-id',
+            'data-subtext', 'aria-describedby', 'href'] : [])
       });
       observing = true;
     }
@@ -2191,13 +2428,35 @@
     // A SPA route can reuse an unchanged breadcrumb node with a different role.
     if (doc.location.pathname !== observedDocumentPath) {
       observedDocumentPath = doc.location.pathname;
+      if (appsTitle) doc.querySelectorAll('head title, [data-testid="plugin-view-title-bar-title"], [role="tooltip"]').forEach(el => enqueueNode(el));
       var breadcrumbs = doc.querySelectorAll('[data-testid="breadcrumb-segment"]');
       for (var bi = 0; bi < breadcrumbs.length; bi++) enqueueNode(breadcrumbs[bi]);
     }
     for (var i = 0; i < mutations.length; i++) {
       var mutation = mutations[i];
+      if (appsTitle && mutation.type === 'attributes') {
+        if (mutation.target.getAttribute('data-testid') === 'plugin-sidebar-item') {
+          doc.querySelectorAll('[role="tooltip"]').forEach(el => enqueueNode(el));
+        } else if (mutation.attributeName === 'href' || mutation.attributeName === 'aria-describedby') {
+          continue;
+        }
+      }
+      var owner = mutation.target.nodeType === 3 ? mutation.target.parentElement : mutation.target;
+      // Even the nested card action is within eight elements of its owner.
+      // Do not walk deep answer trees for unrelated mutations.
+      for (var depth = 0; owner && depth < 8; depth++, owner = owner.parentElement) {
+        if (sourceContainers.has(owner)) {
+          enqueueNode(owner);
+          break;
+        }
+      }
       if (mutation.type === 'childList') {
         enqueuePermissionPresetDependents(mutation.target);
+        // The spinner can disappear without a write to the neighboring label.
+        if (mutation.target.tagName === 'SPAN' || mutation.target.tagName === 'BDI') {
+          var mention = mutation.target.closest(mentionSelector);
+          if (mention) enqueueNode(mention);
+        }
         var added = mutation.addedNodes;
         for (var j = 0; j < added.length; j++) {
           var child = added[j];
@@ -2220,7 +2479,11 @@
         mutation.target._agyOriginal = undefined;
         enqueueNode(mutation.target);
       } else if (mutation.type === 'attributes') {
-        if (mutation.attributeName === 'class' && !isFloatingComposerPreview(mutation.target)) continue;
+        if (mutation.attributeName === 'class' && !isFloatingComposerPreview(mutation.target)) {
+          var pill = mutation.target.closest(mentionSelector);
+          if (pill) enqueueNode(pill);
+          if (!mutation.target.hasAttribute('data-quotable-inline')) continue;
+        }
         var edits = attributeEdits.get(mutation.target);
         if (edits) delete edits[mutation.attributeName];
         mutation.target[MARK_ATTR + '_' + mutation.attributeName] = undefined;

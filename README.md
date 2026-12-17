@@ -16,11 +16,13 @@
 </p>
 
 > [!IMPORTANT]
-> **兼容公告（2026-12-15）**
+> **兼容公告（2026-12-17）**
 >
-> **Antigravity 桌面版 2.41.1 请使用 v3.3.73**。更新后若界面或插件简介恢复英文，请完全退出客户端，再按下方步骤重新安装桌面汉化。仍在使用 **2.40.1** 的用户可直接使用 [v3.3.72](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.72)。详见 [Windows x64 兼容性核查](docs/maintenance/antigravity-2.40.1.md)。
+> [汉化工具 v3.3.74](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.74) 适配 **Antigravity 桌面版 2.41.2**。更新后若界面恢复英文，请完全退出客户端，再重新安装桌面汉化。使用 2.41.1 或 2.40.1 的用户可分别使用 [v3.3.73](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.73) 和 [v3.3.72](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.72)。
 
-当前版本 **v3.3.73** 面向 **Antigravity App 2.41.1 / VS Code 扩展 1.14.0**。本轮补译方案和额度刷新、模型选择、上传限制、Google Drive 引导、MCP 组织策略和设置导入，并修复桌面插件市场通过本机 HTTP 加载时已收录的官方及合作伙伴插件简介仍显示英文的问题。
+当前版本 **v3.3.74** 面向 **Antigravity App 2.41.2 / VS Code 扩展 1.14.0**。桌面端补译了 Google Cloud「应用」入口、连接引导、刷新提示和会话侧栏的本机位置。已部署应用的名称、项目名和远程设备名称保留原文。
+
+桌面和扩展同时修正了额度周期与倒计时、链接加载状态和会话推荐卡的翻译。详见[验证记录](docs/maintenance/antigravity-2.41.2.md)和 [macOS 更新复测步骤](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤)。
 
 这是社区开源项目，提供桌面客户端与 VS Code 扩展的本地中文补丁、备份还原，以及可选的中文交互插件。Google 官方及合作伙伴目录中已核实的短介绍，在市场、精选、已安装、详情和设置中复用同一译文。插件名、发布者提供的命令与技能说明、自定义内容和未匹配的完整字段按原文显示。界面与安装验证见 [2.35.0 维护记录](docs/maintenance/antigravity-2.35.0.md)。Linux 便携路径支持见 [Linux 便携安装维护记录](docs/maintenance/linux-portable-install.md)。
 
@@ -30,13 +32,13 @@ VS Code 扩展更新会覆盖本地汉化。更新扩展后请重新执行 `node
 
 | 组件 | 实现 | 当前验证范围 |
 | --- | --- | --- |
-| Antigravity App | ASAR preload、原生菜单和弹窗文本补丁、版本备份与还原 | Windows x64 2.41.1 已核对原版前端并验证安装、重装和还原。Linux x64 2.33.0 的安装验证见便携安装记录 |
+| Antigravity App | ASAR preload、原生菜单和弹窗文本补丁、版本备份与还原 | Windows x64 2.41.2 已核对原版前端，验证安装、重装和还原，并实测未连接 Google Cloud 时的应用页。Linux x64 2.33.0 的安装验证见便携安装记录 |
 | VS Code 扩展 | 清单、原生菜单和通知翻译、Webview 本地代理、独立备份/还原 | Windows 1.14.0 副本通过安装、重复安装及还原。1.13.0 的实机范围见 [维护记录](docs/maintenance/antigravity-2.33.1.md) |
 | 社区中文插件 | 中文交互规则与维护诊断技能 | 由 antigravity-chinese 社区维护，可选安装 |
 | 独立 IDE、其他 IDE 扩展 | 尚无专用汉化安装器 | 不声明已适配 |
 | Antigravity CLI | 保留官方原生行为 | 不修改 CLI 二进制或终端界面 |
 
-本次核查范围见 [2.41.1 维护记录](docs/maintenance/antigravity-2.41.1.md)。[2.40.0 维护记录](docs/maintenance/antigravity-2.40.0.md) 保留了 v3.3.72 的汉化改动。灰度功能以实际账号开放情况为准。
+[2.41.2 兼容性核查](docs/maintenance/antigravity-2.41.2.md) 记录了本次验证范围。v3.3.73 的汉化改动见 [2.41.1 维护记录](docs/maintenance/antigravity-2.41.1.md)。[2.40.0 维护记录](docs/maintenance/antigravity-2.40.0.md) 保留了 v3.3.72 的汉化改动。灰度功能以实际账号开放情况为准。
 
 ## 安装与使用
 
@@ -49,7 +51,7 @@ node cli.js install
 
 `install` 自动检测桌面客户端及 VS Code 扩展，处理已安装的组件。Windows 可双击 `install.bat`；macOS/Linux 可运行 `bash install.sh`。这两个脚本还会安装可选的社区中文插件。
 
-**macOS 桌面更新。** 汉化安装器会对应用进行本地临时签名（ad-hoc）。在 Apple Silicon 上从 2.33.1 更新至 2.34.0 时，有用户遇到更新已下载、安装时签名验证失败的情况。遇到此提示，请保存工作并退出应用，从官方 DMG 重新安装完整的 Antigravity App，启动核对版本后再应用适配该版本的汉化。仅还原 `app.asar` 无法恢复整个应用的 Google 签名。[官方下载](https://antigravity.google/download) · [复现记录 #12](https://github.com/yiheng8023/antigravity-chinese/issues/12)
+**macOS 桌面更新。** 桌面汉化会对应用进行本地临时签名（ad-hoc）。从 v3.3.74 起，安装器会在备份前提示应用内更新的验签风险。在 Apple Silicon 上从 2.33.1 更新至 2.34.0 时，有用户遇到更新已下载、安装时签名验证失败的情况。遇到此提示，请保存工作并退出应用，从官方 DMG 重新安装完整的 Antigravity App，启动核对版本后再应用适配该版本的汉化。仅还原 `app.asar` 无法恢复整个应用的 Google 签名。[官方下载](https://antigravity.google/download) · [复现记录 #12](https://github.com/yiheng8023/antigravity-chinese/issues/12)
 
 ```bash
 node cli.js status
@@ -90,7 +92,7 @@ bash uninstall.sh --path "$HOME/Applications/Portable/Antigravity"
 
 ```bash
 npm run build:dict
-# 运行全套自动化测试（聚合 13 套测试入口）
+# 运行全套自动化测试（聚合 14 套测试入口）
 npm test
 npm run audit
 npm run audit:ui -- --bundle "<official-main.js>" --catalog "<i18n/en.json>"
@@ -100,7 +102,7 @@ npm run audit:ui -- --bundle "<official-main.js>" --catalog "<i18n/en.json>"
 
 内容保护按明确的界面边界保留消息正文、Markdown、文件树、路径导航、文件引用、项目/会话名称及自定义扩展的作者内容；同一区域的固定操作按钮继续翻译。修复依据与验证范围见[用户内容保护维护记录](docs/maintenance/user-content-boundaries.md)和[自定义扩展内容边界记录](docs/maintenance/customization-content-boundaries.md)。
 
-2.41.1 的界面脚本使用消息 ID。核对组件或分析文案变化时，请同时提供同一原包的 `main.js` 与 `i18n/en.json`。旧版内嵌文案可省略 `--catalog` 参数。
+2.41.1 和 2.41.2 的界面脚本使用消息 ID。核对组件或分析文案变化时，请同时提供同一原包的 `main.js` 与 `i18n/en.json`。旧版内嵌文案可省略 `--catalog` 参数。
 
 ```bash
 npm run scan:drift -- "<frontend-bundle.js>" --catalog "<i18n/en.json>" --report "<report.json>"
@@ -144,8 +146,8 @@ npm run scan:drift -- "<frontend-bundle.js>" --catalog "<i18n/en.json>" --report
 | <a href="https://github.com/fansID512"><img src="https://avatars.githubusercontent.com/u/103017881?s=64&v=4" width="32" height="32" alt="" /> fansID512</a> | 提供详细环境、复现步骤和对照观察，帮助定位设置页掉帧问题。 [Issue #8](https://github.com/yiheng8023/antigravity-chinese/issues/8) |
 | <a href="https://github.com/MizuIro-H"><img src="https://avatars.githubusercontent.com/u/123630455?s=64&v=4" width="32" height="32" alt="" /> MizuIro-H</a> | 在 Bazzite 上复现 Linux 解压版探测问题，提出修复方案并验证安装。 [Issue #9](https://github.com/yiheng8023/antigravity-chinese/issues/9) |
 | <a href="https://github.com/tangyixiao"><img src="https://avatars.githubusercontent.com/u/115929632?s=64&v=4" width="32" height="32" alt="" /> tangyixiao</a> | 指出权限预设译名的歧义，提交修复和回归测试，并实测全局设置。 [PR #11](https://github.com/yiheng8023/antigravity-chinese/pull/11) |
-| <a href="https://github.com/Qiinn-71"><img src="https://avatars.githubusercontent.com/u/262174075?s=64&v=4" width="32" height="32" alt="" /> Qiinn-71</a> | 在 Apple Silicon 上对照三种安装状态，定位 macOS 更新安装时的签名验证问题。 [Issue #12](https://github.com/yiheng8023/antigravity-chinese/issues/12) |
-| <a href="https://github.com/mitang-ai"><img src="https://avatars.githubusercontent.com/u/275678971?s=64&v=4" width="32" height="32" alt="" /> mitang-ai</a> | 提供 Swarm 界面及斜杠命令搜索高亮的适配与回归用例，分享插件详情页翻译方案，并提出配额面板、无 URI 引用和会话内插件推荐卡的汉化方案。 [PR #14](https://github.com/yiheng8023/antigravity-chinese/pull/14) · [Issue #15](https://github.com/yiheng8023/antigravity-chinese/issues/15) · [PR #37（评审中）](https://github.com/yiheng8023/antigravity-chinese/pull/37) |
+| <a href="https://github.com/Qiinn-71"><img src="https://avatars.githubusercontent.com/u/262174075?s=64&v=4" width="32" height="32" alt="" /> Qiinn-71</a> | 在 Apple Silicon 上对照三种安装状态，核对重启后的版本和签名，定位 macOS 更新验签失败问题。 [Issue #12](https://github.com/yiheng8023/antigravity-chinese/issues/12) |
+| <a href="https://github.com/mitang-ai"><img src="https://avatars.githubusercontent.com/u/275678971?s=64&v=4" width="32" height="32" alt="" /> mitang-ai</a> | 提供 Swarm 界面及斜杠命令搜索高亮的适配与回归用例，分享插件详情页翻译方案，并为配额面板、无 URI 引用和会话内插件推荐卡提供方案与测试用例。 [PR #14](https://github.com/yiheng8023/antigravity-chinese/pull/14) · [Issue #15](https://github.com/yiheng8023/antigravity-chinese/issues/15) · [PR #37](https://github.com/yiheng8023/antigravity-chinese/pull/37) |
 | <a href="https://github.com/Kame-Lanlan"><img src="https://avatars.githubusercontent.com/u/152709450?s=64&v=4" width="32" height="32" alt="" /> Kame-Lanlan</a> | 报告 Antigravity 扩展安装在 Linux 的 `.vscode-server` 路径时的支持缺口。 [Issue #23](https://github.com/yiheng8023/antigravity-chinese/issues/23) |
 | <a href="https://github.com/BH-0"><img src="https://avatars.githubusercontent.com/u/92411549?s=64&v=4" width="32" height="32" alt="" /> BH-0</a> | 在 Ubuntu 的 Remote SSH 环境中复现面板加载失败，提供环境、重载步骤、后端就绪日志和转发端口错配的分析。 [Issue #23 实测反馈](https://github.com/yiheng8023/antigravity-chinese/issues/23#issuecomment-7209393590) |
 | <a href="https://github.com/jobs-y"><img src="https://avatars.githubusercontent.com/u/164606299?s=64&v=4" width="32" height="32" alt="" /> jobs-y</a> | 报告桌面端 `@` 文件选择器误译搜索高亮中的文件名，并提供截图帮助复现。 [Issue #38](https://github.com/yiheng8023/antigravity-chinese/issues/38) |

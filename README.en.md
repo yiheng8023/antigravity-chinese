@@ -16,11 +16,13 @@
 </p>
 
 > [!IMPORTANT]
-> **Compatibility notice (2026-12-15)**
+> **Compatibility notice (2026-12-17)**
 >
-> **Use v3.3.73 with Antigravity Desktop 2.41.1**. If the interface or plugin summaries revert to English after updating, quit the app completely and reinstall the desktop patch using the steps below. Desktop **2.40.1** users can still use [v3.3.72](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.72). See the [Windows x64 compatibility checks](docs/maintenance/antigravity-2.40.1.md).
+> [Localization tool v3.3.74](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.74) targets **Antigravity Desktop 2.41.2**. If the interface reverts to English after updating, quit the app completely and reinstall the desktop patch. For 2.41.1 use [v3.3.73](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.73). For 2.40.1 use [v3.3.72](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.72).
 
-**v3.3.73** targets **Antigravity App 2.41.1 / VS Code extension 1.14.0**. It adds translations for plan and quota refresh, model selection, upload limits, Google Drive prompts, organization policies in the MCP Store and settings import. It also restores translations for known official and partner plugin summaries when the desktop marketplace loads over local HTTP.
+**v3.3.74** targets **Antigravity App 2.41.2 / VS Code extension 1.14.0**. On desktop it translates the Google Cloud Apps entry, connection card, Refresh tooltip and local computer label in the conversation sidebar. Deployed app names, projects and remote device names stay in their original language.
+
+Both clients include fixes for quota periods and countdowns, link loading messages and plugin suggestions in chat. See the [verification notes](docs/maintenance/antigravity-2.41.2.md) and [macOS update test instructions](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤).
 
 This community project provides local Chinese patches, backup and restore for the desktop app and VS Code extension, plus an optional Chinese interaction plugin. Verified summaries from the Google and partner catalogs use the same translation in Featured, Marketplace, Installed, plugin details, and settings. Plugin names, publisher-authored command and skill instructions, custom content, and unmatched fields retain their original text. See the [2.35.0 maintenance record](docs/maintenance/antigravity-2.35.0.md) for UI and installation coverage and the [Linux portable installation record](docs/maintenance/linux-portable-install.md) for portable path support.
 
@@ -30,13 +32,13 @@ VS Code extension updates overwrite the local patch. After an extension update, 
 
 | Surface | Implementation | Verified scope |
 | --- | --- | --- |
-| Antigravity App | ASAR preload, native menu/dialog text, versioned backup and restore | The original frontend, installation, reinstallation and restore were checked on Windows x64 with 2.41.1. See the portable installation record for Linux x64 2.33.0. |
+| Antigravity App | ASAR preload, native menu/dialog text, versioned backup and restore | On Windows x64 with 2.41.2 we checked the original frontend, installation, reinstallation, restore and the Apps page before connecting Google Cloud. See the portable installation record for Linux x64 2.33.0. |
 | VS Code extension | Manifest, native menu and notification translation, local Webview proxy, separate backup/restore | Installation, repeat installation and restore passed on a copy of 1.14.0 on Windows. See the [1.13.0 maintenance record](docs/maintenance/antigravity-2.33.1.md) for the live UI checks. |
 | Community Chinese plugin | Chinese interaction rules and maintenance diagnostics | Optional, maintained by the antigravity-chinese community |
 | Standalone IDE and other IDE extensions | No dedicated localization installer | No adaptation claim |
 | Antigravity CLI | Preserves upstream behavior | CLI binaries and terminal UI are unchanged |
 
-See the [2.41.1 checks](docs/maintenance/antigravity-2.41.1.md) and the [2.40.0 record for v3.3.72](docs/maintenance/antigravity-2.40.0.md). Gradually rolled-out features depend on account availability.
+See the [2.41.2 compatibility checks](docs/maintenance/antigravity-2.41.2.md), the [2.41.1 checks](docs/maintenance/antigravity-2.41.1.md) and the [2.40.0 record for v3.3.72](docs/maintenance/antigravity-2.40.0.md). Gradually rolled-out features depend on account availability.
 
 ## Installation and use
 
@@ -49,7 +51,7 @@ node cli.js install
 
 `install` detects the desktop app and VS Code extension and handles installed components. Windows users can run `install.bat`; macOS/Linux users can run `bash install.sh`. These wrapper scripts also install the optional community plugin.
 
-**macOS desktop updates.** The localization installer applies a local ad-hoc signature to the app. An Apple Silicon user updating from 2.33.1 to 2.34.0 reported that the update downloaded but failed signature verification during installation. If this happens, save your work, quit the app and reinstall the complete Antigravity App from the official DMG. Launch it and confirm the version before applying a compatible localization patch. Restoring `app.asar` alone cannot restore Google's signature for the whole app. [Official download](https://antigravity.google/download) · [Reproduction in #12](https://github.com/yiheng8023/antigravity-chinese/issues/12)
+**macOS desktop updates.** The desktop patch applies a local ad-hoc signature to the app. Starting in v3.3.74, the installer warns about potential update verification failures before creating a backup. An Apple Silicon user updating from 2.33.1 to 2.34.0 reported that the update downloaded but failed signature verification during installation. If this happens, save your work, quit the app and reinstall the complete Antigravity App from the official DMG. Launch it and confirm the version before applying a compatible localization patch. Restoring `app.asar` alone cannot restore Google's signature for the whole app. [Official download](https://antigravity.google/download) · [Reproduction in #12](https://github.com/yiheng8023/antigravity-chinese/issues/12)
 
 ```bash
 node cli.js status
@@ -90,7 +92,7 @@ Edit dictionary sources under `dict/src/`. Both `dict/zh-CN.json` and `dist/zh-C
 
 ```bash
 npm run build:dict
-# Run all automated tests (aggregating 13 test suites)
+# Run all automated tests (aggregating 14 test suites)
 npm test
 npm run audit
 npm run audit:ui -- --bundle "<official-main.js>" --catalog "<i18n/en.json>"
@@ -100,7 +102,7 @@ Tests cover DOM/code and user-content boundaries, golden translations, CDP, menu
 
 Explicit content boundaries preserve message bodies, Markdown, file trees, path breadcrumbs, file references, project/conversation names and customization author content while fixed action buttons remain translated. See the [user-content boundary record](docs/maintenance/user-content-boundaries.md) and [customization content record](docs/maintenance/customization-content-boundaries.md) for evidence and validation scope.
 
-The 2.41.1 frontend uses message IDs. For inventory and drift checks, supply both `main.js` and `i18n/en.json` from the same installation. Omit `--catalog` for older bundles with inline strings.
+The 2.41.1 and 2.41.2 frontends use message IDs. For inventory and drift checks, supply both `main.js` and `i18n/en.json` from the same installation. Omit `--catalog` for older bundles with inline strings.
 
 ```bash
 npm run scan:drift -- "<frontend-bundle.js>" --catalog "<i18n/en.json>" --report "<report.json>"
@@ -144,8 +146,8 @@ Thank you to everyone who helps maintain, test, and improve the localization. Gi
 | <a href="https://github.com/fansID512"><img src="https://avatars.githubusercontent.com/u/103017881?s=64&v=4" width="32" height="32" alt="" /> fansID512</a> | Provided detailed environment information, reproduction steps and comparison observations that helped diagnose settings stutter. [Issue #8](https://github.com/yiheng8023/antigravity-chinese/issues/8) |
 | <a href="https://github.com/MizuIro-H"><img src="https://avatars.githubusercontent.com/u/123630455?s=64&v=4" width="32" height="32" alt="" /> MizuIro-H</a> | Reproduced the portable Linux detection problem on Bazzite, proposed a fix, and verified installation. [Issue #9](https://github.com/yiheng8023/antigravity-chinese/issues/9) |
 | <a href="https://github.com/tangyixiao"><img src="https://avatars.githubusercontent.com/u/115929632?s=64&v=4" width="32" height="32" alt="" /> tangyixiao</a> | Reported ambiguous permission preset labels, contributed a fix and regression tests, and verified the global settings UI. [PR #11](https://github.com/yiheng8023/antigravity-chinese/pull/11) |
-| <a href="https://github.com/Qiinn-71"><img src="https://avatars.githubusercontent.com/u/262174075?s=64&v=4" width="32" height="32" alt="" /> Qiinn-71</a> | Compared three installation states on Apple Silicon and traced the macOS update failure to signature verification. [Issue #12](https://github.com/yiheng8023/antigravity-chinese/issues/12) |
-| <a href="https://github.com/mitang-ai"><img src="https://avatars.githubusercontent.com/u/275678971?s=64&v=4" width="32" height="32" alt="" /> mitang-ai</a> | Proposed and tested Swarm UI and slash-command search highlight changes, shared a plugin detail translation proposal, and proposed localization changes for quota panels, references without a URI, and plugin suggestion cards in chat. [PR #14](https://github.com/yiheng8023/antigravity-chinese/pull/14) · [Issue #15](https://github.com/yiheng8023/antigravity-chinese/issues/15) · [PR #37 (under review)](https://github.com/yiheng8023/antigravity-chinese/pull/37) |
+| <a href="https://github.com/Qiinn-71"><img src="https://avatars.githubusercontent.com/u/262174075?s=64&v=4" width="32" height="32" alt="" /> Qiinn-71</a> | Compared three installation states on Apple Silicon and checked versions and signatures after restart to isolate a macOS update verification failure. [Issue #12](https://github.com/yiheng8023/antigravity-chinese/issues/12) |
+| <a href="https://github.com/mitang-ai"><img src="https://avatars.githubusercontent.com/u/275678971?s=64&v=4" width="32" height="32" alt="" /> mitang-ai</a> | Proposed and tested Swarm UI and slash-command search highlight changes, shared a plugin detail translation proposal, and contributed proposals and test cases for quota panels, references without a URI, and in-chat plugin suggestions. [PR #14](https://github.com/yiheng8023/antigravity-chinese/pull/14) · [Issue #15](https://github.com/yiheng8023/antigravity-chinese/issues/15) · [PR #37](https://github.com/yiheng8023/antigravity-chinese/pull/37) |
 | <a href="https://github.com/Kame-Lanlan"><img src="https://avatars.githubusercontent.com/u/152709450?s=64&v=4" width="32" height="32" alt="" /> Kame-Lanlan</a> | Reported a support gap for the Antigravity extension installed under `.vscode-server` on Linux. [Issue #23](https://github.com/yiheng8023/antigravity-chinese/issues/23) |
 | <a href="https://github.com/BH-0"><img src="https://avatars.githubusercontent.com/u/92411549?s=64&v=4" width="32" height="32" alt="" /> BH-0</a> | Reproduced the panel loading failure over Remote SSH on Ubuntu and provided the environment, reload steps, backend readiness log, and analysis of the forwarding port mismatch. [Issue #23 reproduction](https://github.com/yiheng8023/antigravity-chinese/issues/23#issuecomment-7209393590) |
 | <a href="https://github.com/jobs-y"><img src="https://avatars.githubusercontent.com/u/164606299?s=64&v=4" width="32" height="32" alt="" /> jobs-y</a> | Reported that the desktop `@` file picker translated highlighted parts of file names and provided a screenshot to help reproduce it. [Issue #38](https://github.com/yiheng8023/antigravity-chinese/issues/38) |

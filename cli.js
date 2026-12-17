@@ -13,6 +13,7 @@ const { execSync } = require('child_process');
 const { getUnpackArgs, verifyUnpackedOutput } = require('./core/asar-unpack');
 const { patchSwarmFrames } = require('./core/swarm-frame-patch');
 const { installOfficialPluginDescriptionSourceCheck } = require('./core/official-plugin-description-source');
+const { installUiSourceChecks } = require('./core/ui-source-checks');
 
 const PROJECT_ROOT = __dirname;
 const DICT_PATH = path.join(PROJECT_ROOT, 'dict', 'zh-CN.json');
@@ -213,7 +214,9 @@ function getBundleScript() {
   const dictContent = fs.readFileSync(DICT_PATH, 'utf-8');
   const runtimeContent = fs.readFileSync(RUNTIME_PATH, 'utf-8');
   const pluginDescriptions = fs.readFileSync(path.join(PROJECT_ROOT, 'dict/scoped/official-plugin-descriptions.json'), 'utf-8');
-  const checkPluginSource = `(${installOfficialPluginDescriptionSourceCheck})(${pluginDescriptions.trim()});`;
+  const appsTitle = require('./dict/scoped/google-cloud-apps.json').title;
+  const sourceChecks = `(${installOfficialPluginDescriptionSourceCheck})(${pluginDescriptions.trim()});
+    (${installUiSourceChecks})();`;
 
   return `
 // --- Antigravity Chinese Localization Injection Start ---
@@ -221,9 +224,14 @@ function getBundleScript() {
   try {
     window.__AGY_I18N_DATA__ = ${dictContent.trim()};
     window.__AGY_I18N_DATA__.officialPluginDescriptions = ${pluginDescriptions.trim()};
+    window.__AGY_I18N_DATA__.appsTitle = ${JSON.stringify(appsTitle)};
     ${runtimeContent}
     if (window.top === window) {
-      require('electron').webFrame.executeJavaScript(${JSON.stringify(checkPluginSource)}).catch(() => {});
+      require('electron').webFrame.executeJavaScript(${JSON.stringify(sourceChecks)}).then(() => {
+        // An already mounted panel may have been scanned before the renderer was ready.
+        document.querySelectorAll('[data-testid="model-quota-panel"], [data-testid="plugin-suggestion-card"], [data-testid="plugin-suggestion-card-unavailable"], [data-testid="conversation-row-sidebar"][data-subtext] span.flex-1.truncate')
+          .forEach(window.__AGY_TRANSLATE_EL__);
+      }).catch(() => {});
     }
   } catch(e) {
     console.error('[AGY-i18n] Runtime Injection Error:', e);
@@ -573,6 +581,12 @@ function install(customPath) {
   }
 
   const asarPath = preflight.asarPath;
+
+  if (os.platform() === 'darwin') {
+    console.log('\n⚠️ [macOS 更新提示] 桌面汉化使用本地临时签名，应用内更新下载后可能验签失败。');
+    console.log('   如遇此问题，请保存工作并退出应用，从 https://antigravity.google/download 下载官方 DMG，重新安装完整应用。');
+    console.log('   启动并确认新版本后再安装对应汉化。仅用 restore 还原 app.asar 无法恢复整个应用的 Google 签名。');
+  }
 
   // 只有在未指定 customPath（即针对当前本机默认宿主安装）时，才检测并征求用户同意后安全退出客户端
   if (!customPath && isProcessRunning()) {
@@ -1398,6 +1412,7 @@ Antigravity 社区中文本地化工具 (Antigravity Chinese Localization)
 }
 
 module.exports = {
+  getBundleScript,
   getCandidateAsarPaths,
   findAsarPath,
   tryRecoverSwappedAsar,

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
+const { trackFrames, settle } = require('./helpers/translation-frames');
 
 const runtime = fs.readFileSync(process.env.AGY_TEST_RUNTIME || path.join(__dirname, '../core/i18n-runtime.js'), 'utf8');
 const dictionary = require('../dict/zh-CN.json');
@@ -101,8 +102,7 @@ test('2.41 import and environment settings preserve roots, service warnings and 
 });
 
 test('2.40 customization token counters survive project switches with the same text nodes', async t => {
-  const frames = translationFrames();
-  const { window } = await fixture(t, '<section></section>', frames);
+  const { window } = await fixture(t, '<section></section>');
   const section = window.document.querySelector('section');
   // The host keeps the literal children and writes only changed values on a switch.
   const counter = (...parts) => {
@@ -119,7 +119,7 @@ test('2.40 customization token counters survive project switches with the same t
   total.span.className = 'text-sm font-normal text-muted-foreground';
   const message = counter('(', '7,156', ' tokens)', ' 35.8%');
   message.span.setAttribute('data-testid', 'user-input-step');
-  await frames.waitForTranslation(window);
+  await settle(window);
   assert.equal(rules.span.textContent, '7,156 / 20,000 个 Token (35.8%)');
   assert.equal(detail.span.textContent, '(7,156 个 Token) 35.8%');
   assert.equal(message.span.textContent, '(7,156 tokens) 35.8%');
@@ -132,7 +132,7 @@ test('2.40 customization token counters survive project switches with the same t
     rules.nodes[0].data = detail.nodes[1].data = used;
     rules.nodes[4].data = pct;
     detail.nodes[3].data = ' ' + pct + '%';
-    await frames.waitForTranslation(window);
+    await settle(window);
     assert.deepEqual([rules, detail, other].map(c => c.span.textContent), [
       used + ' / 20,000 个 Token (' + pct + '%)', '(' + used + ' 个 Token) ' + pct + '%',
       '10,000 / 25,000 个 Token (40.0%)'
@@ -702,8 +702,7 @@ test('2.38 voice picker follows every profile and retains the voice selected by 
     ['Olin', 'Light and precise', '轻盈精准'],
     ['Tari', 'Confident and clear', '自信清晰']
   ];
-  const frames = translationFrames();
-  const { window, document } = await fixture(t, '<p>Clear and friendly</p><button aria-label="Next voice"></button>', frames);
+  const { window, document } = await fixture(t, '<p>Clear and friendly</p><button aria-label="Next voice"></button>');
   const dialog = document.createElement('section');
   dialog.dataset.testid = 'voice-picker';
   dialog.innerHTML = `
@@ -742,7 +741,7 @@ test('2.38 voice picker follows every profile and retains the voice selected by 
     use.replaceChildren(document.createTextNode('Use '), document.createTextNode(name));
     controls[index].setAttribute('aria-current', 'true');
     if (index) controls[index - 1].setAttribute('aria-current', 'false');
-    await frames.waitForTranslation(window);
+    await settle(window);
     assert.equal(dialog.querySelector('h2').textContent, '选择 Antigravity 的语音');
     assert.equal(byTestId('name').textContent, name);
     assert.equal(tone.textContent, expected);
@@ -766,15 +765,14 @@ test('2.38 voice picker follows every profile and retains the voice selected by 
   dialog.querySelector('h2').textContent = "Choose Jetski's Voice";
   byTestId('name').textContent = 'Settings';
   use.replaceChildren(document.createTextNode('Use '), document.createTextNode('Settings'));
-  await frames.waitForTranslation(window);
+  await settle(window);
   assert.equal(dialog.querySelector('h2').textContent, '选择 Jetski 的语音');
   assert.equal(byTestId('name').textContent, 'Settings');
   assert.equal(use.textContent, '使用 Settings');
 });
 
 test('2.38 voice markers and feedback localize when mounted after a call', async t => {
-  const frames = translationFrames();
-  const { window, document } = await fixture(t, '<span id="outside">Rate call</span>', frames);
+  const { window, document } = await fixture(t, '<span id="outside">Rate call</span>');
   const panel = document.createElement('section');
   panel.innerHTML = `
     <span data-testid="voice-chat-marker"><svg></svg>Started voice chat · 12:34 PM</span>
@@ -792,7 +790,7 @@ test('2.38 voice markers and feedback localize when mounted after a call', async
     <button data-testid="voice-call-feedback-chip-unrelated">Accurate</button>
     <div data-testid="user-input-step">Stopped voice chat · 2m 04s</div>`;
   document.body.append(panel);
-  await frames.waitForTranslation(window);
+  await settle(window);
   const text = selector => document.querySelector(selector).textContent;
   const feedback = panel.querySelector('[data-testid="voice-call-feedback"]');
   const details = feedback.lastElementChild;
@@ -811,7 +809,7 @@ test('2.38 voice markers and feedback localize when mounted after a call', async
   chip.textContent = 'Made things up';
   chip.setAttribute('data-testid', 'voice-call-feedback-chip-made_things_up');
   input.placeholder = 'Tell us anything else here (optional)';
-  await frames.waitForTranslation(window);
+  await settle(window);
   assert.equal(details.firstElementChild.textContent, '哪些方面有问题？可多选，也可以跳过。');
   assert.equal(chip.textContent, '编造内容');
   assert.equal(input.placeholder, '还有什么想补充的？（选填）');
@@ -820,7 +818,7 @@ test('2.38 voice markers and feedback localize when mounted after a call', async
   const thanks = document.createElement('span');
   thanks.textContent = 'Thanks for the feedback';
   feedback.replaceWith(thanks);
-  await frames.waitForTranslation(window);
+  await settle(window);
   assert.equal(thanks.textContent, '感谢你的反馈');
   assert.equal(text('#outside'), 'Rate call');
   assert.equal(text('[data-testid="voice-call-feedback-chip-unrelated"]'), 'Accurate');
@@ -830,7 +828,6 @@ test('2.38 voice markers and feedback localize when mounted after a call', async
 test('2.38 cloud automation expiry localizes duration and expired states while preserving trigger data', async t => {
   const upcoming = 'Credentials expire in 2d 0h 7m. Refresh credentials to keep this automation running';
   const expired = 'Credentials expired. This automation will not run until credentials are refreshed';
-  const frames = translationFrames();
   const { window, document } = await fixture(t, `
     <div data-testid="cloud-trigger-row" data-trigger-id="local-id">
       <span class="text-foreground truncate">Refresh all credentials</span>
@@ -839,7 +836,7 @@ test('2.38 cloud automation expiry localizes duration and expired states while p
     </div>
     <div role="tooltip">${upcoming}</div>
     <button>Refresh all credentials</button>
-    <div data-testid="user-input-step">${upcoming}</div>`, frames);
+    <div data-testid="user-input-step">${upcoming}</div>`);
   const warning = document.querySelector('[role="img"]');
   const tooltip = document.querySelector('[role="tooltip"]');
   assert.equal(warning.getAttribute('aria-label'), '凭据将在 2 天 0 小时 7 分钟 后过期。请刷新凭据以继续运行此自动化任务。');
@@ -858,7 +855,7 @@ test('2.38 cloud automation expiry localizes duration and expired states while p
     warning.dataset.credentialStatus = status;
     warning.setAttribute('aria-label', source);
     tooltip.textContent = source;
-    await frames.waitForTranslation(window);
+    await settle(window);
     assert.equal(warning.getAttribute('aria-label'), expected);
     assert.equal(tooltip.textContent, expected);
     assert.equal(warning.dataset.credentialStatus, status);
@@ -1146,7 +1143,6 @@ test('2.34 conversation permission presets translate labels and accessible names
 });
 
 test('2.34 settings permission rows and portaled options distinguish presets from other selects', async t => {
-  const frames = translationFrames();
   const row = (id, name, description, value) => `
     <span id="dropdown-label-${id}">${name}</span><span id="dropdown-description-${id}">${description}</span>
     <button class="agy-select-trigger" aria-labelledby="dropdown-label-${id} dropdown-value-${id}" aria-describedby="dropdown-description-${id}">
@@ -1160,7 +1156,7 @@ test('2.34 settings permission rows and portaled options distinguish presets fro
     row('model', 'Remote', 'Select a model.', 'Auto') + `
     <select aria-labelledby="dropdown-label-local" aria-describedby="dropdown-description-local">
       <option value="Auto">Auto</option><option value="Turbo">Turbo</option></select>
-    <div data-select-popup></div>`, frames);
+    <div data-select-popup></div>`);
   const value = id => document.getElementById('dropdown-value-' + id);
   assert.deepEqual(['project', 'local', 'remote', 'model'].map(id => value(id).textContent),
     ['自动审查', '完全权限', '完全权限', 'Auto']);
@@ -1171,13 +1167,13 @@ test('2.34 settings permission rows and portaled options distinguish presets fro
   popup.innerHTML = option('Auto', 'Automatically decide if commands run.') +
     option('Turbo (disabled by admin)', 'Run all commands without restrictions.') +
     option('Turbo', 'Run all commands without restrictions.') + option('Turbo', 'Video playback speed.');
-  await frames.waitForTranslation(window);
+  await settle(window);
   const labels = [...popup.querySelectorAll('.truncate')];
   assert.deepEqual(labels.map(el => el.textContent), ['自动审查', '完全权限（管理员已禁用）', '完全权限', '极速']);
   // Reuse text nodes between the two selects after both descriptions have been localized.
   labels[2].appendChild(labels[3].firstChild);
   labels[3].appendChild(labels[2].firstChild);
-  await frames.waitForTranslation(window);
+  await settle(window);
   assert.deepEqual(labels.slice(2).map(el => el.textContent), ['完全权限', '极速']);
 });
 
@@ -1461,30 +1457,6 @@ test('2.33 side question insert action translates without changing a matching an
   assert.equal(action.getAttribute('aria-label'), '插入主会话');
 });
 
-function settle(window) {
-  return new Promise(resolve => window.setTimeout(resolve, 40));
-}
-
-function translationFrames() {
-  const pending = [];
-  const turn = () => new Promise(resolve => setImmediate(resolve));
-  return {
-    beforeStart(doc) {
-      doc.defaultView.requestAnimationFrame = callback => pending.push(callback);
-      doc.defaultView.setInterval = () => 0;
-    },
-    async waitForTranslation(window) {
-      // Let the mutation observer enqueue work before running the animation frames.
-      await turn();
-      for (let i = 0; pending.length && i < 100; i++) {
-        for (const callback of pending.splice(0)) callback(window.performance.now());
-        await turn();
-      }
-      assert.equal(pending.length, 0, 'translation should finish within 100 frames');
-    }
-  };
-}
-
 test('2.35 browser toolbar and tab menu localize fixed text and preserve security summaries', async t => {
   const { document } = await fixture(t, `
     <button data-testid="webview-url-bar-inspect-button" title="Inspect element to comment" aria-label="Inspect element to comment"></button>
@@ -1606,7 +1578,6 @@ test('2.35.2 active side question chrome translates with original quotes and con
 });
 
 test('2.36 floating composer translates controls and tracks draft visibility without changing drafts', async t => {
-  const frames = translationFrames();
   const { document, window } = await fixture(t, `
     <div data-testid="aux-pane-floating-composer" aria-label="Conversation input">
       <button data-testid="aux-pane-floating-composer-trigger" aria-labelledby="preview" aria-expanded="false">
@@ -1619,7 +1590,7 @@ test('2.36 floating composer translates controls and tracks draft visibility wit
         title="2 tasks running" aria-label="2 tasks running — restore split view"><span>2 tasks running</span></button>
       <button id="working" data-testid="aux-pane-floating-composer-status" data-status-kind="working"
         title="Settings" aria-label="Settings — restore split view"><span>Settings</span></button>
-    </div>`, frames);
+    </div>`);
   const get = id => document.getElementById(id);
   assert.equal(get('preview').textContent, '问点什么');
   assert.equal(get('preview').parentElement.getAttribute('aria-expanded'), 'false');
@@ -1638,11 +1609,11 @@ test('2.36 floating composer translates controls and tracks draft visibility wit
 
   get('preview').className = 'opacity-90';
   get('comments').firstChild.data = '5';
-  await frames.waitForTranslation(window);
+  await settle(window);
   assert.equal(get('preview').textContent, 'Ask anything');
   assert.equal(get('comments').textContent, '5 条评论');
   get('preview').className = 'opacity-60';
-  await frames.waitForTranslation(window);
+  await settle(window);
   assert.equal(get('preview').textContent, '问点什么');
 });
 
@@ -1676,10 +1647,17 @@ async function fixture(t, html, options = {}) {
   t.after(() => dom.window.close());
   const { window } = dom;
   window.__AGY_I18N_DATA__ = options.pluginDescriptions ? { ...dictionary, officialPluginDescriptions } : dictionary;
+  trackFrames(window);
   options.beforeStart?.(window.document);
   if (options.pluginDescriptions) window.eval(`(${installOfficialPluginDescriptionSourceCheck})(${JSON.stringify(officialPluginDescriptions)})`);
-  window.eval(runtime);
-  await (options.waitForTranslation || settle)(window);
+  if (options.desktopBundle) {
+    window.require = module => {
+      assert.equal(module, 'electron');
+      return { webFrame: { executeJavaScript: async source => window.eval(source) } };
+    };
+    window.eval(require('../cli').getBundleScript());
+  } else window.eval(options.webview ? require('../core/vscode-patch').getI18nBundleScript() : runtime);
+  await settle(window);
   return { window, document: window.document, translate: window.__AGY_TRANSLATE_EL__ };
 }
 
@@ -2274,6 +2252,461 @@ test('App 2.29 project header and breadcrumb names preserve their text', async t
   assert.equal(breadcrumb.textContent, 'New conversation');
   assert.equal(breadcrumb.title, 'Settings');
   assert.equal(document.querySelector('#ordinary-project-control').textContent, '设置');
+});
+
+test('2.41.2 inline references preserve names without a URI and only localize a live resolver', async t => {
+  const { document, window } = await fixture(t, `
+    <bdi class="context-scope-mention" data-quotable-inline><span id="name" title="Open">Settings</span></bdi>
+    <a id="entity" data-testid="entity-pill" data-quotable-inline aria-label="Open">Default</a>
+    <button id="ordinary" data-quotable-inline>Settings</button>
+    <bdi class="context-scope-mention" data-quotable-inline>
+      <span id="pending" data-quotable-inline data-uri="ai-context-provider://test/item">
+        <span><span class="animate-spin"></span></span><span id="label">Resolving link…</span>
+      </span>
+    </bdi>
+    <bdi class="context-scope-mention" data-quotable-inline id="literal">Resolving link…</bdi>
+    <bdi><span class="inline-pill" data-quotable-inline data-uri="https://example.test/">
+      <span id="spinner" class="animate-spin"></span><span id="composer-link">Resolving link…</span>
+    </span></bdi>
+    <div class="monaco-editor"></div><div class="xterm"></div>`);
+  const get = id => document.getElementById(id);
+  assert.equal(get('name').textContent, 'Settings');
+  assert.equal(get('name').title, 'Open');
+  assert.equal(get('entity').textContent, 'Default');
+  assert.equal(get('entity').getAttribute('aria-label'), 'Open');
+  assert.equal(get('ordinary').textContent, '设置');
+  assert.equal(get('label').textContent, '正在解析链接…');
+  assert.equal(get('literal').textContent, 'Resolving link…');
+  assert.equal(get('composer-link').textContent, '正在解析链接…');
+  get('spinner').className = 'resolved';
+  await settle(window);
+  assert.equal(get('composer-link').textContent, 'Resolving link…');
+
+  const mention = get('pending').parentElement;
+  for (const target of ['.monaco-editor', '.xterm']) {
+    document.querySelector(target).append(mention);
+    await settle(window);
+    assert.equal(get('label').textContent, 'Resolving link…');
+    document.body.append(mention);
+    await settle(window);
+    assert.equal(get('label').textContent, '正在解析链接…');
+  }
+  get('pending').querySelector('.animate-spin').remove();
+  await settle(window);
+  assert.equal(get('label').textContent, 'Resolving link…');
+  get('entity').firstChild.data = 'Settings';
+  get('entity').removeAttribute('data-quotable-inline');
+  await settle(window);
+  assert.equal(get('entity').textContent, '设置');
+  get('entity').setAttribute('data-quotable-inline', 'true');
+  await settle(window);
+  assert.equal(get('entity').textContent, 'Settings');
+  assert.equal(get('entity').getAttribute('aria-label'), 'Open');
+});
+
+test('2.41.2 quota names stay verbatim while the numeric column handles whole and split updates', async t => {
+  const { document, window } = await fixture(t, `
+    <div data-testid="model-quota-panel">
+      <div class="flex flex-col gap-1 px-2 py-1 text-sm">
+        <span class="font-medium text-foreground">Settings</span>
+        <p class="m-0 whitespace-pre-wrap text-muted-foreground">Default</p>
+      </div>
+      <div class="font-medium !pt-1 !pb-0 !text-foreground">Weekly limit</div>
+      <div class="grid items-center"><span class="truncate text-foreground" title="Open">80% left</span>
+        <span class="flex items-center justify-end"><span id="percent" class="text-muted-foreground">80% left</span></span>
+        <span class="col-span-2 truncate text-muted-foreground">5h limit</span>
+      </div>
+      <div class="text-sm whitespace-pre-wrap text-muted-foreground">Settings</div>
+      <div data-testid="model-quota-refreshing">Refreshing...</div>
+    </div>`);
+  const names = document.querySelectorAll('.font-medium, p, .truncate, div.whitespace-pre-wrap');
+  assert.deepEqual(Array.from(names, el => el.textContent),
+    ['Settings', 'Default', 'Weekly limit', '80% left', '5h limit', 'Settings']);
+  assert.equal(document.querySelector('[title]').title, 'Open');
+  const percent = document.getElementById('percent');
+  assert.equal(percent.textContent, '剩余 80%');
+  percent.className = 'font-medium text-warning';
+  percent.firstChild.data = '19% left';
+  await settle(window);
+  assert.equal(percent.textContent, '剩余 19%');
+  percent.replaceChildren('10', '% left');
+  await settle(window);
+  assert.equal(percent.textContent, '剩余 10%');
+  percent.firstChild.data = '0';
+  await settle(window);
+  assert.equal(percent.textContent, '剩余 0%');
+  assert.equal(percent.childNodes.length, 2);
+  assert.notEqual(document.querySelector('[data-testid="model-quota-refreshing"]').textContent, 'Refreshing...');
+});
+
+function bindQuotaRow(row, props) {
+  const root = { tag: 3, stateNode: {} };
+  root.stateNode.current = root;
+  const owner = { memoizedProps: props, return: root };
+  row.__reactFiber$quota = { stateNode: row, return: owner };
+  return owner;
+}
+
+for (const [host, url] of [
+  ['desktop', 'http://127.0.0.1:1500/'],
+  ['Webview', 'http://127.0.0.1:5168/'],
+  ['forwarded Webview', 'https://forwarded.example.test/']
+]) {
+  test('2.41.2 quota ' + host + ' binds periods and timers to the displayed row', async t => {
+    const timer = { resetTime: { seconds: 1797600000 }, description: 'Usage' };
+    const rows = [
+      [{ bucket: { window: 'daily', ...timer }, title: 'Daily limit' }, 'Resets in 1h', '每日限额', '1 小时后重置'],
+      [{ bucket: { window: 'weekly' }, title: 'Weekly limit' }, '', '周限额', ''],
+      [{ bucket: { window: '5h' }, title: '5h limit' }, '', '5 小时限额', ''],
+      [{ bucket: { window: 'unknown', displayName: 'Weekly limit' }, title: 'Weekly limit' }, '', 'Weekly limit', ''],
+      [{ bucket: { window: 'daily', ...timer }, title: 'Daily limit', detail: 'Daily limit' },
+        'Daily limit, resets in 2d 4h', 'Daily limit', '每日限额，2 天 4 小时后重置'],
+      [{ bucket: { window: 'other', displayName: 'Resets in 1h' }, title: 'Settings', detail: 'Resets in 1h' },
+        'Resets in 1h', 'Settings', 'Resets in 1h'],
+      [{ bucket: { window: 'other', displayName: 'Custom, resets in 5h' }, title: 'Default', detail: 'Custom, resets in 5h' },
+        'Custom, resets in 5h', 'Default', 'Custom, resets in 5h'],
+      [{ bucket: { window: 'other', displayName: '', ...timer }, title: 'Settings', detail: '' },
+        'Resets in <1m', 'Settings', '不到 1 分钟后重置'],
+      [{ bucket: { window: 'other', displayName: 'Open', ...timer }, title: 'Default', detail: 'Open' },
+        'Open, resets in 1h', 'Default', 'Open，1 小时后重置']
+    ];
+    const owners = [];
+    const { document, translate, window } = await fixture(t, `<div data-testid="model-quota-panel">${rows.map(([props, detail]) =>
+      `<div class="grid"><span class="truncate text-foreground">${props.title}</span>
+        <span class="flex justify-end"><span class="text-muted-foreground">80% left</span></span>
+        <span class="col-span-2 truncate text-muted-foreground">${detail}</span></div>`).join('')}</div>`,
+    { url, desktopBundle: host === 'desktop', webview: host !== 'desktop', beforeStart(doc) {
+      doc.querySelectorAll('.grid').forEach((el, i) => owners.push(bindQuotaRow(el, rows[i][0])));
+    } });
+    const grids = document.querySelectorAll('.grid');
+    grids.forEach((grid, i) => {
+      assert.equal(grid.firstElementChild.textContent, rows[i][2], 'title ' + i);
+      assert.equal(grid.lastElementChild.textContent, rows[i][3], 'detail ' + i);
+      assert.equal(grid.children[1].textContent, '剩余 80%');
+    });
+    const row = grids[0];
+    row.querySelector('.justify-end span').firstChild.data = '19% left';
+    await settle(window);
+    assert.equal(row.children[1].textContent, '剩余 19%');
+    const root = owners[0].return;
+    const fiber = row.__reactFiber$quota;
+    owners[0].return = null;
+    translate(row);
+    assert.equal(row.firstElementChild.textContent, 'Daily limit');
+    owners[0].return = root;
+    fiber.stateNode = null;
+    translate(row);
+    assert.equal(row.firstElementChild.textContent, 'Daily limit');
+    fiber.stateNode = row;
+    translate(row);
+    assert.equal(row.firstElementChild.textContent, '每日限额');
+    const next = { tag: 3, stateNode: root.stateNode };
+    fiber.alternate = { stateNode: row, return: { memoizedProps: { bucket: { window: 'other' }, title: 'Daily limit' }, return: next } };
+    root.stateNode.current = next;
+    // React reuses the title text and only changes the neighboring percentage.
+    row.querySelector('.justify-end span').firstChild.data = '55% left';
+    await settle(window);
+    assert.equal(row.children[1].textContent, '剩余 55%');
+    assert.equal(row.firstElementChild.textContent, 'Daily limit');
+    assert.equal(row.lastElementChild.textContent, 'Resets in 1h');
+  });
+}
+
+function suggestionCard(name, description, action) {
+  return `<div data-testid="plugin-suggestion-card">
+    <div data-testid="customization-card" data-card-name="${name}"><div class="flex">
+      <div class="flex-1"><div class="flex items-center">
+        <div class="font-medium text-foreground truncate"><button aria-label="Open ${name}">${name}</button></div>
+        <span class="inline-flex items-center rounded-full">Skill</span>
+      </div><div class="text-sm text-muted-foreground truncate">${description}</div></div>
+      <div class="relative z-10 flex-shrink-0 flex items-center">${action}</div>
+    </div></div></div>`;
+}
+
+test('2.41.2 suggestion controls localize inside Markdown without exposing titles or the surrounding answer', async t => {
+  const markup = suggestionCard('Add', 'Added', '<button aria-label="Add Add">Add</button>');
+  const { document, window, translate } = await fixture(t, `
+    <div data-testid="agent-message"><div data-testid="planner-response-text"><div data-markdown-root class="prose">
+      <button id="plain" aria-label="Open Add">Add</button>${markup}
+      <span data-testid="plugin-card-fallback">Suggested plugin: <a><code>Settings</code></a></span>
+    </div></div></div>
+    <pre>${markup}</pre><div class="monaco-editor">${markup}</div><div class="xterm">${markup}</div>
+    <div contenteditable="true">${markup}</div><div data-ag-localization-skip>${markup}</div>
+    <div data-testid="user-input-step">${markup}</div>`, { webview: true });
+  const card = document.querySelector('[data-testid="plugin-suggestion-card"]');
+  const [title, action] = card.querySelectorAll('button');
+  assert.equal(action.textContent, '添加');
+  assert.equal(action.getAttribute('aria-label'), '添加 Add');
+  assert.equal(title.textContent, 'Add');
+  assert.equal(title.getAttribute('aria-label'), '打开 Add');
+  assert.equal(card.querySelector('.rounded-full').textContent, '技能');
+  assert.equal(card.querySelector('.text-muted-foreground').textContent, 'Added');
+  assert.equal(document.querySelector('#plain').textContent, 'Add');
+  assert.equal(document.querySelector('#plain').getAttribute('aria-label'), 'Open Add');
+  assert.equal(document.querySelector('[data-testid="plugin-card-fallback"]').textContent, '推荐插件：Settings');
+  for (const [label, prefix, zh] of [
+    ['Adding...', 'Adding...', '正在添加...'], ['Added', 'Added', '已添加'], ['Sign in', 'Sign in to', '登录']
+  ]) {
+    action.firstChild.data = label;
+    action.setAttribute('aria-label', prefix + ' Add');
+    await settle(window);
+    assert.equal(action.textContent, zh);
+    assert.equal(action.getAttribute('aria-label'), zh + ' Add');
+  }
+  const prose = document.querySelector('.prose');
+  for (const container of [...document.body.children].slice(1)) {
+    assert.equal(container.querySelector('.relative button').textContent, 'Add');
+    assert.equal(container.querySelector('button').getAttribute('aria-label'), 'Open Add');
+    container.append(card);
+    await settle(window);
+    assert.equal(action.textContent, 'Sign in');
+    assert.equal(action.getAttribute('aria-label'), 'Sign in to Add');
+    assert.equal(title.getAttribute('aria-label'), 'Open Add');
+    prose.append(card);
+    translate(prose);
+    assert.equal(action.textContent, '登录');
+  }
+});
+
+test('2.41.2 suggestion badges distinguish fixed help from a matching author description or block reason', async t => {
+  const signIn = 'Sign in to finish setting up this plugin.';
+  const disabled = 'Disabled. Open the plugin page to finish setup.';
+  const rows = [
+    ['Sign in needed', signIn, '需要登录', '登录以完成此插件的设置。'],
+    ['Disabled', disabled, '已禁用', '已禁用。请打开插件页面以完成配置。'],
+    ['Blocked', signIn, '已受阻', signIn],
+    ['Blocked', disabled, '已受阻', disabled],
+    ['Disabled', signIn, '已禁用', signIn],
+    ['Local only', '', '仅限本地', '']
+  ];
+  const { document, window } = await fixture(t, `<div data-markdown-root>${rows.map(([label, reason]) =>
+    suggestionCard('Default', reason, `<span class="inline-flex items-center rounded-full pointer-events-none" title="${reason}">${label}</span>`)
+  ).join('')}</div>`, { desktopBundle: true, url: 'http://127.0.0.1:1500/' });
+  const badges = document.querySelectorAll('.pointer-events-none');
+  rows.forEach(([, reason, label, title], i) => {
+    assert.equal(badges[i].textContent, label);
+    assert.equal(badges[i].title, title);
+    assert.equal(document.querySelectorAll('.text-muted-foreground')[i].textContent, reason);
+  });
+  // Same DOM node and identical title, but the reason is now backend content.
+  badges[0].firstChild.data = 'Blocked';
+  await settle(window);
+  assert.equal(badges[0].textContent, '已受阻');
+  assert.equal(badges[0].title, signIn);
+  badges[0].textContent = 'Sign in needed';
+  await settle(window);
+  assert.equal(badges[0].title, '登录以完成此插件的设置。');
+  badges[0].title = 'Open';
+  await settle(window);
+  assert.equal(badges[0].title, 'Open');
+});
+
+test('2.41.2 suggestion descriptions require the current card’s official ID and complete source in Markdown', async t => {
+  const source = 'Read, draft, and edit docs.';
+  const official = 'antigravity-plugins-official';
+  const origin = { marketplace: official, id: official + '/plugin/gdocs' };
+  const link = { to: '/customizations/marketplaces/$marketplace/plugins/$pluginId', search: origin };
+  const rows = [
+    link, { ...link, search: { marketplace: 'third-party', id: 'third-party/plugin/gdocs' } },
+    { ...link, search: { ...origin, id: official + '/plugin/gdrive' } }, { ...link, search: undefined },
+    { ...link, params: { marketplace: 'third-party', pluginId: 'gdocs' } },
+    { ...link, params: { marketplace: official, pluginId: 'gdrive' } },
+    { ...link, description: source + ' More.' }, { ...link, to: '/customizations/installed' }
+  ];
+  const markup = suggestionCard('Google Docs', source, '<button aria-label="Add Google Docs">Add</button>');
+  const { document, window } = await fixture(t,
+    `<div data-testid="planner-response-text"><div data-markdown-root class="prose">
+      ${markup.repeat(rows.length + 1)}</div></div><div class="xterm"></div>`, {
+      desktopBundle: true, url: 'http://127.0.0.1:1500/',
+      beforeStart(doc) {
+        const root = { tag: 3 };
+        root.stateNode = { current: root };
+        // A matching installed record higher in the tree does not identify the rendered suggestion.
+        const plugin = { $typeName: 'exa.language_server_pb.Plugin', name: 'gdocs', displayName: 'Google Docs',
+          description: source, installedFrom: origin, isGlobal: true, isBuiltin: false };
+        const list = { memoizedProps: { installedPlugins: [plugin], plugins: [plugin] }, return: root };
+        doc.querySelectorAll('.text-muted-foreground').forEach((el, i) => {
+          if (!rows[i]) return;
+          const owner = { key: 'gdocs', memoizedProps: { compact: true, name: 'Google Docs', description: source, ...rows[i] }, return: list };
+          el.__reactFiber$fixture = { stateNode: el, memoizedProps: { children: { props: { text: source } } },
+            return: { stateNode: el.closest('[data-card-name]'), return: owner } };
+        });
+      }
+    });
+  const [first, ...others] = document.querySelectorAll('.text-muted-foreground');
+  assert.equal(first.textContent, '读取、起草和编辑文档。');
+  for (const other of others) assert.equal(other.textContent, source);
+  const card = first.closest('[data-testid="plugin-suggestion-card"]');
+  document.querySelector('.xterm').append(card);
+  await settle(window);
+  assert.equal(first.textContent, source);
+  document.querySelector('.prose').append(card);
+  await settle(window);
+  assert.equal(first.textContent, '读取、起草和编辑文档。');
+  first.__reactFiber$fixture.return.return.memoizedProps.search = rows[1].search;
+  // The description stays identical when the renderer reuses a card.
+  card.querySelector('.relative button').setAttribute('aria-label', 'Added Google Docs');
+  await settle(window);
+  assert.equal(first.textContent, source);
+});
+
+for (const host of ['desktop', 'Webview']) {
+  test('2.41.2 suggestion ' + host + ' keeps dynamic access reasons even when they match a load error', async t => {
+    const rows = [
+      ['info', "Couldn't load the suggested plugin.", '无法加载推荐插件。'],
+      ['info', "The suggested plugin isn\'t in the marketplace.", '推荐插件不在插件市场中。'],
+      ['lock', "Couldn't load the suggested plugin."],
+      ['lock', 'Disabled'],
+      ['info', 'Settings'],
+      [null, "Couldn't load the suggested plugin."]
+    ];
+    const { document, window } = await fixture(t, `<div data-markdown-root>${rows.map(([, text]) =>
+      `<div data-testid="plugin-suggestion-card-unavailable"><svg aria-hidden="true"></svg>${text}</div>`).join('')}</div>`,
+    { url: 'http://127.0.0.1:1500/', desktopBundle: host === 'desktop', webview: host === 'Webview', beforeStart(doc) {
+      const root = { tag: 3 };
+      root.stateNode = { current: root };
+      doc.querySelectorAll('[data-testid]').forEach((el, i) => {
+        const [name, source] = rows[i];
+        if (name) el.__reactFiber$fixture = { stateNode: el, memoizedProps: { children: [{ props: { name } }, source] }, return: root };
+      });
+    } });
+    const errors = document.querySelectorAll('[data-testid]');
+    rows.forEach(([, text, expected], i) => assert.equal(errors[i].textContent, expected || text));
+    errors[0].__reactFiber$fixture.memoizedProps.children[0].props.name = 'lock';
+    errors[0].firstChild.replaceWith(errors[0].firstChild.cloneNode(true));
+    await settle(window);
+    assert.equal(errors[0].textContent, rows[0][1]);
+  });
+}
+
+test('2.41.2 inline resolver only enters a non-editable Lexical decorator inside the composer', async t => {
+  const pill = `<bdi><span class="inline-pill" data-quotable-inline="true" data-uri="https://example.test/">
+    <span><svg class="animate-spin"></svg></span><span class="label">Resolving link…</span></span></bdi>`;
+  const decorator = `<span data-lexical-decorator="true" contenteditable="false">${pill}</span>`;
+  const { document, window } = await fixture(t, `
+    <div role="textbox" data-lexical-editor="true" contenteditable="true">
+      <p>${decorator}${pill}<span contenteditable="false">${pill}</span></p>
+      <p>Resolving link…</p>
+    </div>
+    <div contenteditable="true">${decorator}</div>
+    <div class="monaco-editor"><div contenteditable="true" data-lexical-editor="true">${decorator}</div></div>`,
+  { beforeStart(doc) {
+    // jsdom does not inherit the browser's isContentEditable flag on paragraphs.
+    Object.defineProperty(doc.querySelector('p'), 'isContentEditable', { value: true });
+  } });
+  const [label, ...authored] = document.querySelectorAll('.label');
+  assert.equal(label.textContent, '正在解析链接…');
+  for (const item of authored) assert.equal(item.textContent, 'Resolving link…');
+  assert.equal(document.querySelector('p + p').textContent, 'Resolving link…');
+  const container = document.querySelector('[data-lexical-decorator]');
+  container.setAttribute('contenteditable', 'true');
+  await settle(window);
+  assert.equal(label.textContent, 'Resolving link…');
+  container.setAttribute('contenteditable', 'false');
+  await settle(window);
+  assert.equal(label.textContent, '正在解析链接…');
+  container.querySelector('svg').remove();
+  await settle(window);
+  assert.equal(label.textContent, 'Resolving link…');
+});
+
+const appsPath = '/view/sidecar%2Fgoogle-cloud%2Fdashboard%3A%2F';
+
+test('2.41.2 Apps link, tooltip, panel and page titles require the Google Cloud dashboard', async t => {
+  const entry = `<div data-testid="plugin-sidebar-sortable-item">
+    <a data-testid="plugin-sidebar-item" data-sidecar-id="google-cloud/dashboard" data-entry-key="google-cloud/dashboard:/"
+       title="Apps" aria-describedby="tip" href="${appsPath}"><span class="truncate">Apps</span></a>
+    <button data-testid="plugin-sidebar-more-button" aria-label="More options for Apps"></button></div>`;
+  const { document, window } = await fixture(t, entry + `
+    <div role="tooltip" id="tip">Apps</div>
+    <div data-testid="plugin-view-title-bar"><span data-testid="plugin-view-title-bar-title">Apps</span></div>
+    <div data-testid="sidecar-iframe-slot" data-sidecar-id="google-cloud/dashboard">
+      <iframe data-testid="sidecar-iframe" data-sidecar-loopback="true" title="Apps"></iframe></div>
+    <div id="other">${entry.replace('google-cloud/dashboard', 'other/dashboard')}</div>
+    <div id="chat" data-markdown-root>${entry}</div><div role="tooltip" id="otherTip">Apps</div>
+    <div data-testid="conversation-row-sidebar" id="user">Apps</div>`, {
+    desktopBundle: true, url: 'http://127.0.0.1:1500' + appsPath,
+    beforeStart(doc) { doc.title = 'Apps - Antigravity'; }
+  });
+  const find = sel => document.querySelector(sel);
+  const header = find('[data-testid="plugin-view-title-bar-title"]');
+  assert.equal(find('a span').textContent, '应用');
+  assert.equal(find('a').title, '应用');
+  assert.equal(find('a').getAttribute('href'), appsPath);
+  assert.equal(find('button').getAttribute('aria-label'), '应用的更多选项');
+  assert.equal(find('#tip').textContent, '应用');
+  assert.equal(header.textContent, '应用');
+  assert.equal(document.title, '应用 - Antigravity');
+  assert.equal(find('iframe').title, '应用');
+  for (const selector of ['#other a', '#chat a', '#otherTip', '#user']) assert.equal(find(selector).textContent, 'Apps');
+  assert.equal(find('#other button').getAttribute('aria-label'), 'More options for Apps');
+  find('a').href = 'https://example.org' + appsPath;
+  find('iframe').dataset.sidecarLoopback = 'false';
+  await settle(window);
+  assert.equal(find('a').textContent, 'Apps');
+  assert.equal(find('#tip').textContent, 'Apps');
+  assert.equal(find('iframe').title, 'Apps');
+  find('a').href = appsPath;
+  find('iframe').dataset.sidecarLoopback = 'true';
+  await settle(window);
+  assert.equal(find('a').textContent, '应用');
+  assert.equal(find('#tip').textContent, '应用');
+  assert.equal(find('iframe').title, '应用');
+  window.history.pushState({}, '', '/view/other');
+  find('a').setAttribute('data-sidecar-id', 'third-party/dashboard');
+  await settle(window);
+  assert.equal(header.textContent, 'Apps');
+  assert.equal(document.title, 'Apps - Antigravity');
+  assert.equal(find('a').textContent, 'Apps');
+  assert.equal(find('a').title, 'Apps');
+  assert.equal(find('button').getAttribute('aria-label'), 'More options for Apps');
+  assert.equal(find('#tip').textContent, 'Apps');
+});
+
+test('Apps labels are left alone on a forwarded Webview or a non-Hub page', async t => {
+  for (const options of [{ webview: true }, { desktopBundle: true }]) {
+    const { document } = await fixture(t, `
+      <div data-testid="plugin-sidebar-sortable-item">
+        <a data-testid="plugin-sidebar-item" data-sidecar-id="google-cloud/dashboard" data-entry-key="google-cloud/dashboard:/"
+           title="Apps" href="${appsPath}"><span>Apps</span></a>
+      </div>
+      <div data-testid="plugin-view-title-bar"><span data-testid="plugin-view-title-bar-title">Apps</span></div>`,
+    { ...options, url: 'https://forwarded.example.org' + appsPath });
+    assert.equal(document.querySelector('a').title, 'Apps');
+    assert.ok(Array.from(document.querySelectorAll('span')).every(el => el.textContent === 'Apps'));
+  }
+});
+
+test('2.41.2 sidebar translates only local machine subtitles, even with identical project and device names', async t => {
+  const row = (id, project = '') => `<div data-testid="conversation-row-sidebar" data-cascade-id="${id}" data-subtext="This computer">
+    <span class="truncate text-left">This computer</span>
+    <span class="flex text-muted-foreground select-none text-left text-sm">${project}<span class="flex-1 min-w-0 truncate">${project ? '· ' : ''}This computer</span></span>
+    </div>`;
+  const { document, window } = await fixture(t, row('local1') + row('local2', '<span class="min-w-0 truncate">This computer</span>') +
+    row('remote') + row('unverified') + row('unrelated') + '<div data-markdown-root>' + row('markdown') + '</div>', {
+    desktopBundle: true, url: 'http://127.0.0.1:1500/',
+    beforeStart(doc) {
+      for (const el of doc.querySelectorAll('[data-cascade-id]')) {
+        const id = el.dataset.cascadeId;
+        if (id === 'unverified') continue;
+        const root = { tag: 3, stateNode: {} };
+        root.stateNode.current = root;
+        const location = id === 'remote' ? 'office' : 'local';
+        const state = { _argsCache: [{}, () => {}, id === 'unrelated' ? 'other' : id, location],
+          _resultCache: { isSet: true, value: { id: location, kind: 'machine' } } };
+        el.__reactFiber$fixture = { stateNode: el, return: { memoizedProps: { cascadeId: id },
+          memoizedState: { memoizedState: [state] }, return: root } };
+      }
+    }
+  });
+  const rows = Array.from(document.querySelectorAll('[data-cascade-id]'));
+  const labels = () => rows.map(el => el.querySelector('.flex-1').textContent);
+  assert.deepEqual(labels(), ['此电脑', '· 此电脑', 'This computer', 'This computer', 'This computer', 'This computer']);
+  assert.ok(rows.every(el => el.firstElementChild.textContent === 'This computer'));
+  assert.equal(rows[1].querySelector('span.min-w-0:not(.flex-1)').textContent, 'This computer');
+  rows[0].setAttribute('data-cascade-id', 'remote');
+  await settle(window);
+  assert.equal(labels()[0], 'This computer');
 });
 
 test('App 2.29 quoted file pills retain file names without blocking unrelated buttons', async t => {

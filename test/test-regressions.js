@@ -10,6 +10,7 @@ const zlib = require('zlib');
 const { spawnSync, execFileSync } = require('child_process');
 const { readEntries, getUnpackArgs, verifyUnpackedOutput } = require('../core/asar-unpack');
 const { JSDOM } = require('jsdom');
+const { trackFrames, settle } = require('./helpers/translation-frames');
 const { SimpleWebSocketClient } = require('../core/cdp-client');
 const { findVsCodeExtensionDir, installVsCodePatch, restoreVsCodePatch,
   getAgyI18nProxyTemplate } = require('../core/vscode-patch');
@@ -864,9 +865,10 @@ test('settings, voice tooltip and connector placeholders translate in the live D
   </body>`, { runScripts: 'outside-only', pretendToBeVisual: true });
   t.after(() => dom.window.close());
   const { window } = dom;
+  trackFrames(window);
   window.__AGY_I18N_DATA__ = require('../dict/zh-CN.json');
   window.eval(fs.readFileSync(path.join(__dirname, '../core/i18n-runtime.js'), 'utf8'));
-  await new Promise(resolve => window.setTimeout(resolve, 40));
+  await settle(window);
   const doc = window.document;
   assert.equal(doc.querySelector('h3').textContent, '下载位置');
   assert.equal(doc.querySelector('p').textContent, '内置浏览器下载文件的保存文件夹。');
@@ -884,12 +886,12 @@ test('settings, voice tooltip and connector placeholders translate in the live D
   popover.setAttribute('role', 'menu');
   popover.innerHTML = '<h3>Connectors</h3><span class="count">7 on for this conversation</span><p>1 tool</p>';
   doc.body.appendChild(popover);
-  await new Promise(resolve => window.setTimeout(resolve, 40));
+  await settle(window);
   assert.equal(popover.querySelector('h3').textContent, '连接器');
   assert.equal(popover.querySelector('.count').textContent, '本会话已启用 7 项');
   assert.equal(popover.querySelector('p').textContent, '1 个工具');
   popover.querySelector('.count').firstChild.nodeValue = '0 on for this conversation';
-  await new Promise(resolve => window.setTimeout(resolve, 40));
+  await settle(window);
   assert.equal(popover.querySelector('.count').textContent, '本会话已启用 0 项');
 });
 
@@ -927,9 +929,10 @@ test('deep mutations in code, terminals and model selectors remain untouched', a
     { runScripts: 'outside-only', pretendToBeVisual: true });
   t.after(() => dom.window.close());
   const { window } = dom;
+  trackFrames(window);
   window.__AGY_I18N_DATA__ = { exact: { Settings: '设置' } };
   window.eval(fs.readFileSync(path.join(__dirname, '../core/i18n-runtime.js'), 'utf8'));
-  await new Promise(resolve => window.setTimeout(resolve, 40));
+  await settle(window);
   assert.equal(window.document.querySelector('button').textContent, '设置');
   for (const selector of ['pre', 'div.xterm', 'div[data-testid="model-selector-item"]',
     'div[contenteditable="true"]']) {
@@ -940,10 +943,10 @@ test('deep mutations in code, terminals and model selectors remain untouched', a
     if (selector.includes('contenteditable')) parent.setAttribute('contenteditable', 'true');
     parent.innerHTML = '<div><div><div><div><span></span></div></div></div></div>';
     window.document.body.appendChild(parent);
-    await new Promise(resolve => window.setTimeout(resolve, 40));
+    await settle(window);
     const text = window.document.createTextNode('Settings');
     parent.querySelector('span').appendChild(text);
-    await new Promise(resolve => window.setTimeout(resolve, 40));
+    await settle(window);
     assert.equal(text.nodeValue, 'Settings', selector);
   }
 });
