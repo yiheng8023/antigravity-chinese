@@ -439,7 +439,7 @@
     return el.getAttribute('dir') === 'rtl' || (!category && icon === 'terminal');
   }
 
-  function isProtectedBoundary(el) {
+  function isProtectedBoundary(el, embeddedUi) {
     if (IGNORED_TAGS[el.tagName]) return true;
     if (el.isContentEditable || el.getAttribute('contenteditable') === '' ||
         el.getAttribute('contenteditable') === 'true' || el.getAttribute('contenteditable') === 'plaintext-only') return true;
@@ -479,9 +479,11 @@
       var disconnect = el.parentElement.nextElementSibling?.querySelector(':scope.flex-shrink-0 > button:last-child');
       if (disconnect && readOriginalAriaLabel(disconnect) === 'Disconnect ' + readOriginalText(el.firstChild)) return true;
     }
-    if ((CONTENT_TEST_IDS[testId] === 1 && !isCustomizationBreadcrumb(el)) || el.hasAttribute('data-ag-localization-skip') ||
-        el.hasAttribute('data-markdown-root')) return true;
-    if (el.hasAttribute('data-uri') && el.hasAttribute('data-quotable-inline')) return true;
+    if (el.hasAttribute('data-ag-localization-skip') || (!embeddedUi && el.hasAttribute('data-markdown-root'))) return true;
+    if (CONTENT_TEST_IDS[testId] === 1 && !(embeddedUi && testId === 'planner-response-text') &&
+        !isCustomizationBreadcrumb(el)) return true;
+    if (el.hasAttribute('data-quotable-inline') && (testId === 'entity-pill' ||
+        (embeddedUi !== 'resolver' && (el.hasAttribute('data-uri') || el.classList.contains('context-scope-mention'))))) return true;
     if (el.classList.contains('opacity-90') && isFloatingComposerPreview(el)) return true;
     if (el.matches('[data-testid="step-plan-item"] > span.min-w-0.truncate[title]')) return true;
     if (testId === 'project-header' && el.hasAttribute('data-project-label')) return true;
@@ -505,7 +507,7 @@
       }
       var classes = className.split(/\s+/);
       for (var ci = 0; ci < classes.length; ci++) {
-        if (CONTENT_CLASSES[classes[ci]] === 1) return true;
+        if (!embeddedUi && CONTENT_CLASSES[classes[ci]] === 1) return true;
       }
     }
     return isRemoteMetadata(el, testId) || isCustomizationContent(el) || isMcpServerContent(el);
@@ -1550,6 +1552,28 @@
     return true;
   }
 
+  // A marked widget can live in rendered Markdown. Never relax an enclosing
+  // editor, terminal, code block or user message, even on a deep observer scan.
+  function canTranslateEmbeddedUi(el, kind) {
+    for (var current = el; current; current = current.parentElement) {
+      if (isProtectedBoundary(current, kind)) return false;
+    }
+    return true;
+  }
+
+  // The composer wraps a pending inline pill in a plain bdi. Rendered
+  // mentions also have a context-scope-mention wrapper without a URI.
+  var mentionSelector = '.context-scope-mention[data-quotable-inline], bdi .inline-pill[data-uri][data-quotable-inline]';
+  function translateResolvingLink(node) {
+    if (readOriginalText(node) !== 'Resolving link…') return false;
+    var parent = node.parentElement;
+    var pill = parent?.closest('[data-quotable-inline]');
+    if (!pill?.closest(mentionSelector) || !pill.querySelector('.animate-spin') ||
+        !canTranslateEmbeddedUi(parent, 'resolver')) return false;
+    writeLocalizedText(node, exactDict['Resolving link…'], 'resolver');
+    return true;
+  }
+
   // The origin button lives inside the protected user bubble. Translate its
   // fixed labels separately and preserve the original message it quotes.
   function translateSideQuestionOriginText(node) {
@@ -1640,7 +1664,8 @@
     var node = walker.nextNode();
     while (node) {
       if (node.nodeType === 3) {
-        if (!translateUserMessageClock(node) && !translateSideQuestionOriginText(node)) restoreLocalizedText(node);
+        if (!translateUserMessageClock(node) && !translateSideQuestionOriginText(node) &&
+            !translateResolvingLink(node)) restoreLocalizedText(node);
       }
       else if (!translateProtectedControl(node)) restoreLocalizedAttributes(node);
       node = walker.nextNode();
@@ -1679,7 +1704,8 @@
     var parent = node.parentElement || node.parentNode;
     var mode = parentMode === undefined ? getElementTranslationMode(parent) : parentMode;
     if (parent && (mode !== 2 || parent.tagName === 'INPUT' || parent.tagName === 'TEXTAREA')) {
-      if (mode !== 0 || (!translateUserMessageClock(node) && !translateOfficialPluginDescription(parent))) restoreLocalizedText(node);
+      if (mode !== 0 || (!translateUserMessageClock(node) && !translateResolvingLink(node) &&
+          !translateOfficialPluginDescription(parent))) restoreLocalizedText(node);
       return;
     }
     // The title is a direct text node. The nested publisher badge is UI.
@@ -2008,7 +2034,7 @@
         subtree: true,
         characterData: true,
         attributes: true,
-        attributeFilter: TRANSLATABLE_ATTRS.concat('data-model-label', 'class')
+        attributeFilter: TRANSLATABLE_ATTRS.concat('data-model-label', 'class', 'data-quotable-inline', 'data-uri', 'data-testid')
       });
       observing = true;
     }
@@ -2198,6 +2224,11 @@
       var mutation = mutations[i];
       if (mutation.type === 'childList') {
         enqueuePermissionPresetDependents(mutation.target);
+        // The spinner can disappear without a write to the neighboring label.
+        if (mutation.target.tagName === 'SPAN' || mutation.target.tagName === 'BDI') {
+          var mention = mutation.target.closest(mentionSelector);
+          if (mention) enqueueNode(mention);
+        }
         var added = mutation.addedNodes;
         for (var j = 0; j < added.length; j++) {
           var child = added[j];
@@ -2220,7 +2251,11 @@
         mutation.target._agyOriginal = undefined;
         enqueueNode(mutation.target);
       } else if (mutation.type === 'attributes') {
-        if (mutation.attributeName === 'class' && !isFloatingComposerPreview(mutation.target)) continue;
+        if (mutation.attributeName === 'class' && !isFloatingComposerPreview(mutation.target)) {
+          var pill = mutation.target.closest(mentionSelector);
+          if (pill) enqueueNode(pill);
+          if (!mutation.target.hasAttribute('data-quotable-inline')) continue;
+        }
         var edits = attributeEdits.get(mutation.target);
         if (edits) delete edits[mutation.attributeName];
         mutation.target[MARK_ATTR + '_' + mutation.attributeName] = undefined;

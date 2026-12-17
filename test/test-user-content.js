@@ -2276,6 +2276,56 @@ test('App 2.29 project header and breadcrumb names preserve their text', async t
   assert.equal(document.querySelector('#ordinary-project-control').textContent, '设置');
 });
 
+test('2.41.2 inline references preserve names without a URI and only localize a live resolver', async t => {
+  const { document, window } = await fixture(t, `
+    <bdi class="context-scope-mention" data-quotable-inline><span id="name" title="Open">Settings</span></bdi>
+    <a id="entity" data-testid="entity-pill" data-quotable-inline aria-label="Open">Default</a>
+    <button id="ordinary" data-quotable-inline>Settings</button>
+    <bdi class="context-scope-mention" data-quotable-inline>
+      <span id="pending" data-quotable-inline data-uri="ai-context-provider://test/item">
+        <span><span class="animate-spin"></span></span><span id="label">Resolving link…</span>
+      </span>
+    </bdi>
+    <bdi class="context-scope-mention" data-quotable-inline id="literal">Resolving link…</bdi>
+    <bdi><span class="inline-pill" data-quotable-inline data-uri="https://example.test/">
+      <span id="spinner" class="animate-spin"></span><span id="composer-link">Resolving link…</span>
+    </span></bdi>
+    <div class="monaco-editor"></div><div class="xterm"></div>`);
+  const get = id => document.getElementById(id);
+  assert.equal(get('name').textContent, 'Settings');
+  assert.equal(get('name').title, 'Open');
+  assert.equal(get('entity').textContent, 'Default');
+  assert.equal(get('entity').getAttribute('aria-label'), 'Open');
+  assert.equal(get('ordinary').textContent, '设置');
+  assert.equal(get('label').textContent, '正在解析链接…');
+  assert.equal(get('literal').textContent, 'Resolving link…');
+  assert.equal(get('composer-link').textContent, '正在解析链接…');
+  get('spinner').className = 'resolved';
+  await settle(window);
+  assert.equal(get('composer-link').textContent, 'Resolving link…');
+
+  const mention = get('pending').parentElement;
+  for (const target of ['.monaco-editor', '.xterm']) {
+    document.querySelector(target).append(mention);
+    await settle(window);
+    assert.equal(get('label').textContent, 'Resolving link…');
+    document.body.append(mention);
+    await settle(window);
+    assert.equal(get('label').textContent, '正在解析链接…');
+  }
+  get('pending').querySelector('.animate-spin').remove();
+  await settle(window);
+  assert.equal(get('label').textContent, 'Resolving link…');
+  get('entity').firstChild.data = 'Settings';
+  get('entity').removeAttribute('data-quotable-inline');
+  await settle(window);
+  assert.equal(get('entity').textContent, '设置');
+  get('entity').setAttribute('data-quotable-inline', 'true');
+  await settle(window);
+  assert.equal(get('entity').textContent, 'Settings');
+  assert.equal(get('entity').getAttribute('aria-label'), 'Open');
+});
+
 test('App 2.29 quoted file pills retain file names without blocking unrelated buttons', async t => {
   const { document } = await fixture(t, `
     <button class="inline-pill" data-uri="file:///workspace/Settings" data-quotable-inline
