@@ -22,6 +22,8 @@
 
 **v3.3.73** targets **Antigravity App 2.41.2 / VS Code extension 1.14.0**. It adds translations for plan and quota refresh, model selection, upload limits, Google Drive prompts, organization policies in the MCP Store and settings import. It also restores translations for known official and partner plugin summaries when the desktop marketplace loads over local HTTP.
 
+**Unreleased changes** include a [macOS update verification warning and test instructions](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤) and [localization fixes for quota panels, inline references, and plugin suggestions in chat](docs/maintenance/antigravity-2.41.2.md#界面汉化候选版). The v3.3.73 release predates both changes.
+
 This community project provides local Chinese patches, backup and restore for the desktop app and VS Code extension, plus an optional Chinese interaction plugin. Verified summaries from the Google and partner catalogs use the same translation in Featured, Marketplace, Installed, plugin details, and settings. Plugin names, publisher-authored command and skill instructions, custom content, and unmatched fields retain their original text. See the [2.35.0 maintenance record](docs/maintenance/antigravity-2.35.0.md) for UI and installation coverage and the [Linux portable installation record](docs/maintenance/linux-portable-install.md) for portable path support.
 
 VS Code extension updates overwrite the local patch. After an extension update, rerun `node cli.js install:vscode` and reload the VS Code window.

@@ -22,6 +22,8 @@
 
 当前版本 **v3.3.73** 面向 **Antigravity App 2.41.2 / VS Code 扩展 1.14.0**。本轮补译方案和额度刷新、模型选择、上传限制、Google Drive 引导、MCP 组织策略和设置导入，并修复桌面插件市场通过本机 HTTP 加载时已收录的官方及合作伙伴插件简介仍显示英文的问题。
 
+**尚未发布的源码改动**包括 [macOS 更新验签提示与复测步骤](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤)，以及[额度面板、链接引用和会话推荐卡的汉化修正](docs/maintenance/antigravity-2.41.2.md#界面汉化候选版)。这两项均未收录在 v3.3.73 发行包中。
+
 这是社区开源项目，提供桌面客户端与 VS Code 扩展的本地中文补丁、备份还原，以及可选的中文交互插件。Google 官方及合作伙伴目录中已核实的短介绍，在市场、精选、已安装、详情和设置中复用同一译文。插件名、发布者提供的命令与技能说明、自定义内容和未匹配的完整字段按原文显示。界面与安装验证见 [2.35.0 维护记录](docs/maintenance/antigravity-2.35.0.md)。Linux 便携路径支持见 [Linux 便携安装维护记录](docs/maintenance/linux-portable-install.md)。
 
 VS Code 扩展更新会覆盖本地汉化。更新扩展后请重新执行 `node cli.js install:vscode`，再重新加载 VS Code 窗口。

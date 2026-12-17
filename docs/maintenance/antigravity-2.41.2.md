@@ -24,4 +24,23 @@
 
 ## 源码候选版 · Issue #12
 
-2026-12-17 在 Windows x64 上将同一份原版 ASAR 及外置文件放入独立的 `Antigravity.app/Contents/Resources` 目录，按[复测步骤](antigravity-2.41.1.md#mac-实机复测步骤)通过 `--path` 指定副本。安装和重装得到上面的汉化 ASAR，原版备份一致，还原后与原版一致。三次均逐一比对了 378 个外置文件。此项只验证路径解析和安装流程。macOS 专有提示由 macOS CI 的模拟应用检查，真实签名、首次启动及图形界面更新仍需 [Mac 实机反馈](https://github.com/yiheng8023/antigravity-chinese/issues/12)。
+2026-12-17 将 [Mac 测试包固定在 `7573ad7`](https://github.com/yiheng8023/antigravity-chinese/issues/12#issuecomment-7797209329)。在 Windows x64 上将同一份原版 ASAR 及外置文件放入独立的 `Antigravity.app/Contents/Resources` 目录，按[复测步骤](antigravity-2.41.1.md#mac-实机复测步骤)通过 `--path` 指定副本。安装和重装得到上面的汉化 ASAR，原版备份一致，还原后与原版一致。三次均逐一比对了 378 个外置文件。此项只验证路径解析和安装流程。macOS 专有提示可由 macOS CI 的模拟应用检查，真实签名、首次启动及图形界面更新仍需 [Mac 实机反馈](https://github.com/yiheng8023/antigravity-chinese/issues/12)。
+
+## 界面汉化候选版
+
+针对 [mitang-ai 在 #37 提出的场景和用例](https://github.com/yiheng8023/antigravity-chinese/pull/37)，维护者在 2.41.2 上独立实现了以下改动。[候选代码 `9e06f18`](https://github.com/yiheng8023/antigravity-chinese/commit/9e06f1871d0f60207339d5994cf61f2f0be063b3) 晚于上面的 Mac 测试包。两者沿用仓库版本号，未发布新版。
+
+| 复核入口 | 应显示中文 | 应保留原文 |
+| --- | --- | --- |
+| 模型菜单 → 查看用量明细 | 内置周期、实际重置倒计时及动态剩余百分比 | 服务端分组名、未知周期的名称和说明，包括恰好叫 `Daily limit` 或 `Resets in 1h` 的名称 |
+| 输入框及会话引用 | 只读链接控件正在加载时显示「正在解析链接…」 | 同名的已解析标题、无 URI 的引用和实体名、输入内容 |
+| 会话回复中的插件推荐卡 | 添加、登录、状态徽章、固定提示和加载错误。桌面端还会翻译当前卡片的目录、ID 和完整原文均已核实的简介 | 插件名、目录 ID、第三方简介、动态禁用原因、普通 Markdown、代码、编辑器和终端内容 |
+
+桌面和扩展在页面内核对当前渲染行，来源无法确认时保留原文。相邻数字、按钮或图标变化时会复查所在行或卡片。若只更换了内部来源且 DOM 完全不变，需等下一次常规扫描。未新增轮询。词库、原生菜单、CDP、社区插件和诊断技能沿用原有内容。
+
+2026-12-17 在 Windows x64 验证以下范围。
+
+- Node.js 26.15.0 下的 `npm test` 通过，含 11 项 2.41.2 定向回归、10 项性能测试及 45 项一致性检查。
+- 桌面副本安装与重装的 ASAR SHA-256 均为 `8e136a94103acd5402571a176d661ebc4a9a0bdcc9486f5333c5a4fb5250f9ac`。备份和还原结果与原包一致，三次均核对 378 个外置文件。
+- Google Antigravity 扩展 1.14.0 副本还原后安装、重装，再次还原。两次生成的 `i18n-bundle.js` SHA-256 均为 `12381a347dd2f281c20d4e31c1f091d9784421b30a67ba6db6107fb65982a42e`。还原后清单和入口与原版一致。
+- 从两份安装副本提取实际脚本，用 React 18.3.1 和 jsdom 模拟桌面、本地 Webview 与远程转发 Webview。覆盖首次渲染、同节点更换来源并更新相邻控件、切回原状态。仅桌面加载已核实的插件简介词库。尚未在真实账户下验收以上界面，也未连接真实远程工作区。
