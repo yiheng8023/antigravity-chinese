@@ -5,15 +5,29 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { createI18nEngine } = require('../core/i18n-runtime');
+const { compareCatalogs, parseCatalog } = require('./compare-ui-catalogs');
+
+const sha256 = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+
+// Index literal calls in the decoded JS string. Retain offsets for human
+// review without including excerpts of the upstream bundle in the report.
+function messageCallsInSource(content) {
+  const calls = new Map();
+  for (const match of content.matchAll(/\bchrome\.i18n\.getMessage\(\s*(["'])(\d+)\1\s*(?=[,)])/g)) {
+    const id = match[2];
+    if (!calls.has(id)) calls.set(id, []);
+    calls.get(id).push(match.index);
+  }
+  return calls;
+}
 
 function messageIdsInSource(content) {
-  return new Set(Array.from(content.matchAll(/chrome\.i18n\.getMessage\(\s*"(\d+)"/g), m => m[1]));
+  return new Set(messageCallsInSource(content).keys());
 }
 
 // A reviewed component inventory is a coverage floor, not whole-product coverage.
 // A different upstream hash requires a new extraction/review, never a silent rebase.
-function checkInventory(dictionary, inventory, source, catalog) {
-  const engine = createI18nEngine(dictionary);
+function checkReviewedInventory(engine, inventory, source, catalog, parsed) {
   const errors = [];
   const expected = inventory.expected || {};
   const all = inventory.ui.concat(inventory.preserve.map(item => item.text));
@@ -52,14 +66,14 @@ function checkInventory(dictionary, inventory, source, catalog) {
   }
   let sourceVerified = false;
   if (source !== undefined) {
-    if (crypto.createHash('sha256').update(source).digest('hex') !== inventory.source.sha256) {
+    if ((parsed?.hashes.sha256 ?? sha256(source)) !== inventory.source.sha256) {
       errors.push('Upstream changed: extract and review the component inventory again');
     } else if (inventory.source.catalogSha256) {
-      if (!catalog || crypto.createHash('sha256').update(catalog).digest('hex') !== inventory.source.catalogSha256) {
+      if (!catalog || (parsed?.hashes.catalogSha256 ?? sha256(catalog)) !== inventory.source.catalogSha256) {
         errors.push('Missing or changed English catalog: pass the matching --catalog <i18n/en.json>');
       } else {
-        const messages = JSON.parse(catalog.toString('utf8'));
-        const used = messageIdsInSource(source.toString('utf8'));
+        const messages = parsed?.messages ?? JSON.parse(catalog.toString('utf8'));
+        const used = parsed?.used ?? messageIdsInSource(source.toString('utf8'));
         for (const text of all) {
           for (const id of ids?.[text] || []) {
             if (!used.has(id) || messages[id]?.message !== text) errors.push('Message source mismatch: ' + id);
@@ -83,15 +97,48 @@ function checkInventory(dictionary, inventory, source, catalog) {
     sourceVerified, errors };
 }
 
+function checkInventory(dictionary, inventory, source, catalog, zhCatalog) {
+  const engine = createI18nEngine(dictionary);
+  if (zhCatalog === undefined) return checkReviewedInventory(engine, inventory, source, catalog);
+  if (!source || !catalog || (inventory && !inventory.source.catalogSha256)) {
+    throw new Error('Pass --bundle and --catalog from a release with message IDs before --zh-catalog.');
+  }
+  const hashes = { sha256: sha256(source), catalogSha256: sha256(catalog), zhCatalogSha256: sha256(zhCatalog) };
+  const messages = parseCatalog(catalog, 'English');
+  const chinese = parseCatalog(zhCatalog, 'Chinese');
+  const used = messageCallsInSource(source.toString('utf8'));
+  const result = inventory
+    ? checkReviewedInventory(engine, inventory, source, catalog, { hashes, messages, used })
+    : { sourceVerified: false, errors: ['Upstream changed: extract and review a component inventory for SHA-256 ' + hashes.sha256] };
+  if (inventory && hashes.zhCatalogSha256 !== inventory.source.zhCatalogSha256) {
+    result.errors.push('Missing or changed Simplified Chinese catalog hash: review the matching i18n/zh-CN.json');
+    result.sourceVerified = false;
+  }
+  for (const [name, { id, en, zh }] of Object.entries(inventory?.mixedSamples || {})) {
+    if (!used.has(id) || messages[id]?.message !== en || chinese[id]?.message !== zh) {
+      result.errors.push('Mixed-language sample mismatch: ' + name + ' (' + id + ')');
+      result.sourceVerified = false;
+    }
+  }
+  const diff = compareCatalogs(engine, used, messages, chinese, result.sourceVerified ? inventory : null);
+  if (diff.missing.english.length || diff.missing.chinese.length) {
+    result.errors.push('Missing message IDs: English ' + diff.missing.english.length + ', Chinese ' + diff.missing.chinese.length);
+    result.sourceVerified = false;
+  }
+  if (diff.summary.catalog.placeholderMismatches) {
+    result.errors.push('Catalog placeholder mismatches: ' + diff.summary.catalog.placeholderMismatches);
+  }
+  return { ...result, ok: !result.errors.length, catalogDiff: { hashes, ...diff } };
+}
+
 if (require.main === module) {
   const args = process.argv.slice(2);
-  const index = args.indexOf('--bundle');
+  const flags = ['--bundle', '--catalog', '--zh-catalog', '--report'];
   try {
-    if (args.length && (index !== 0 || !(args.length === 2 || (args.length === 4 && args[2] === '--catalog')))) {
-      throw new Error('Usage: node tools/ui-inventory.js [--bundle <official-main.js> [--catalog <i18n/en.json>]]');
+    if (args.length % 2 || args.some((arg, i) => i % 2 ? !arg || arg.startsWith('--') : arg !== flags[i / 2])) {
+      throw new Error('Usage: node tools/ui-inventory.js [--bundle <main.js> [--catalog <en.json> [--zh-catalog <zh-CN.json> [--report <new.json>]]]]');
     }
-    const source = index === -1 ? undefined : fs.readFileSync(path.resolve(args[1]));
-    const catalog = args.length === 4 ? fs.readFileSync(path.resolve(args[3])) : undefined;
+    const [source, catalog, zhCatalog] = [args[1], args[3], args[5]].map(file => file && fs.readFileSync(path.resolve(file)));
     const inventories = [
       require('../test/fixtures/app-2.32.1-ui.json'),
       require('../test/fixtures/app-2.33.0-ui.json'),
@@ -105,13 +152,20 @@ if (require.main === module) {
       require('../test/fixtures/app-2.40.0-ui.json'),
       require('../test/fixtures/app-2.41.1-ui.json'),
     ];
-    const hash = source && crypto.createHash('sha256').update(source).digest('hex');
+    const hash = source && sha256(source);
     const selected = hash ? inventories.filter(i => i.source.sha256 === hash) : inventories;
-    if (!selected.length) throw new Error('Upstream changed: extract and review a component inventory for SHA-256 ' + hash);
+    if (!selected.length && !zhCatalog) throw new Error('Upstream changed: extract and review a component inventory for SHA-256 ' + hash);
     const dictionary = require('../dict/zh-CN.json');
-    const results = selected.map(i => ({ version: i.source.version, ...checkInventory(dictionary, i, source, catalog) }));
-    console.log(JSON.stringify(results, null, 2));
-    console.log(source === undefined ? 'Saved inventories only; upstream freshness and live UI are not verified.' : 'Explicit upstream bundle and reviewed inventory checked; live UI remains a separate check.');
+    const results = (selected.length ? selected : [null]).map(i => ({
+      version: i?.source.version ?? null, ...checkInventory(dictionary, i, source, catalog, zhCatalog)
+    }));
+    if (args[7]) fs.writeFileSync(path.resolve(args[7]), JSON.stringify(results, null, 2) + '\n', { flag: 'wx' });
+    const summaries = results.map(({ catalogDiff, ...rest }) => catalogDiff ?
+      { ...rest, catalogDiff: { hashes: catalogDiff.hashes, summary: catalogDiff.summary, missing: catalogDiff.missing } } : rest);
+    console.log(JSON.stringify(summaries, null, 2));
+    if (!source) console.log('Saved inventories only; upstream freshness and live UI are not verified.');
+    else if (results.some(r => !r.sourceVerified)) console.log('Unverified upstream inputs. Review the sources before relying on the comparison.');
+    else console.log('Explicit upstream bundle and reviewed inventory checked; live UI remains a separate check.');
     process.exitCode = results.every(r => r.ok) ? 0 : 1;
   } catch (error) { console.error(error.message); process.exitCode = 2; }
 }

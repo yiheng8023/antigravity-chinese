@@ -386,6 +386,10 @@ test('the unified CLI installs and restores an explicitly selected VS Code exten
     const result = spawnSync(process.execPath, [path.join(__dirname, '../cli.js'), command, '--path', dir],
       { encoding: 'utf8', timeout: 10000 });
     assert.equal(result.status, 0, result.stdout + result.stderr);
+    const status = execFileSync(process.execPath, [path.join(__dirname, '../cli.js'), 'status:vscode', '--path', dir],
+      { encoding: 'utf8', timeout: 10000 });
+    assert.match(status, command === 'install' ? /已检测到扩展汉化补丁标记/ : /未检测到扩展汉化补丁标记/);
+    assert.doesNotMatch(result.stdout + status, /恢复官方英文原版|已安装全景汉化|原生未修改状态/);
   }
   assert.equal(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'), original.pkg);
   assert.equal(fs.readFileSync(path.join(dir, 'extension.js'), 'utf8'), original.js);
@@ -409,6 +413,48 @@ test('custom desktop discovery accepts a resources directory', (t) => {
     path.join(__dirname, '../cli.js'), resources], { encoding: 'utf8', timeout: 10000 });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.trim(), asarPath);
+});
+
+test('README release targets and optional compatibility notices stay aligned', () => {
+  const { checkReleaseDocs } = require('../tools/release-docs');
+  const zh = '当前版本 **v3.3.1** 面向 **Antigravity App 2.41.2 / VS Code 扩展 1.14.0**。';
+  const en = '**v3.3.1** targets **Antigravity App 2.41.2 / VS Code extension 1.14.0**.';
+  const notice = '> [!IMPORTANT]\n> **兼容公告（2026-12-17）**\n>\n> [v3.3.1](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.1) 2.41.2\n\n';
+  const enNotice = notice.replace('兼容公告（2026-12-17）', 'Compatibility notice (2026-12-17)');
+  const check = (left, right) => checkReleaseDocs(left, right, '3.3.1').ok;
+  assert.equal(check(notice + zh, enNotice + en), true);
+  assert.equal(check(zh, en), true, 'both notices may retire together');
+  assert.equal(check(notice + zh, en), false);
+  assert.equal(check(zh, enNotice + en), false);
+  assert.equal(check(notice + zh, enNotice.replace('12-17', '12-18') + en), false);
+  assert.equal(check(notice + zh, enNotice.replace('tag/v3.3.1', 'tag/v3.3.0') + en), false);
+  const stale = notice.replace('tag/v3.3.1', 'tag/v3.3.0');
+  assert.equal(check(stale + zh, stale + en), false, 'both notices still need the current release link');
+  assert.equal(check(notice + zh, enNotice + en.replace('1.14.0', '1.13.0')), false);
+  assert.equal(check(zh, en.replace('2.41.2', '2.41.1')), false);
+  assert.equal(check(notice + zh.replace('3.3.1', '3.3.0'), enNotice + en), false,
+    'a version in a notice cannot mask an obsolete current release');
+  assert.equal(check(zh + '\n\n## 历史\n\nv3.3.1', '## History\n\nv3.3.1'), false);
+});
+
+test('README command examples allow translated paths but catch changed arguments and missing scripts', () => {
+  const { checkCommandExamples } = require('../tools/release-docs');
+  const sample = 'node cli.js install --path "<安装目录>"\nnpm run audit:ui -- --bundle "<main.js>" --catalog "<en.json>"';
+  const translated = sample.replace('安装目录', 'installation path');
+  const scripts = { 'audit:ui': 'node tools/ui-inventory.js' };
+  assert.equal(checkCommandExamples(sample, translated, scripts).ok, true);
+  assert.equal(checkCommandExamples(sample, translated.replace('--catalog', '--zh-catalog'), scripts).ok, false);
+  assert.equal(checkCommandExamples(sample, translated.split('\n')[1], scripts).ok, false);
+  assert.equal(checkCommandExamples(sample, translated, {}).ok, false);
+});
+
+test('CLI help distinguishes patch scope, restoration and verification', () => {
+  const help = execFileSync(process.execPath, [path.join(__dirname, '../cli.js'), 'help'], { encoding: 'utf8' });
+  assert.match(help, /restore\s+#[^\n]+卸载[^\n]+插件/);
+  assert.match(help, /--path[^\n]+仅[^\n]+指定目标/);
+  assert.match(help, /app\.asar/);
+  assert.match(help, /VS Code[^\n]+清单[^\n]+入口/);
+  assert.doesNotMatch(help, /恢复官方英文原版|100% 就绪/);
 });
 
 test('the consistency audit rejects an incorrect suite count in either README', () => {

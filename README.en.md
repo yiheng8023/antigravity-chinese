@@ -26,6 +26,8 @@ Both clients include fixes for quota periods and countdowns, link loading messag
 
 This community project provides local Chinese patches, backup and restore for the desktop app and VS Code extension, plus an optional Chinese interaction plugin. Verified summaries from the Google and partner catalogs use the same translation in Featured, Marketplace, Installed, plugin details, and settings. Plugin names, publisher-authored command and skill instructions, custom content, and unmatched fields retain their original text. See the [2.35.0 maintenance record](docs/maintenance/antigravity-2.35.0.md) for UI and installation coverage and the [Linux portable installation record](docs/maintenance/linux-portable-install.md) for portable path support.
 
+**Human review and installation scope.** Maintainers review translations in the context of each control and record why some text stays unchanged. The catalog audit reads the original files without changing them. The desktop patch backs up and repacks the local `app.asar` with changes to UI scripts. The VS Code patch changes the local extension manifest and entry point and uses a local proxy to load the Webview translation script. Read [Scope and terms of use](#scope-and-terms-of-use) before installing.
+
 VS Code extension updates overwrite the local patch. After an extension update, rerun `node cli.js install:vscode` and reload the VS Code window.
 
 ## Support and verification
@@ -42,18 +44,19 @@ See the [2.41.2 compatibility checks](docs/maintenance/antigravity-2.41.2.md), t
 
 ## Installation and use
 
-Requires Node.js **>=18** and npm/npx. Initial dependency or ASAR-tool installation may need network access. Save work and exit the client normally, then run from the repository:
+Requires Node.js **>=18** and npm/npx. Initial dependency or ASAR-tool installation may need network access. Save your work and exit the affected clients normally. The `--force` option skips the close confirmation and can cause loss of unsaved work. Run these commands from the repository.
 
 ```bash
 npm install
 node cli.js install
 ```
 
-`install` detects the desktop app and VS Code extension and handles installed components. Windows users can run `install.bat`; macOS/Linux users can run `bash install.sh`. These wrapper scripts also install the optional community plugin.
+`install` detects the desktop app and VS Code extension and handles installed components. Windows users can run `install.bat`. On macOS or Linux, run `bash install.sh`. Both wrappers pass `--with-plugin` to install the optional community plugin too. To install only the Chinese interaction rules and diagnostic skill without modifying client files, run `node cli.js install-plugin`.
 
 **macOS desktop updates.** The desktop patch applies a local ad-hoc signature to the app. Starting in v3.3.74, the installer warns about potential update verification failures before creating a backup. An Apple Silicon user updating from 2.33.1 to 2.34.0 reported that the update downloaded but failed signature verification during installation. If this happens, save your work, quit the app and reinstall the complete Antigravity App from the official DMG. Launch it and confirm the version before applying a compatible localization patch. Restoring `app.asar` alone cannot restore Google's signature for the whole app. [Official download](https://antigravity.google/download) · [Reproduction in #12](https://github.com/yiheng8023/antigravity-chinese/issues/12)
 
 ```bash
+node cli.js check
 node cli.js status
 node cli.js install:vscode
 node cli.js status:vscode
@@ -64,12 +67,15 @@ node cli.js restore
 node cli.js help
 ```
 
-`restore` attempts desktop and detected VS Code restoration and removes this project's global plugin. With `--path`, it restores only the specified target. It fails when a valid pristine backup is unavailable. Keep installer-generated backups and reassess compatibility after official updates.
+`check` checks Node.js, npx, the desktop installation path and running processes. `status` and `status:vscode` check for local patch markers. During desktop path detection, if `app.asar` is missing and `app.asar.swap-old` remains, the tool tries to move the old file back into place. The `launch` and `watch` commands can also reinstall the desktop patch. See `node cli.js help` for details. Open the relevant UI to verify the result.
+
+`restore` attempts to restore the desktop app and patched VS Code extension from backups and removes this project's global plugin. With `--path`, it restores only the specified target. Restoration can fail without a valid backup. The client determines the display language after restoration. Keep installer-generated backups and reassess compatibility after official updates.
 
 Custom targets:
 
 ```bash
 node cli.js install --path "<installation directory or app.asar>"
+node cli.js restore --path "<installation directory or app.asar>"
 node cli.js install:vscode --path "<extension directory>"
 ```
 
@@ -90,12 +96,16 @@ The installer preserves unpacked flags and compares external file contents befor
 
 Edit dictionary sources under `dict/src/`. Both `dict/zh-CN.json` and `dist/zh-CN.bundle.json` are generated outputs.
 
+**The three-way catalog audit and mixed-language tests are available on the main branch. The v3.3.74 release predates both changes.** Run the following commands from the main branch.
+
 ```bash
 npm run build:dict
-# Run all automated tests (aggregating 14 test suites)
+# Run all automated tests (aggregating 15 test suites)
 npm test
 npm run audit
 npm run audit:ui -- --bundle "<official-main.js>" --catalog "<i18n/en.json>"
+# Optional three-way comparison by ID. Omit --report for a summary only
+npm run audit:ui -- --bundle "<official-main.js>" --catalog "<i18n/en.json>" --zh-catalog "<i18n/zh-CN.json>" --report "tools/ui-comparison.json"
 ```
 
 Tests cover DOM/code and user-content boundaries, golden translations, CDP, menus, ASAR, discovery, proofreading, VS Code and regression cases. Read current output for counts. CI covers Windows, macOS and Ubuntu with Node.js 18/20/22.
@@ -104,11 +114,13 @@ Explicit content boundaries preserve message bodies, Markdown, file trees, path 
 
 The 2.41.1 and 2.41.2 frontends use message IDs. For inventory and drift checks, supply both `main.js` and `i18n/en.json` from the same installation. Omit `--catalog` for older bundles with inline strings.
 
+The three-way audit compares the English and Simplified Chinese catalogs from the same package with project translations by message ID. For readable inputs with unrecognized hashes, it produces an unverified preview and exits with a nonzero status. Detailed reports require a new file and contain upstream text. Keep them local. Reviewers decide which translations to add or remove. See [catalog comparison and mixed-language tests](docs/maintenance/native-zh-cn-2.41.2.md#三方对照和混合语言回归).
+
 ```bash
 npm run scan:drift -- "<frontend-bundle.js>" --catalog "<i18n/en.json>" --report "<report.json>"
 ```
 
-The tool also checks discovered local built-in skill and plugin descriptions. Its report contains heuristic summaries and samples. A missing bundle fails; coverage is unknown when no candidates exist. Live verification remains separate.
+`scan:drift` samples text from the specified frontend and skips local skills and plugin manifests. A missing bundle fails the check. The match rate is unknown when there are no candidates. The drift report overwrites the specified output file and can include local paths. Keep it local. Check other entry points and dynamic UI states before removing unseen translations.
 
 For every update, follow the [maintenance and release workflow](CONTRIBUTING.md#更新维护与发版): inspect official release notes, assess impact, fix as needed, align documentation, validate and read back the release. `AGENTS.md` and the community diagnostic skill point to that shared workflow.
 
@@ -164,8 +176,12 @@ Thank you to everyone who helps maintain, test, and improve the localization. Gi
 
 1. **Non-Official Project**: This project is an independent open-source localization utility developed by the open-source community. It is **NOT** an official product of Google LLC and is neither affiliated with nor endorsed by Google LLC or its subsidiaries.
 2. **Trademark Notice**: `Google`, `Google Antigravity`, `Gemini`, `Chrome`, and related trademarks, product names, and copyrights are the property of their respective owners.
-3. **Authorized Personal Use**: This toolkit is provided solely for personal learning, technical research, and Chinese localization assistance. This project **DOES NOT** distribute any proprietary binary assets (such as official `app.asar` packages or source files); all patching operations are executed locally on the user's client machine.
-4. **Security & Privacy**: This project contains **ZERO** telemetry reporting, network backdoors, or credential extraction mechanisms. All source code is 100% transparent and auditable.
+3. This toolkit is intended for personal learning, technical research and Chinese localization. It **does not distribute the official client, its complete bundled scripts or complete message catalogs**.
+4. The localization scripts process UI text locally and send no telemetry to the maintainers. The official client and extension still use the network. Redact account details, paths, keys and conversation content before reporting issues. See the [security policy](SECURITY.md).
+
+### Scope and terms of use
+
+[Section 6 of the Antigravity Additional Terms](https://antigravity.google/terms/) restricts changes to or bypasses of the runtime and permits using the unmodified harness through supported interfaces. The [Google Terms of Service](https://policies.google.com/terms?hl=en) also restrict software modifications. A [Google AI Developers Forum reply about another Chinese language pack](https://discuss.ai.google.dev/t/google-ai-pro-account-suspended-possible-trigger-from-chinese-localization-plugin-or-2-3-office-machines/209365/4) says that modifying the client or its UI files is prohibited and that moderators cannot determine the reason for an individual suspension. Both the desktop and VS Code patches modify local files. Backups and restoration do not establish official permission. Check the terms that apply to you before use.
 
 ---
 

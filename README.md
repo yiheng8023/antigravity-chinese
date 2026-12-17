@@ -18,13 +18,15 @@
 > [!IMPORTANT]
 > **兼容公告（2026-12-17）**
 >
-> [汉化工具 v3.3.74](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.74) 适配 **Antigravity 桌面版 2.41.2**。更新后若界面恢复英文，请完全退出客户端，再重新安装桌面汉化。使用 2.41.1 或 2.40.1 的用户可分别使用 [v3.3.73](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.73) 和 [v3.3.72](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.72)。
+> [汉化工具 v3.3.74](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.74) 适配 **Antigravity 桌面版 2.41.2**。更新后若界面恢复英文，请完全退出客户端，再重新安装桌面汉化。桌面版 2.41.1 对应 [v3.3.73](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.73)，2.40.1 对应 [v3.3.72](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.72)。
 
 当前版本 **v3.3.74** 面向 **Antigravity App 2.41.2 / VS Code 扩展 1.14.0**。桌面端补译了 Google Cloud「应用」入口、连接引导、刷新提示和会话侧栏的本机位置。已部署应用的名称、项目名和远程设备名称保留原文。
 
 桌面和扩展同时修正了额度周期与倒计时、链接加载状态和会话推荐卡的翻译。详见[验证记录](docs/maintenance/antigravity-2.41.2.md)和 [macOS 更新复测步骤](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤)。
 
 这是社区开源项目，提供桌面客户端与 VS Code 扩展的本地中文补丁、备份还原，以及可选的中文交互插件。Google 官方及合作伙伴目录中已核实的短介绍，在市场、精选、已安装、详情和设置中复用同一译文。插件名、发布者提供的命令与技能说明、自定义内容和未匹配的完整字段按原文显示。界面与安装验证见 [2.35.0 维护记录](docs/maintenance/antigravity-2.35.0.md)。Linux 便携路径支持见 [Linux 便携安装维护记录](docs/maintenance/linux-portable-install.md)。
+
+**按界面语境人工校对。** 维护者对照实际控件选择译法，记录需要保留原文的理由。词库检查只读原包。桌面补丁会备份并重新打包本机 `app.asar`，修改其中的界面脚本。VS Code 补丁会修改本机扩展清单和入口，通过本地代理加载 Webview 汉化脚本。安装前请了解[使用范围与条款风险](#使用范围与条款风险)。
 
 VS Code 扩展更新会覆盖本地汉化。更新扩展后请重新执行 `node cli.js install:vscode`，再重新加载 VS Code 窗口。
 
@@ -42,18 +44,19 @@ VS Code 扩展更新会覆盖本地汉化。更新扩展后请重新执行 `node
 
 ## 安装与使用
 
-需要 Node.js **>=18** 及 npm/npx。首次安装开发依赖或 ASAR 工具可能需要联网。先保存工作并正常退出客户端，再在仓库目录运行：
+需要 Node.js **>=18** 及 npm/npx。首次安装开发依赖或 ASAR 工具可能需要联网。请先保存工作并正常退出相关客户端。`--force` 会跳过关闭确认，可能导致未保存的工作丢失。在仓库目录运行以下命令。
 
 ```bash
 npm install
 node cli.js install
 ```
 
-`install` 自动检测桌面客户端及 VS Code 扩展，处理已安装的组件。Windows 可双击 `install.bat`；macOS/Linux 可运行 `bash install.sh`。这两个脚本还会安装可选的社区中文插件。
+`install` 自动检测桌面客户端及 VS Code 扩展，处理已安装的组件。Windows 可双击 `install.bat`，macOS/Linux 可运行 `bash install.sh`。两个脚本都会传入 `--with-plugin`，同时安装可选的社区中文插件。只需要中文交互规则与诊断技能时，单独运行 `node cli.js install-plugin`，无需修改客户端文件。
 
 **macOS 桌面更新。** 桌面汉化会对应用进行本地临时签名（ad-hoc）。从 v3.3.74 起，安装器会在备份前提示应用内更新的验签风险。在 Apple Silicon 上从 2.33.1 更新至 2.34.0 时，有用户遇到更新已下载、安装时签名验证失败的情况。遇到此提示，请保存工作并退出应用，从官方 DMG 重新安装完整的 Antigravity App，启动核对版本后再应用适配该版本的汉化。仅还原 `app.asar` 无法恢复整个应用的 Google 签名。[官方下载](https://antigravity.google/download) · [复现记录 #12](https://github.com/yiheng8023/antigravity-chinese/issues/12)
 
 ```bash
+node cli.js check
 node cli.js status
 node cli.js install:vscode
 node cli.js status:vscode
@@ -64,12 +67,15 @@ node cli.js restore
 node cli.js help
 ```
 
-`restore` 尝试还原桌面及已检测到的 VS Code 汉化，并卸载本项目全局插件。指定 `--path` 时仅还原指定目标。缺少有效原版备份时会失败，避免用不明副本覆盖客户端。保留安装器生成的备份；官方更新后应重新核查适配。
+`check` 检查 Node.js、npx、桌面安装路径和进程状态。`status` 和 `status:vscode` 检查本地补丁标记。桌面路径探测时，若 `app.asar` 缺失且留有 `app.asar.swap-old`，工具会尝试将旧文件移回原位。`launch` 和 `watch` 还可能自动安装桌面补丁，详见 `node cli.js help`。安装后仍需打开对应界面核对实际效果。
+
+`restore` 尝试从备份还原桌面和已打补丁的 VS Code 扩展，并卸载本项目全局插件。带 `--path` 时仅还原指定目标。缺少有效备份可能导致还原失败。还原后的界面语言由客户端决定。请保留安装器生成的备份，官方更新后重新核查适配。
 
 自定义目标：
 
 ```bash
 node cli.js install --path "<安装目录或 app.asar>"
+node cli.js restore --path "<安装目录或 app.asar>"
 node cli.js install:vscode --path "<扩展目录>"
 ```
 
@@ -90,12 +96,16 @@ bash uninstall.sh --path "$HOME/Applications/Portable/Antigravity"
 
 词库源文件在 `dict/src/`，`dict/zh-CN.json` 与 `dist/zh-CN.bundle.json` 是生成产物。
 
+**三方词库检查与混合语言回归已加入主分支，v3.3.74 发布包未包含这两项。** 维护时请在主分支运行以下命令。
+
 ```bash
 npm run build:dict
-# 运行全套自动化测试（聚合 14 套测试入口）
+# 运行全套自动化测试（聚合 15 套测试入口）
 npm test
 npm run audit
 npm run audit:ui -- --bundle "<official-main.js>" --catalog "<i18n/en.json>"
+# 可选，按 ID 对照原包英文、原包简中和项目译文。省略 --report 只看摘要
+npm run audit:ui -- --bundle "<official-main.js>" --catalog "<i18n/en.json>" --zh-catalog "<i18n/zh-CN.json>" --report "tools/ui-comparison.json"
 ```
 
 测试包括 DOM/代码及用户内容保护、黄金语义、CDP、菜单、ASAR、路径探测、词库质检、VS Code 和边界回归。数量以当前脚本输出为准。CI 覆盖 Windows、macOS、Ubuntu × Node.js 18/20/22。
@@ -104,11 +114,13 @@ npm run audit:ui -- --bundle "<official-main.js>" --catalog "<i18n/en.json>"
 
 2.41.1 和 2.41.2 的界面脚本使用消息 ID。核对组件或分析文案变化时，请同时提供同一原包的 `main.js` 与 `i18n/en.json`。旧版内嵌文案可省略 `--catalog` 参数。
 
+三方检查按消息 ID 对照同一原包的英文、简中目录和项目译文。可解析的输入若哈希未经核实，工具会给出未验证的预览并以非零状态退出。明细报告只写入新文件，含原包文案，请留在本机。差异供人工校对，工具不会自动增删译文。见[三方对照和混合语言回归](docs/maintenance/native-zh-cn-2.41.2.md#三方对照和混合语言回归)。
+
 ```bash
 npm run scan:drift -- "<frontend-bundle.js>" --catalog "<i18n/en.json>" --report "<report.json>"
 ```
 
-该工具还检查本机发现的内置技能与插件描述；报告是启发式摘要和样本。缺少有效 bundle 时退出失败；没有候选文本时覆盖率为未知。它不能代替实机检查。
+`scan:drift` 只分析指定前端的候选文案，跳过本机技能和插件清单。缺少有效脚本时检查失败，没有候选文本时匹配率为未知。漂移报告会覆盖指定输出文件，可能包含本机路径，请留在本机。删除未观测到的词条前，需核对其他入口和动态场景。
 
 每次更新维护执行 [贡献指南中的维护与发版流程](CONTRIBUTING.md#更新维护与发版)：核查官方日志、评估全局影响、按需修复、对齐文档、完成相应验证并回读发布结果。维护约定由 `AGENTS.md` 和社区诊断技能指向同一流程。
 
@@ -164,8 +176,12 @@ npm run scan:drift -- "<frontend-bundle.js>" --catalog "<i18n/en.json>" --report
 
 1. **非官方项目**：本项目为社区发起的开源本地化辅助工具，**非 Google 官方产品**，与 Google LLC 及其关联公司无官方从属或背书关系。
 2. **商标声明**：`Google`, `Google Antigravity`, `Gemini`, `Chrome` 等相关商标、产品名称及版权均归其各自所有者所有。
-3. **合法使用**：本项目仅供个人学习、技术研究及中文本地化辅助使用。本项目**绝不分发**任何官方专有二进制资产（如 `app.asar` 或源码文件），所有修改均在用户本地客户端合法完成。
-4. **安全与隐私**：本项目**绝不包含**任何形式的遥测上报、网络后门或用户凭据读取逻辑。代码 100% 开源透明。
+3. 本项目仅供个人学习、技术研究及中文本地化辅助使用。项目**不分发官方客户端、随附的完整程序脚本或完整消息目录**。
+4. 本项目的汉化脚本在本机处理界面文本，不向维护者发送遥测数据。官方客户端和扩展仍会使用网络。反馈问题时请隐去账号、路径、密钥和会话内容。详见[安全政策](SECURITY.md)。
+
+### 使用范围与条款风险
+
+[Antigravity 附加条款第 6 条](https://antigravity.google/terms/)限制修改或绕过运行时，允许通过受支持的接口使用未经修改的运行时。[Google 服务条款](https://policies.google.com/terms?hl=zh-CN)也对修改软件有限制。[Google AI 开发者论坛中关于另一款中文包的回复](https://discuss.ai.google.dev/t/google-ai-pro-account-suspended-possible-trigger-from-chinese-localization-plugin-or-2-3-office-machines/209365/4)指出不允许修改客户端或界面文件，同时说明无法确认个案停用原因。桌面和 VS Code 补丁都涉及本地文件修改，备份和还原能力不代表获得官方授权。使用前请核对适用于自己的条款。
 
 ---
 

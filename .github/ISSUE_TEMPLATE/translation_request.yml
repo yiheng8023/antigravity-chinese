@@ -1,17 +1,22 @@
 name: 🌐 词条补充或翻译建议 (Translation Request)
-description: 提交尚未汉化的界面英文短语、或对现有中文翻译提出润色优化建议
+description: 反馈漏译、误译、中英混排或建议改进的界面文案
 labels: ["translation", "enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        感谢协助完善 Antigravity 中文词库！
+        感谢协助人工校对。请仅提供相关控件的文字，隐去账号、路径、密钥和会话内容，无需上传原包或完整报告。
+  - type: input
+    id: version
+    attributes:
+      label: 版本与环境
+      description: 请注明汉化版本或提交号、操作系统、桌面版或 VS Code 扩展的版本，以及已知的界面语言。
   - type: textarea
     id: original-english
     attributes:
-      label: 原始英文文本 (Original English)
-      description: 界面中显示的原版英文内容
-      placeholder: "例如：Manage application settings."
+      label: 当前界面文案 (Displayed text)
+      description: 可填写英文、中文或混排内容。涉及数字变化时，请保留单位和标点。
+      placeholder: "例如，Fork 对话"
     validations:
       required: true
   - type: textarea
@@ -19,11 +24,12 @@ body:
     attributes:
       label: 建议的中文翻译 (Suggested Translation)
       description: 准确、通顺的中文翻译
-      placeholder: "例如：管理应用程序设置。"
+      placeholder: "例如，分叉会话"
     validations:
       required: true
   - type: input
     id: location
     attributes:
       label: 出现位置 / 面板路径
-      placeholder: "例如：设置 -> 应用设置"
+      description: 请说明触发条件和控件类型，同文出现在会话正文、代码或项目名称等位置时通常保留原文。
+      placeholder: "例如，右键会话列表中的某条会话，展开分叉菜单。"

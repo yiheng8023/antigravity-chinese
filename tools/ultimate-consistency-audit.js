@@ -13,6 +13,7 @@
 
 const fs = require('fs');
 const { parseExactSource, checkPatternSources } = require('./dict-source');
+const { checkReleaseDocs, checkCommandExamples } = require('./release-docs');
 const path = require('path');
 const { isDeepStrictEqual } = require('util');
 
@@ -63,13 +64,10 @@ console.log('【维度 1】版本链与元数据全链路一致性 (Version & Me
 const readmeZh = fs.readFileSync(readmeZhPath, 'utf8');
 const readmeEn = fs.readFileSync(readmeEnPath, 'utf8');
 
-check(`README.md 包含当前最新版本号 v${currentVersion}`, () => {
-  return readmeZh.includes(`v${currentVersion}`);
-});
-
-check(`README.en.md 包含当前最新版本号 v${currentVersion}`, () => {
-  return readmeEn.includes(`v${currentVersion}`);
-});
+check(`中英文 README 的当前版本 v${currentVersion}、适配范围与兼容公告一致`,
+  () => checkReleaseDocs(readmeZh, readmeEn, currentVersion));
+check('中英文 README 命令示例一致且引用的 npm 脚本存在',
+  () => checkCommandExamples(readmeZh, readmeEn, pkg.scripts));
 
 const bundle = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'dist/zh-CN.bundle.json'), 'utf8'));
 check('编译词库版本与根包一致', () => bundle.version === currentVersion);

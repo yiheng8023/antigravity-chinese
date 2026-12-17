@@ -3719,3 +3719,78 @@ test('2.35.2 Google Drive link title warnings and /btw empty input prompt transl
   assert.equal(document.querySelector('[data-testid="user-input-step"] span').textContent, 'Enter a side question after /btw');
   assert.equal(document.querySelector('pre code').textContent, "Couldn't load Google Drive link title");
 });
+
+const { mixedSamples } = require('./fixtures/app-2.41.1-ui.json');
+
+// Replay text after host formatting, without running upstream JS or changing
+// feature flags. audit:ui checks the source messages against both catalogs.
+function paintLocale(doc, locale) {
+  doc.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en';
+  for (const [id, sample] of Object.entries(mixedSamples)) {
+    const control = doc.getElementById(id);
+    const label = sample.rendered?.[locale] ?? sample[locale];
+    if (id === 'refresh' || id === 'forkMessage') control.setAttribute('aria-label', label);
+    if (id === 'refresh') control.title = label;
+    else if (control.firstChild) control.firstChild.data = label;
+    else control.textContent = label;
+  }
+}
+
+for (const [host, options] of [
+  ['desktop', { desktopBundle: true, url: 'http://127.0.0.1:1500/' }],
+  ['VS Code Webview', { webview: true, url: 'http://127.0.0.1:5168/' }]
+]) {
+  for (const [initial, next, scenario] of [['en', 'zh', 'late native Chinese'], ['zh', 'en', 'English fallback']]) {
+    test('2.41 mixed language ' + host + ' handles ' + scenario + ' on reused controls', async t => {
+      const { window, document } = await fixture(t, `
+        <h2 id="general"></h2><button data-testid="settings-account-refresh-button" id="refresh"></button>
+        <button id="newAction"></button><button id="forkMenu"></button>
+        <button id="forkMessage"></button><button id="forkWorktree"></button>
+        <div data-testid="upload-limit-modal"><p id="folderLimit"></p></div>
+        <span class="tabular-nums text-muted-foreground" id="tokenDetail"></span>
+        <div data-testid="model-selector-panel"><div data-testid="model-selector-picker-row" data-model-label="Refresh plan and quota">
+          <span data-testid="model-selector-row-label">Refresh plan and quota</span>
+          <span data-testid="model-selector-picker-quota"><span id="quota">0% left</span></span>
+        </div><button data-testid="model-selector-custom-item" data-model-label="New">
+          <span data-testid="model-selector-row-label" id="modelName">New</span></button></div>
+        <div data-testid="user-input-step"><span>Fork Conversation</span><span>Fork 对话</span></div>
+        <div class="markdown-body"><p>Refresh plan and quota</p><p id="proseTokens">(7,156 tokens) 35.8%</p></div>
+        <pre><code>New</code></pre>`,
+      { ...options, beforeStart: doc => paintLocale(doc, initial) });
+      const get = id => document.getElementById(id);
+      const verify = locale => {
+        // The partial upstream Fork translations currently survive unchanged.
+        // Keep this difference visible until a scoped correction is reviewed.
+        const expected = locale === 'zh'
+          ? ['常规', '新建', '分叉', 'Fork 对话', '在新 Git 工作树中 Fork']
+          : ['通用', '新建', '分叉', '分叉会话', '在新 Git 工作树中分叉会话'];
+        assert.deepEqual(['general', 'newAction', 'forkMenu', 'forkMessage', 'forkWorktree']
+          .map(id => get(id).textContent), expected);
+        assert.equal(get('forkMessage').getAttribute('aria-label'), expected[3]);
+        assert.equal(get('refresh').getAttribute('aria-label'), '刷新方案和额度');
+        assert.equal(get('refresh').title, '刷新方案和额度');
+        assert.equal(get('folderLimit').textContent, locale === 'zh'
+          ? '文件夹“Settings”中的文件数超过了 1,000 个的上限。' : '文件夹“Settings”中的文件数超过了 1 个的上限。');
+        assert.equal(get('tokenDetail').textContent, locale === 'zh'
+          ? '(2,577 个 Token) 12.9%' : '(7,156 个 Token) 35.8%');
+        assert.equal(get('quota').textContent, locale === initial ? '剩余 0%' : '剩余 58%');
+        assert.equal(get('proseTokens').textContent, '(7,156 tokens) 35.8%');
+        assert.equal(get('modelName').textContent, 'New');
+        assert.equal(document.querySelector('[data-testid="model-selector-row-label"]').textContent, 'Refresh plan and quota');
+        assert.equal(document.querySelector('[data-testid="user-input-step"]').textContent, 'Fork ConversationFork 对话');
+        assert.equal(document.querySelector('.markdown-body p').textContent, 'Refresh plan and quota');
+        assert.equal(document.querySelector('code').textContent, 'New');
+      };
+      verify(initial);
+      paintLocale(document, next);
+      get('quota').firstChild.data = '58% left';
+      await settle(window);
+      verify(next);
+      // A later render may overwrite just the remaining English attributes.
+      get('refresh').setAttribute('aria-label', mixedSamples.refresh[next]);
+      get('refresh').title = mixedSamples.refresh[next];
+      await settle(window);
+      verify(next);
+    });
+  }
+}

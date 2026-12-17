@@ -150,12 +150,12 @@ function confirmCloseClient(appName = 'Antigravity') {
 
   if (!process.stdin.isTTY) {
     console.error(`\n⚠️ 检测到 ${appName} 客户端当前正在运行！`);
-    console.error(`为保护未保存的工作，安装器已安全暂停。请先手动退出客户端，或附加 --force 参数执行。`);
+    console.error(`请先保存工作并正常退出客户端。--force 会跳过关闭确认，可能丢失未保存的工作。`);
     return false;
   }
 
   console.log(`\n⚠️ 检测到 ${appName} 客户端当前正在运行！`);
-  console.log(`为避免文件写入冲突并保护您正在进行的对话与未保存工作，请确认是否允许关闭客户端继续？`);
+  console.log(`关闭客户端可能导致未保存的工作丢失。建议取消操作，保存工作并正常退出后重试。`);
   process.stdout.write(`👉 输入 [y/N] 确认关闭并继续 (默认 N 取消): `);
 
   try {
@@ -533,7 +533,7 @@ function runPreflightCheck(customPath) {
     npxPassed = true;
   } catch (e) {}
   checks.push({
-    name: 'NPX 资源解构工具',
+    name: 'npx 命令',
     detail: npxPassed ? '已就绪' : '未检测到 npx 工具 (请安装 Node.js 环境)',
     passed: npxPassed,
     critical: true
@@ -551,11 +551,11 @@ function runPreflightCheck(customPath) {
   });
   if (!installPassed) allPassed = false;
 
-  // 4. 进程占用与文件锁状态
+  // 4. 客户端进程状态。这里只检查进程，不探测文件锁。
   const running = isProcessRunning();
   checks.push({
-    name: '进程占用与文件锁状态',
-    detail: running ? '运行中 (安装器将自动安全释放文件锁)' : '已就绪 (未运行，无文件锁占用)',
+    name: '桌面客户端进程',
+    detail: running ? '正在运行，请先保存工作并正常退出' : '未检测到运行中的客户端',
     passed: true,
     critical: false
   });
@@ -568,7 +568,7 @@ function runPreflightCheck(customPath) {
 }
 
 function install(customPath) {
-  console.log('🔍 [1/5] 正在执行前置环境全维健康预检 (Pre-flight Checks)...');
+  console.log('🔍 [1/5] 正在检查桌面安装环境...');
   const preflight = runPreflightCheck(customPath);
   for (const c of preflight.checks) {
     const icon = c.passed ? '✅' : (c.critical ? '❌' : '⚠️');
@@ -591,14 +591,14 @@ function install(customPath) {
   // 只有在未指定 customPath（即针对当前本机默认宿主安装）时，才检测并征求用户同意后安全退出客户端
   if (!customPath && isProcessRunning()) {
     if (isProtectedEnvironment()) {
-      console.log('\n🛡️ [智能体会话无损预注入模式] 检测到当前运行于 Antigravity 会话内部，绝不强关宿主，将预构建汉化包并挂载退出自动生效守护...');
+      console.log('\n🛡️ 当前会话受保护，安装器会保留客户端进程。若文件被占用，将尝试暂存桌面补丁。');
     } else {
       const shouldClose = confirmCloseClient('Antigravity');
       if (!shouldClose) {
         console.log('\nℹ️ 已安全取消安装。请在保存工作并退出 Antigravity 客户端后重新执行。');
         process.exit(0);
       }
-      console.log('\n🔄 正在安全退出客户端以释放资源写入锁...');
+      console.log('\n🔄 正在尝试关闭客户端以释放文件锁...');
       closeAntigravitySafely();
     }
   }
@@ -608,7 +608,7 @@ function install(customPath) {
   const backupFpPath = path.join(resourcesDir, 'app.asar.bak.fingerprint');
   const tempExtractDir = path.join(resourcesDir, '__asar_temp_unpack__');
 
-  // 1. Backup (严格判据：只有当当前 ASAR 确认为官方原生未打补丁时，才允许建立或更新 upstream pristine 备份)
+  // 1. 仅在未检测到本项目补丁标记时建立或更新备份。指纹用于比对文件变化。
   console.log('📦 [2/5] 检查安全备份...');
   const isPatched = isAsarPatched(asarPath);
   const currentFp = getAsarFingerprint(asarPath);
@@ -618,19 +618,19 @@ function install(customPath) {
   }
 
   if (!isPatched) {
-    // 当前确认为官方原生未打补丁版本：指纹变动即代表官方发版更新，立即刷新纯净基准备份
+    // 未检测到本项目补丁时，缺少备份或指纹变化都需要刷新备份。
     if (!fs.existsSync(backupPath) || currentFp !== prevFp) {
       if (fs.existsSync(backupPath)) fs.rmSync(backupPath, { force: true });
       fs.copyFileSync(asarPath, backupPath);
       fs.writeFileSync(backupFpPath, String(currentFp), 'utf8');
-      console.log(`✅ 已创建当前官方纯净版本基准备份: ${backupPath} (fingerprint ${currentFp})`);
+      console.log(`✅ 已备份当前 app.asar: ${backupPath} (fingerprint ${currentFp})`);
     } else {
-      console.log(`ℹ️ 官方基准备份已是最新 (fingerprint ${currentFp})，跳过重复备份`);
+      console.log(`ℹ️ 当前 app.asar 与记录的指纹一致 (fingerprint ${currentFp})，跳过重复备份`);
     }
   } else {
     // 当前已打补丁：绝对禁止用已打补丁的文件覆盖/破坏纯净基准备份
     if (fs.existsSync(backupPath)) {
-      console.log(`ℹ️ 检测到当前已处于汉化状态，安全保留既有官方纯净基准备份 (${backupPath})`);
+      console.log(`ℹ️ 检测到桌面汉化补丁标记，保留已有备份 (${backupPath})`);
     } else {
       console.log(`⚠️ 警告: 当前 ASAR 已包含补丁且无历史纯净备份，跳过基线覆盖以防二次污染`);
     }
@@ -774,7 +774,7 @@ function install(customPath) {
         try {
           if (fs.existsSync(asarPath)) fs.rmSync(asarPath, { force: true });
           fs.renameSync(swapOldAsar, asarPath);
-          console.log('✅ 已成功将宿主客户端恢复至安装前完整状态，未发生文件丢失。');
+          console.log('✅ 已将暂存的 app.asar 移回原位。');
         } catch (rollbackErr) {
           console.error('❌ 回滚遇到错误:', rollbackErr.message);
         }
@@ -798,18 +798,18 @@ function install(customPath) {
         } catch (_) {}
 
         console.log('\n✨ ==============================================');
-        console.log('✨ [无损预注入就绪] 最新汉化包已预构建为: app.asar.staged');
-        console.log('✨ 已挂载后台静默守候进程：当您稍后正常关闭 Antigravity 客户端时，');
-        console.log('✨ 将在 0.5 秒内自动完成原子替换，下次打开即刻呈现中文界面！');
+        console.log('✨ 桌面补丁已暂存到 app.asar.staged，尚未完成替换。');
+        console.log('✨ 请保存工作并正常退出 Antigravity，以便后台尝试替换。');
+        console.log('✨ 退出后运行 node cli.js status 检查补丁状态，重启客户端核对界面。');
         console.log('✨ ==============================================\n');
         return;
       }
 
-      console.error('\n⚠️ [安全回滚触发] ASAR 替换失败，正在执行出厂原件自动回滚...');
+      console.error('\n⚠️ app.asar 替换失败，正在清理本次安装的临时文件。');
       if (fs.existsSync(tempNewAsar)) fs.rmSync(tempNewAsar, { force: true });
       if (fs.existsSync(tempExtractDir)) fs.rmSync(tempExtractDir, { recursive: true, force: true });
       console.error('\n❌ 文件被占用或替换失败:', lastError ? lastError.message : '未知错误');
-      console.error('   Antigravity 客户端可能正在运行并锁定了文件。已保持原版完整，安装中止。');
+      console.error('   安装已中止。请确认客户端已退出，并核对 app.asar 和备份状态。');
       process.exit(1);
     }
 
@@ -845,9 +845,9 @@ function install(customPath) {
     }
 
     console.log('\n🎉 ==============================================');
-    console.log('🎉 汉化补丁安装成功！');
-    console.log('🎉 请完全退出并重新启动 Antigravity 客户端即可享受中文界面！');
-    console.log('🎉 如需恢复官方英文状态，随时运行: node cli.js restore');
+    console.log('🎉 已写入桌面汉化补丁。');
+    console.log('ℹ️ 请正常退出并重新启动 Antigravity，核对界面显示。');
+    console.log('ℹ️ 仅还原此桌面补丁，请指定实际路径: node cli.js restore --path "<app.asar 路径>"');
     console.log('🎉 ==============================================\n');
   } catch (err) {
     console.error('❌ 重构 app.asar 失败:', err.message);
@@ -901,26 +901,26 @@ function restore(customPath) {
 
   const isBakPatched = isAsarPatched(backupPath);
 
-  // 核心安全原则 1：如果当前宿主已经是官方原生未打补丁版本，且与备份指纹不一致，严禁跨版本覆盖，自动保护新版！
+  // 当前文件没有本项目补丁标记且与备份指纹不同，避免用旧备份覆盖新文件。
   if (!isPatched && prevFp && currentFp !== prevFp) {
-    console.log('ℹ️ 检测到当前客户端已由官方升级至全新纯净原生版本，无需还原。');
-    console.log('🧹 正在安全清理陈旧出厂基准备份与元数据...');
+    console.log('ℹ️ 当前 app.asar 未检测到本项目的补丁标记，且指纹与备份不同。跳过还原。');
+    console.log('🧹 正在清理旧备份、元数据与暂存文件...');
     if (fs.existsSync(backupPath)) fs.rmSync(backupPath, { force: true });
     if (fs.existsSync(backupFpPath)) fs.rmSync(backupFpPath, { force: true });
     if (fs.existsSync(metaPath)) fs.rmSync(metaPath, { force: true });
     if (fs.existsSync(stagedPath)) fs.rmSync(stagedPath, { force: true });
-    console.log('\n✅ 客户端版本安全保护完成，当前官方全新原生版本已完整保留！\n');
+    console.log('\n✅ 已保留当前 app.asar。\n');
     return;
   }
 
   // 核心安全原则 2：若旧备份本身存在汉化污染标记（历史遗留损坏备份）且当前是原生版，禁止还原以防二次污染！
   if (!isPatched && isBakPatched) {
-    console.warn('⚠️ [安全熔断] 检测到历史备份文件已包含汉化标记且当前客户端为官方原生版，禁止回退覆盖！');
+    console.warn('⚠️ 备份含汉化补丁标记，当前 app.asar 未检测到该标记，跳过还原。');
     if (fs.existsSync(backupPath)) fs.rmSync(backupPath, { force: true });
     if (fs.existsSync(backupFpPath)) fs.rmSync(backupFpPath, { force: true });
     if (fs.existsSync(metaPath)) fs.rmSync(metaPath, { force: true });
     if (fs.existsSync(stagedPath)) fs.rmSync(stagedPath, { force: true });
-    console.log('✅ 已清理污染的历史备份，完整保留当前官方原生客户端。\n');
+    console.log('✅ 已清理含补丁标记的旧备份，保留当前 app.asar。\n');
     return;
   }
 
@@ -931,7 +931,7 @@ function restore(customPath) {
       console.log('\nℹ️ 已安全取消还原。请在保存工作并退出 Antigravity 客户端后重新执行。');
       process.exit(0);
     }
-    console.log('\n🔄 正在安全退出客户端以释放资源写入锁...');
+    console.log('\n🔄 正在尝试关闭客户端以释放文件锁...');
     closeAntigravitySafely();
   }
 
@@ -959,8 +959,8 @@ function restore(customPath) {
     if (fs.existsSync(stagedPath)) fs.rmSync(stagedPath, { force: true });
 
     console.log('\n✅ ==============================================');
-    console.log('✅ 已成功还原为官方原生英文版本！');
-    console.log('✅ 重启 Antigravity 客户端即可生效。');
+    console.log('✅ 已从备份还原 app.asar。界面语言由客户端决定。');
+    console.log('ℹ️ 请重启 Antigravity 客户端并核对界面。');
     console.log('✅ ==============================================\n');
   } catch (err) {
     if (err.code === 'EPERM' || err.code === 'EBUSY') {
@@ -988,24 +988,24 @@ function status(customPath) {
   console.log(`• 平台系统:     ${os.platform()} (${os.arch()})`);
   console.log(`• 客户端运行:   ${running ? '🟢 正在运行中' : '⚪ 未运行'}`);
   console.log(`• 资源路径:     ${asarPath}`);
-  console.log(`• 安全备份:     ${hasBackup ? '✅ 存在 (' + backupPath + ')' : '⚠️ 无备份'}`);
+  console.log(`• 备份文件:     ${hasBackup ? '✅ 存在 (' + backupPath + ')' : '⚠️ 无备份'}`);
   
   const patched = isAsarPatched(asarPath);
   const stagedPath = path.join(resourcesDir, 'app.asar.staged');
   const hasStaged = !patched && fs.existsSync(stagedPath);
   const statusLabel = patched
-    ? '🟢 已安装宿主汉化补丁'
-    : (hasStaged ? '🟡 预注入已就绪 (app.asar.staged 已挂载，关闭客户端后自动秒级生效)' : '⚪ 原生未修改状态');
+    ? '🟢 已检测到桌面汉化补丁标记'
+    : (hasStaged ? '🟡 检测到暂存补丁 app.asar.staged，尚未确认生效' : '⚪ 未检测到桌面汉化补丁标记');
   console.log(`• 汉化状态:     ${statusLabel}`);
 
   const pluginDir = getGlobalPluginTargetDir();
   const hasPlugin = fs.existsSync(path.join(pluginDir, 'plugin.json'));
-  console.log(`• 社区插件:     ${hasPlugin ? '🟢 已就绪 (Rules & Skills 激活)' : '⚪ 未安装'}`);
+  console.log(`• 社区插件:     ${hasPlugin ? '🟢 已检测到插件清单，加载状态请在客户端核对' : '⚪ 未检测到插件清单'}`);
 
   const vsExtDir = findVsCodeExtensionDir(customPath);
   if (vsExtDir) {
     const vsPatched = isVsCodeExtensionPatched(vsExtDir);
-    console.log(`• VS Code 扩展: ${vsPatched ? '🟢 已安装全景汉化 (含 Webview 代理)' : '⚪ 原生未修改状态'} (${vsExtDir})`);
+    console.log(`• VS Code 扩展: ${vsPatched ? '🟢 已检测到扩展汉化补丁标记' : '⚪ 未检测到扩展汉化补丁标记'} (${vsExtDir})`);
   } else {
     console.log('• VS Code 扩展: ⚪ 未检测到本机扩展');
   }
@@ -1074,11 +1074,11 @@ function launch(customPath) {
 
   console.log('🚀 [自愈启动器] 正在检查客户端汉化状态...');
   if (!isAsarPatched(asarPath)) {
-    console.log('⚡ 检测到官方版本更新（补丁已被覆盖），正在自动静默重新注入汉化...');
+    console.log('⚡ 未检测到桌面汉化补丁标记，正在尝试安装补丁...');
     install(customPath);
-    console.log('✅ 自动修复注入完成！');
+    console.log('ℹ️ 安装流程已结束，请核对补丁状态和实际界面。');
   } else {
-    console.log('🟢 汉化补丁完好有效。');
+    console.log('🟢 已检测到桌面汉化补丁标记。');
   }
 
   console.log('🚀 正在启动 Antigravity 客户端...');
@@ -1127,7 +1127,7 @@ function watch(customPath) {
 
   console.log('👀 [自动守护进程] 已启动！正在持续监听 Antigravity 更新...');
   console.log(`📁 监控路径: ${asarPath}`);
-  console.log('💡 当官方触发自动升级覆盖文件时，守护进程将自动秒级完成汉化重新注入。\n');
+  console.log('💡 检测到 app.asar 相关文件变化后，若客户端未运行且未检测到补丁标记，将尝试安装桌面补丁。\n');
 
   const resourcesDir = path.dirname(asarPath);
   let debounceTimer = null;
@@ -1137,11 +1137,11 @@ function watch(customPath) {
       if (debounceTimer) clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => {
         if (!isProcessRunning() && !isAsarPatched(asarPath)) {
-          console.log('\n🔔 检测到 app.asar 变更且为未汉化状态（官方可能刚完成升级）！');
+          console.log('\n🔔 检测到 app.asar 相关文件变化，未检测到桌面汉化补丁标记。');
           console.log('⚡ 正在自动重新注入汉化...');
           try {
             install(customPath);
-            console.log('🎉 自动更新注入成功！\n');
+            console.log('ℹ️ 安装流程已结束，请核对补丁状态和实际界面。\n');
           } catch (e) {
             console.error('⚠️ 自动重新注入遇到冲突:', e.message);
           }
@@ -1180,7 +1180,7 @@ function installPlugin() {
   
   fs.cpSync(srcPluginDir, targetDir, { recursive: true });
   console.log(`✅ 插件已成功安装至全局目录: ${targetDir}`);
-  console.log('🎉 智能体中文交互规则 (Rules) 与 本地化诊断技能 (Skills) 已就绪！\n');
+  console.log('ℹ️ 已复制中文交互规则和本地化诊断技能，请在客户端核对加载状态。\n');
 }
 
 function uninstallPlugin() {
@@ -1265,20 +1265,20 @@ if (require.main === module) {
       if (args.includes('--with-plugin')) {
         installPlugin();
       }
-      // 弹性自适应联动：自动检测并为本机 VS Code 扩展注入全景汉化
+      // 同步处理检测到的 VS Code 扩展。
       try {
         if (vsExtDir) {
-          console.log('\n📦 [全家桶联动] 检测到本机 VS Code 扩展，正在同步注入全景中文本地化...');
+          console.log('\n📦 检测到 Google Antigravity 扩展，正在安装 VS Code 汉化补丁...');
           const vsRes = installVsCodePatch(vsExtDir);
           if (vsRes.success) {
-            console.log(`✅ [全家桶联动] ${vsRes.message}`);
+            console.log(`✅ ${vsRes.message}`);
           } else {
-            console.error(`❌ [全家桶联动] ${vsRes.message}`);
+            console.error(`❌ ${vsRes.message}`);
             process.exitCode = 1;
           }
         }
       } catch (vsErr) {
-        console.error('❌ [全家桶联动] VS Code 扩展注入失败:', vsErr.message);
+        console.error('❌ VS Code 扩展补丁安装失败:', vsErr.message);
         process.exitCode = 1;
       }
       if (!asarPath && !vsExtDir && !args.includes('--with-plugin')) {
@@ -1304,20 +1304,20 @@ if (require.main === module) {
       const asarPath = customPath && vsExtDir ? null : findAsarPath(customPath);
       if (asarPath) restore(customPath);
       if (!customPath) uninstallPlugin();
-      // 弹性自适应联动：自动检测并恢复本机 VS Code 扩展至官方原生
+      // 仅还原检测到本项目补丁的 VS Code 扩展。
       try {
         if (vsExtDir && isVsCodeExtensionPatched(vsExtDir)) {
-          console.log('\n🔄 [全家桶联动] 检测到本机 VS Code 扩展处于汉化状态，正在同步还原官方英文原版...');
+          console.log('\n🔄 检测到 VS Code 扩展汉化补丁，正在从备份还原...');
           const vsRes = restoreVsCodePatch(vsExtDir);
           if (vsRes.success) {
-            console.log(`✅ [全家桶联动] ${vsRes.message}`);
+            console.log(`✅ ${vsRes.message}`);
           } else {
-            console.error(`❌ [全家桶联动] ${vsRes.message}`);
+            console.error(`❌ ${vsRes.message}`);
             process.exitCode = 1;
           }
         }
       } catch (err) {
-        console.error('❌ [全家桶联动] VS Code 扩展还原失败:', err.message);
+        console.error('❌ VS Code 扩展还原失败:', err.message);
         process.exitCode = 1;
       }
       break;
@@ -1325,7 +1325,7 @@ if (require.main === module) {
     case 'install:vscode':
     case 'install-vscode':
     case 'vscode:install': {
-      console.log('📦 正在为 VS Code 扩展 (Google Antigravity) 注入中文本地化...');
+      console.log('📦 正在为 Google Antigravity 扩展安装 VS Code 汉化补丁...');
       const res = installVsCodePatch(customPath);
       if (res.success) {
         console.log(`✅ ${res.message}`);
@@ -1338,7 +1338,7 @@ if (require.main === module) {
     case 'restore:vscode':
     case 'restore-vscode':
     case 'vscode:restore': {
-      console.log('🔄 正在还原 VS Code 扩展 (Google Antigravity) 至官方英文原版...');
+      console.log('🔄 正在还原 Google Antigravity 的 VS Code 扩展文件...');
       const res = restoreVsCodePatch(customPath);
       if (res.success) {
         console.log(`✅ ${res.message}`);
@@ -1356,20 +1356,20 @@ if (require.main === module) {
       } else {
         const patched = isVsCodeExtensionPatched(extDir);
         console.log(`📁 扩展路径: ${extDir}`);
-        console.log(`🌐 汉化状态: ${patched ? '✅ 已汉化 (Patched)' : '⚪ 原生未汉化 (Unpatched)'}`);
+        console.log(`🌐 汉化状态: ${patched ? '✅ 已检测到扩展汉化补丁标记' : '⚪ 未检测到扩展汉化补丁标记'}`);
       }
       break;
     }
     case 'check':
     case 'preflight':
-      console.log('=== 执行前置环境全维健康预检 (Pre-flight Health Check) ===\n');
+      console.log('=== 桌面安装环境检查 ===\n');
       const preflightRes = runPreflightCheck(customPath);
       for (const c of preflightRes.checks) {
         const icon = c.passed ? '✅' : (c.critical ? '❌' : '⚠️');
         console.log(`  ${icon} [${c.name}]: ${c.detail}`);
       }
       if (preflightRes.allPassed) {
-        console.log('\n🎉 所有核心前置条件 100% 就绪，可直接执行安装！');
+        console.log('\n✅ Node.js、npx 和桌面安装路径检查通过。请另行核对客户端版本，并在安装前保存工作、正常退出。');
       } else {
         console.log('\n❌ 部分核心前置条件未满足，请根据上方提示调整环境后再试。');
       }
@@ -1391,21 +1391,27 @@ Antigravity 社区中文本地化工具 (Antigravity Chinese Localization)
 
 用法:
   node cli.js install              # 安装已检测到的桌面客户端及 VS Code 扩展汉化
-  node cli.js restore              # 一键还原客户端（恢复官方英文原版）
-  node cli.js status               # 检测当前客户端与汉化状态
-  node cli.js install:vscode       # 一键安装 VS Code 扩展 (Google Antigravity) 中文汉化
-  node cli.js restore:vscode       # 一键还原 VS Code 扩展（恢复官方英文原版）
-  node cli.js status:vscode        # 检测当前 VS Code 扩展汉化状态
+  node cli.js restore              # 尝试还原桌面与 VS Code 扩展文件，并卸载全局社区插件
+  node cli.js status               # 检查桌面补丁标记、备份文件与社区插件清单
+  node cli.js install:vscode       # 仅安装 Google Antigravity 的 VS Code 扩展汉化
+  node cli.js restore:vscode       # 仅还原 VS Code 扩展文件
+  node cli.js status:vscode        # 检查 VS Code 扩展补丁标记
   node cli.js install-plugin       # 安装 Antigravity 社区中文智能体插件
   node cli.js uninstall-plugin     # 卸载社区中文智能体插件
-  node cli.js check                # 前置环境全维健康预检 (Node 弹性版本、NPX、客户端路径与进程)
-  node cli.js launch               # 自愈启动（自动检测版本覆盖并重打补丁后启动）
-  node cli.js watch                # 守护模式（后台监听官方更新，发现覆盖自动重新汉化）
+  node cli.js check                # 检查 Node.js、npx、桌面安装路径和进程状态
+  node cli.js launch               # 启动桌面客户端，启动前未检测到补丁标记时尝试安装
+  node cli.js watch                # 监听 app.asar 相关文件变化，客户端未运行且缺少补丁标记时尝试安装
   node cli.js install --path <dir> # 指定自定义客户端或扩展目标
 
 选项:
-  --path <path>    指定 Antigravity 的安装目录、app.asar 或 VS Code 扩展路径
+  --path <path>    指定桌面安装目录、app.asar 或 VS Code 扩展目录。restore 仅还原指定目标，保留社区插件
   --with-plugin    在执行 install 时同步安装社区插件
+  --force          允许跳过关闭客户端的确认，可能丢失未保存的工作。受保护的会话仍会阻止关闭
+
+安装前请保存工作并正常退出客户端。桌面补丁会备份并重新打包 app.asar。
+VS Code 补丁会修改本机扩展清单和入口，通过本地代理加载 Webview 汉化脚本。
+探测桌面路径时，若 app.asar 缺失且留有 app.asar.swap-old，会尝试恢复旧文件。
+实际显示请在客户端核对。使用前请阅读 README 中的使用范围与条款风险。
 `);
       break;
   }

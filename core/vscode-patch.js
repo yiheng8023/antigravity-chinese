@@ -3,10 +3,10 @@
  * Universal Localization Manager for Google Antigravity VS Code Extension
  * 
  * 核心功能：
- * 1. package.json 命令列表、配置项描述与自定义查看器全景汉化与备份还原
+ * 1. package.json 命令、配置项与自定义查看器的文案翻译及备份还原
  * 2. Webview 内嵌 iframe 本地轻量反向代理 (Micro Reverse Proxy) 注入
  * 3. 动态生成 i18n-bundle.js（含完整词典与极速 DOM 监听引擎）与 agy-i18n-proxy.js
- * 4. extension.js 的 renderWebviewHtml 双向无损拦截与纯净原子回滚
+ * 4. 修改本地 extension.js 以加载 Webview 汉化，支持从备份还原
  */
 
 const fs = require('fs');
@@ -852,7 +852,7 @@ function installVsCodePatch(customDir) {
 
     return {
       success: true,
-      message: `成功为 VS Code 扩展注入全景中文本地化 (package.json + Webview i18n Proxy): ${extDir}`,
+      message: `已安装 VS Code 扩展汉化补丁，请重新加载窗口并核对界面。扩展目录: ${extDir}`,
       extDir
     };
   } catch (err) {
@@ -898,7 +898,7 @@ function restoreVsCodePatch(customDir) {
     // 全部备份验证通过后才写入或清理；干净的上游新文件原样保留。
     for (const file of [bundlePath, proxyPath, metaPath]) files.set(file, null);
     commitFiles(files);
-    return { success: true, message: `已安全恢复或保留 VS Code 扩展官方原生状态: ${extDir}` };
+    return { success: true, message: `已移除本项目的 VS Code 扩展补丁，请重新加载窗口并核对界面。扩展目录: ${extDir}` };
   } catch (err) {
     return { success: false, message: `无法安全还原扩展: ${err.message}` };
   }
