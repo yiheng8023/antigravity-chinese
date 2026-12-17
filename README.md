@@ -32,7 +32,7 @@ VS Code 扩展更新会覆盖本地汉化。更新扩展后请重新执行 `node
 
 | 组件 | 实现 | 当前验证范围 |
 | --- | --- | --- |
-| Antigravity App | ASAR preload、原生菜单和弹窗文本补丁、版本备份与还原 | Windows x64 2.41.2 已核对原版前端并验证安装、重装和还原。Linux x64 2.33.0 的安装验证见便携安装记录 |
+| Antigravity App | ASAR preload、原生菜单和弹窗文本补丁、版本备份与还原 | Windows x64 2.41.2 已核对原版前端，验证安装、重装和还原，并实测未连接 Google Cloud 时的应用页。Linux x64 2.33.0 的安装验证见便携安装记录 |
 | VS Code 扩展 | 清单、原生菜单和通知翻译、Webview 本地代理、独立备份/还原 | Windows 1.14.0 副本通过安装、重复安装及还原。1.13.0 的实机范围见 [维护记录](docs/maintenance/antigravity-2.33.1.md) |
 | 社区中文插件 | 中文交互规则与维护诊断技能 | 由 antigravity-chinese 社区维护，可选安装 |
 | 独立 IDE、其他 IDE 扩展 | 尚无专用汉化安装器 | 不声明已适配 |

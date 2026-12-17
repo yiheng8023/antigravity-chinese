@@ -32,7 +32,7 @@ VS Code extension updates overwrite the local patch. After an extension update, 
 
 | Surface | Implementation | Verified scope |
 | --- | --- | --- |
-| Antigravity App | ASAR preload, native menu/dialog text, versioned backup and restore | The original frontend, installation, reinstallation and restore were checked on Windows x64 with 2.41.2. See the portable installation record for Linux x64 2.33.0. |
+| Antigravity App | ASAR preload, native menu/dialog text, versioned backup and restore | On Windows x64 with 2.41.2 we checked the original frontend, installation, reinstallation, restore and the Apps page before connecting Google Cloud. See the portable installation record for Linux x64 2.33.0. |
 | VS Code extension | Manifest, native menu and notification translation, local Webview proxy, separate backup/restore | Installation, repeat installation and restore passed on a copy of 1.14.0 on Windows. See the [1.13.0 maintenance record](docs/maintenance/antigravity-2.33.1.md) for the live UI checks. |
 | Community Chinese plugin | Chinese interaction rules and maintenance diagnostics | Optional, maintained by the antigravity-chinese community |
 | Standalone IDE and other IDE extensions | No dedicated localization installer | No adaptation claim |
