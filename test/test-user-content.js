@@ -2601,6 +2601,37 @@ for (const host of ['desktop', 'Webview']) {
   });
 }
 
+test('2.41.2 inline resolver only enters a non-editable Lexical decorator inside the composer', async t => {
+  const pill = `<bdi><span class="inline-pill" data-quotable-inline="true" data-uri="https://example.test/">
+    <span><svg class="animate-spin"></svg></span><span class="label">Resolving link…</span></span></bdi>`;
+  const decorator = `<span data-lexical-decorator="true" contenteditable="false">${pill}</span>`;
+  const { document, window } = await fixture(t, `
+    <div role="textbox" data-lexical-editor="true" contenteditable="true">
+      <p>${decorator}${pill}<span contenteditable="false">${pill}</span></p>
+      <p>Resolving link…</p>
+    </div>
+    <div contenteditable="true">${decorator}</div>
+    <div class="monaco-editor"><div contenteditable="true" data-lexical-editor="true">${decorator}</div></div>`,
+  { beforeStart(doc) {
+    // jsdom does not inherit the browser's isContentEditable flag on paragraphs.
+    Object.defineProperty(doc.querySelector('p'), 'isContentEditable', { value: true });
+  } });
+  const [label, ...authored] = document.querySelectorAll('.label');
+  assert.equal(label.textContent, '正在解析链接…');
+  for (const item of authored) assert.equal(item.textContent, 'Resolving link…');
+  assert.equal(document.querySelector('p + p').textContent, 'Resolving link…');
+  const container = document.querySelector('[data-lexical-decorator]');
+  container.setAttribute('contenteditable', 'true');
+  await settle(window);
+  assert.equal(label.textContent, 'Resolving link…');
+  container.setAttribute('contenteditable', 'false');
+  await settle(window);
+  assert.equal(label.textContent, '正在解析链接…');
+  container.querySelector('svg').remove();
+  await settle(window);
+  assert.equal(label.textContent, 'Resolving link…');
+});
+
 test('App 2.29 quoted file pills retain file names without blocking unrelated buttons', async t => {
   const { document } = await fixture(t, `
     <button class="inline-pill" data-uri="file:///workspace/Settings" data-quotable-inline

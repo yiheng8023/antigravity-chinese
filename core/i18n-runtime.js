@@ -441,8 +441,8 @@
 
   function isProtectedBoundary(el, embeddedUi, cardField) {
     if (IGNORED_TAGS[el.tagName]) return true;
-    if (el.isContentEditable || el.getAttribute('contenteditable') === '' ||
-        el.getAttribute('contenteditable') === 'true' || el.getAttribute('contenteditable') === 'plaintext-only') return true;
+    if (embeddedUi !== 'resolver-host' && (el.isContentEditable || el.getAttribute('contenteditable') === '' ||
+        el.getAttribute('contenteditable') === 'true' || el.getAttribute('contenteditable') === 'plaintext-only')) return true;
     if (isModelSelectorBoundary(el)) return true;
     if (el.tagName === 'SPAN' && el.classList.contains('truncate') &&
         (el.parentElement?.matches('[data-testid="model-selector-mode-pill"], [data-testid="customizations-environment-switcher"]') ||
@@ -1596,8 +1596,15 @@
   // A marked widget can live in rendered Markdown. Never relax an enclosing
   // editor, terminal, code block or user message, even on a deep observer scan.
   function canTranslateEmbeddedUi(el, kind, cardField) {
+    // Lexical renders the loader in a read-only decorator. Only its ancestors
+    // through that editor inherit editability; keep all other guards in force.
+    var decorator = kind === 'resolver' && el.closest('span[data-lexical-decorator="true"][contenteditable="false"]');
+    var editor = decorator && decorator.parentElement?.closest('[contenteditable]');
+    if (editor && !editor.matches('[data-lexical-editor="true"][contenteditable="true"]')) editor = null;
     for (var current = el; current; current = current.parentElement) {
+      if (editor && current === decorator) kind = 'resolver-host';
       if (isProtectedBoundary(current, kind, cardField)) return false;
+      if (current === editor) kind = 'resolver';
     }
     return true;
   }
@@ -2152,7 +2159,8 @@
         subtree: true,
         characterData: true,
         attributes: true,
-        attributeFilter: TRANSLATABLE_ATTRS.concat('data-model-label', 'class', 'data-quotable-inline', 'data-uri', 'data-testid')
+        attributeFilter: TRANSLATABLE_ATTRS.concat('data-model-label', 'class', 'data-quotable-inline', 'data-uri', 'data-testid',
+          'contenteditable', 'data-lexical-editor', 'data-lexical-decorator', 'data-ag-localization-skip', 'data-card-name')
       });
       observing = true;
     }
