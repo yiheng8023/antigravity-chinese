@@ -4,7 +4,31 @@
     "platform": "Windows x64",
     "sha256": "2247c7df07f9863acd02d892f42d6f7510dca8bd547743c2d544a5f427185565",
     "catalogSha256": "b1a549de4eddb7041a9c616c682123aa1a4e06954f449039acd6cc724ad622e4",
+    "zhCatalogSha256": "a43512348a5147e769d1699a1ca9f4d7c9e62da4de8257ecb8c7de2da3ae417e",
     "scope": "Plan and model refresh, upload and Drive, MCP policy, plugin environment, import, browser, file and chat controls."
+  },
+  "mixedSamples": {
+    "general": { "id": "4732007298688856973", "en": "General", "zh": "常规" },
+    "refresh": { "id": "6917423027869121941", "en": "Refresh plan and quota", "zh": "Refresh plan and quota" },
+    "newAction": { "id": "4952239708317704491", "en": "New", "zh": "新建" },
+    "forkMenu": { "id": "8734561767833613398", "en": "Fork", "zh": "Fork" },
+    "forkMessage": { "id": "6349591039363328137", "en": "Fork Conversation", "zh": "Fork 对话" },
+    "forkWorktree": { "id": "6350855955167697885", "en": "Fork in New Git Worktree", "zh": "在新 Git 工作树中 Fork" },
+    "folderLimit": {
+      "id": "1524530697165284124",
+      "en": "{COUNT, plural, =1 {The folder \"{FOLDER_NAME}\" exceeds the 1 file upload limit.} other {The folder \"{FOLDER_NAME}\" exceeds the # file upload limit.}}",
+      "zh": "{COUNT, plural, =1 {The folder \"{FOLDER_NAME}\" exceeds the 1 file upload limit.} other {The folder \"{FOLDER_NAME}\" exceeds the # file upload limit.}}",
+      "rendered": {
+        "en": "The folder \"Settings\" exceeds the 1 file upload limit.",
+        "zh": "The folder \"Settings\" exceeds the 1,000 file upload limit."
+      }
+    },
+    "tokenDetail": {
+      "id": "8842549026033332894",
+      "en": "{COUNT, plural, =1 {(# tokens) {percentage}%} other {(# tokens) {percentage}%}}",
+      "zh": "{COUNT, plural, =1 {(# tokens) {percentage}%} other {(# tokens) {percentage}%}}",
+      "rendered": { "en": "(7,156 tokens) 35.8%", "zh": "(2,577 tokens) 12.9%" }
+    }
   },
   "ui": [
     "Service temporarily unavailable. Please try again.",

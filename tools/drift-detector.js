@@ -184,15 +184,16 @@ const exactCoveragePct = totalObserved ? ((exactMatchedCount / totalObserved) * 
 const totalEffectiveCoveragePct = totalObserved ? ((totalCovered / totalObserved) * 100).toFixed(2) + '%' : null;
 
 console.log(`\n============================================================`);
-console.log(`📊 科学分级覆盖率与漂移检测报告 (Drift Analysis Summary)`);
+console.log(`📊 前端静态候选匹配与漂移报告 (Drift Analysis Summary)`);
 console.log(`============================================================`);
 console.log(`1. [Observed UI Candidates] 观察到的 UI 候选总量 (2~800字符): ${totalObserved} 条`);
 console.log(`2. [Exact Match Coverage]   精确匹配覆盖 (Exact):             ${exactMatchedCount} 条 (${exactCoveragePct || 'N/A'})`);
-console.log(`3. [Rule-Assisted Coverage] 综合规则有效翻译覆盖率:           ${totalCovered} 条 (${totalEffectiveCoveragePct || 'N/A'})`);
+console.log(`3. [Rule-Assisted Coverage] 精确匹配与规则匹配合计:           ${totalCovered} 条 (${totalEffectiveCoveragePct || 'N/A'})`);
 console.log(`   └─ 其中正则/多句/快捷键规则额外覆盖:                       ${ruleAssistedCount} 条`);
 console.log(`4. [False-Positive Guard]   半英半中假阳性残片拦截数:         ${falsePositiveList.length} 条`);
 console.log(`5. [Uncovered Candidates]   未覆盖待处理候选数:               ${uncoveredList.length} 条`);
-console.log(`6. [Decayed / Stale Rules]  当前版本未观测到的历史词条:       ${staleEntries.length} 条`);
+console.log(`6. [Decayed / Stale Rules]  指定前端中未观测到的历史词条:     ${staleEntries.length} 条`);
+console.log('候选匹配率不能代表实际界面覆盖率。删除词条前需核对其他入口和动态场景。');
 
 const report = {
   timestamp: new Date().toISOString(),

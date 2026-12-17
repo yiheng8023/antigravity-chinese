@@ -4,13 +4,14 @@
 - [ ] 🐛 运行时缺陷修复 (Runtime bugfix)
 - [ ] ⚡ 性能优化或架构重构 (Performance/Refactor)
 - [ ] 📝 文档更新 (Documentation)
+- [ ] 🧪 维护工具或回归测试 (Tooling or regression tests)
 
 ## 详细描述 (Description)
 
-请简要描述本次 PR 解决的问题或新增的汉化词条。
+请说明问题、触发条件、影响范围和保留原文的边界。涉及同文多义或动态控件时，请附应翻译与应保留的例子。请勿提交原包、完整词库对照报告或个人信息。
 
 ## 验证与测试证明 (Verification)
 
-- [ ] 已运行 `node test/verify.js` 并全部通过 (PASS)
-- [ ] 已运行 `node test/test-screenshots.js` 并全部通过 (PASS)
-- [ ] 代码编辑区（Monaco Editor）与终端未受误伤
+- [ ] 代码或词库改动已运行 `npm test`，文档改动已核对双语说明、链接与 `npm run audit`
+- [ ] 已说明客户端版本、平台、验证方式和未验证范围，分别列出静态检查、模拟测试与实机结果
+- [ ] 涉及界面时已核对用户内容、代码编辑区与终端保护，涉及安装时已在副本验证安装、重装和还原
