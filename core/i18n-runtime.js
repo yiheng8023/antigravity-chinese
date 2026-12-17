@@ -1405,6 +1405,9 @@
   var MARK_ATTR = '_agyDone';
   var textEdits = new WeakMap();
   var attributeEdits = new WeakMap();
+  // React can keep an identical English string when only the field's owner
+  // changes. Track small rows/cards so a sibling update rechecks their source.
+  var sourceContainers = new WeakSet();
 
   function translateOfficialPluginDescription(el) {
     if (!officialPluginDescriptions || !el?.classList) return false;
@@ -1499,6 +1502,7 @@
     if (el?.tagName !== 'SPAN' || !el.classList.contains('truncate') || el.childNodes.length !== 1 ||
         !el.matches('[data-testid="model-quota-panel"] .grid > span.truncate') ||
         isProtectedBoundary(el, 'quota') || getElementTranslationMode(el.parentElement) !== 2) return false;
+    sourceContainers.add(el.parentElement);
     var source = readOriginalText(node);
     var countdown = source.match(/^(?:(.+), r|R)esets in (.+)$/);
     var label = countdown ? countdown[1] || '' : source;
@@ -1673,7 +1677,7 @@
     } else if (el.parentElement.matches(suggestionAction)) {
       action = Object.keys(suggestionActions).find(function (key) { return label === suggestionActions[key] + ' ' + name; });
     }
-    if (!action || !canTranslateEmbeddedUi(el, 'suggestion', action === 'Open' ? el.parentElement : null)) return false;
+    if (!action || !exactDict[action] || !canTranslateEmbeddedUi(el, 'suggestion', action === 'Open' ? el.parentElement : null)) return false;
     writeLocalizedAttribute(el, 'aria-label', exactDict[action] + ' ' + name);
     return true;
   }
@@ -1682,7 +1686,7 @@
   // mentions also have a context-scope-mention wrapper without a URI.
   var mentionSelector = '.context-scope-mention[data-quotable-inline], bdi .inline-pill[data-uri][data-quotable-inline]';
   function translateResolvingLink(node) {
-    if (readOriginalText(node) !== 'Resolving link…') return false;
+    if (readOriginalText(node) !== 'Resolving link…' || !exactDict['Resolving link…']) return false;
     var parent = node.parentElement;
     var pill = parent?.closest('[data-quotable-inline]');
     if (!pill?.closest(mentionSelector) || !pill.querySelector('.animate-spin') ||
@@ -1754,6 +1758,8 @@
 
   // Only the accessible control label may change inside a protected editor/bubble.
   function translateProtectedControl(el) {
+    var testId = el.getAttribute('data-testid');
+    if (testId === 'plugin-suggestion-card' || testId === 'plugin-suggestion-card-unavailable') sourceContainers.add(el);
     if (translateSideQuestionOriginAttributes(el) || translateSuggestionAttributes(el)) return true;
     var translated;
     if (el.tagName === 'BUTTON' && el.parentElement?.getAttribute('data-testid') === 'queued-decorators' &&
@@ -2348,8 +2354,16 @@
     }
     for (var i = 0; i < mutations.length; i++) {
       var mutation = mutations[i];
+      var owner = mutation.target.nodeType === 3 ? mutation.target.parentElement : mutation.target;
+      // Even the nested card action is within eight elements of its owner.
+      // Do not walk deep answer trees for unrelated mutations.
+      for (var depth = 0; owner && depth < 8; depth++, owner = owner.parentElement) {
+        if (sourceContainers.has(owner)) {
+          enqueueNode(owner);
+          break;
+        }
+      }
       if (mutation.type === 'childList') {
-        if (isSuggestionStatus(mutation.target)) enqueueNode(mutation.target);
         enqueuePermissionPresetDependents(mutation.target);
         // The spinner can disappear without a write to the neighboring label.
         if (mutation.target.tagName === 'SPAN' || mutation.target.tagName === 'BDI') {
@@ -2372,7 +2386,6 @@
           enqueueNode(child);
         }
       } else if (mutation.type === 'characterData') {
-        if (isSuggestionStatus(mutation.target.parentElement)) enqueueNode(mutation.target.parentElement);
         enqueuePermissionPresetDependents(mutation.target.parentElement);
         // Writes made while observing belong to the renderer, even when the value is unchanged.
         textEdits.delete(mutation.target);

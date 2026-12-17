@@ -2431,7 +2431,10 @@ for (const [host, url] of [
     const next = { tag: 3, stateNode: root.stateNode };
     fiber.alternate = { stateNode: row, return: { memoizedProps: { bucket: { window: 'other' }, title: 'Daily limit' }, return: next } };
     root.stateNode.current = next;
-    translate(row);
+    // React reuses the title text and only changes the neighboring percentage.
+    row.querySelector('.justify-end span').firstChild.data = '55% left';
+    await settle(window);
+    assert.equal(row.children[1].textContent, '剩余 55%');
     assert.equal(row.firstElementChild.textContent, 'Daily limit');
     assert.equal(row.lastElementChild.textContent, 'Resets in 1h');
   });
@@ -2539,7 +2542,7 @@ test('2.41.2 suggestion descriptions require the current card’s official ID an
     { ...link, description: source + ' More.' }, { ...link, to: '/customizations/installed' }
   ];
   const markup = suggestionCard('Google Docs', source, '<button aria-label="Add Google Docs">Add</button>');
-  const { document, translate, window } = await fixture(t,
+  const { document, window } = await fixture(t,
     `<div data-testid="planner-response-text"><div data-markdown-root class="prose">
       ${markup.repeat(rows.length + 1)}</div></div><div class="xterm"></div>`, {
       desktopBundle: true, url: 'http://127.0.0.1:1500/',
@@ -2569,7 +2572,9 @@ test('2.41.2 suggestion descriptions require the current card’s official ID an
   await settle(window);
   assert.equal(first.textContent, '读取、起草和编辑文档。');
   first.__reactFiber$fixture.return.return.memoizedProps.search = rows[1].search;
-  translate(document.querySelector('.prose'));
+  // The description stays identical when the renderer reuses a card.
+  card.querySelector('.relative button').setAttribute('aria-label', 'Added Google Docs');
+  await settle(window);
   assert.equal(first.textContent, source);
 });
 
@@ -2583,7 +2588,7 @@ for (const host of ['desktop', 'Webview']) {
       ['info', 'Settings'],
       [null, "Couldn't load the suggested plugin."]
     ];
-    const { document, translate } = await fixture(t, `<div data-markdown-root>${rows.map(([, text]) =>
+    const { document, window } = await fixture(t, `<div data-markdown-root>${rows.map(([, text]) =>
       `<div data-testid="plugin-suggestion-card-unavailable"><svg aria-hidden="true"></svg>${text}</div>`).join('')}</div>`,
     { url: 'http://127.0.0.1:1500/', desktopBundle: host === 'desktop', webview: host === 'Webview', beforeStart(doc) {
       const root = { tag: 3 };
@@ -2596,7 +2601,8 @@ for (const host of ['desktop', 'Webview']) {
     const errors = document.querySelectorAll('[data-testid]');
     rows.forEach(([, text, expected], i) => assert.equal(errors[i].textContent, expected || text));
     errors[0].__reactFiber$fixture.memoizedProps.children[0].props.name = 'lock';
-    translate(document.body);
+    errors[0].firstChild.replaceWith(errors[0].firstChild.cloneNode(true));
+    await settle(window);
     assert.equal(errors[0].textContent, rows[0][1]);
   });
 }
