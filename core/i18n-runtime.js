@@ -748,6 +748,10 @@
 
   function translateBrowserAndContextAccessibility(text, el) {
     var testId = el.getAttribute('data-testid');
+    if (text === 'Typeahead menu' && el.matches('div[role="listbox"]') &&
+        (el.id === 'typeahead-menu' || (el.style.position === 'absolute' && el.style.display === 'block'))) {
+      return '自动补全菜单';
+    }
     if (text.endsWith(' blocked by organization policy') && el.matches('[role="group"][data-tooltip-id]') &&
         el.closest('[data-testid="mcp-store-row"]')) {
       return '组织策略已阻止使用 ' + text.slice(0, -' blocked by organization policy'.length);
@@ -1185,6 +1189,14 @@
   }
 
   function translateUiText(text, el) {
+    if ((text === 'Edits the conversation title' || text.startsWith('Opens the New Conversation screen for this ')) &&
+        el?.matches('nav > ol > li > span[hidden][id]') &&
+        el.previousElementSibling?.getAttribute('data-testid') === 'breadcrumb-segment' &&
+        el.previousElementSibling.getAttribute('aria-describedby') === el.id) {
+      if (text === 'Edits the conversation title') return '编辑会话标题';
+      if (text === 'Opens the New Conversation screen for this project') return '打开此项目的新建会话界面';
+      if (text === 'Opens the New Conversation screen for this workspace') return '打开此工作区的新建会话界面';
+    }
     if (text === 'Also saved in' && el?.matches('span.inline-block') &&
         el.firstElementChild?.matches('button[data-testid^="credentials-project-links-"]')) return '还保存在';
     if (text === 'System' && el?.matches('h2.text-muted-foreground.uppercase.tracking-wider, h2.text-muted-foreground.select-none') &&
@@ -1213,6 +1225,9 @@
       var announcement = translatePendingAnnouncement(text);
       if (announcement) return announcement;
     }
+    if (text.startsWith('Conversation: ') && el?.matches('[data-find-ignore="true"][id]') &&
+        el.previousElementSibling?.getAttribute('aria-describedby') === el.id &&
+        isMessageInput(el.previousElementSibling)) return '会话：' + text.slice('Conversation: '.length);
     if (text.startsWith('Topic: ') && el?.matches('[data-find-ignore="true"][id]') &&
         el.previousElementSibling?.getAttribute('aria-describedby') === el.id &&
         el.closest('[data-testid="side-question-tab-composer"]')) return '主题：' + text.slice(7);
@@ -2098,8 +2113,53 @@
     return true;
   }
 
+  // The title bar owns only the prefix. A resource called "Project: Settings"
+  // can also supply the entire label, so compare the visible name verbatim.
+  function translateBreadcrumbLabel(el) {
+    if (!el.matches('nav > ol > li > a[href], nav > ol > li > span[role="button"]') ||
+        getElementTranslationMode(el.parentElement) !== 2) return false;
+    var label = readOriginalAriaLabel(el);
+    var match = label?.match(/^(Project|Workspace|Conversation): ([\s\S]+)$/);
+    if (!match || match[2] !== el.textContent) return false;
+    writeLocalizedAttribute(el, 'aria-label', exactDict[match[1]] + '：' + match[2]);
+    return true;
+  }
+
+  // Recheck the owner before using the attribute cache. The marketplace can
+  // reuse the same button while changing only the card's data-card-name.
+  function translateScopedActionLabel(el) {
+    if (el.tagName !== 'BUTTON' && el.tagName !== 'NAV') return false;
+    var label = readOriginalAriaLabel(el);
+    var translated;
+    if (el.tagName === 'BUTTON' && label === 'Pinned Actions') {
+      if (el.closest('[data-testid="pinned-section-header"]')) translated = '置顶会话操作';
+    } else if (el.tagName === 'BUTTON' && label?.startsWith('Install ')) {
+      var card = el.closest('[data-testid="customization-card"][data-card-name]');
+      var name = card?.getAttribute('data-card-name');
+      if (name && label === 'Install ' + name) translated = '安装 ' + name;
+      else if (!card) {
+        // "Install Update" is also an unrelated, fixed app command.
+        if (el.getAttribute('aria-label') !== '安装 ' + label.slice('Install '.length)) return false;
+        translated = translateSingleUnit(label);
+      }
+    } else if (el.tagName === 'NAV' && label === 'Breadcrumb') {
+      if (el.querySelector('ol > li > [data-testid="breadcrumb-segment"]')) translated = '导航路径';
+    } else return false;
+    writeLocalizedAttribute(el, 'aria-label', translated || label);
+    return true;
+  }
+
+  // The Lexical composer and its screen-reader description are siblings.
+  // Localize only their labels, keeping the editable subtree protected.
+  function isMessageInput(el) {
+    return el.matches('[contenteditable="true"][data-lexical-editor="true"].cursor-text.leading-6') &&
+      el.matches('[role="combobox"][aria-autocomplete="list"], [role="textbox"]') && readOriginalAriaLabel(el) === 'Message input' &&
+      getElementTranslationMode(el.parentElement) === 2;
+  }
+
   function translateProtectedControl(el) {
     var testId = el.getAttribute('data-testid');
+    if (testId === 'breadcrumb-segment') return translateBreadcrumbLabel(el);
     if (testId === 'image-strip-tile' || testId === 'media-link-preview-tile') {
       return translateMediaTile(el, testId === 'media-link-preview-tile');
     }
@@ -2119,7 +2179,8 @@
     } else if (el.hasAttribute('data-lexical-editor') && el.matches('[role="textbox"], [role="combobox"]')) {
       var label = readOriginalAriaLabel(el);
       var composer = el.closest('[data-testid="subagent-tab-composer"], [data-testid="side-question-tab-composer"]');
-      if (composer && getElementTranslationMode(composer) === 2) {
+      if (isMessageInput(el)) translated = '消息输入框';
+      else if (composer && getElementTranslationMode(composer) === 2) {
         if (composer.getAttribute('data-testid') === 'subagent-tab-composer') {
           if (label === 'Message subagent') translated = '向子智能体发送消息';
           else if (label?.startsWith('Message ')) translated = '向 ' + label.slice(8) + ' 发送消息';
@@ -2354,6 +2415,7 @@
       if (el.hasAttribute && el.hasAttribute(attr)) {
         var val = el.getAttribute(attr);
         if (val) {
+          if (attr === 'aria-label' && translateScopedActionLabel(el)) continue;
           // 检查是否已翻译过此属性
           var markKey = MARK_ATTR + '_' + attr;
           if (el[markKey] === val) continue;

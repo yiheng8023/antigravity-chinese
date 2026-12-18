@@ -4022,6 +4022,102 @@ for (const [host, options] of [
     assert.equal(document.querySelector('[data-testid="compact-media-show-more"]').textContent, 'Show 2 more');
   });
 
+  test('2.42 accessibility labels localize actions without renaming resources on ' + host, async t => {
+    const { document, window } = await fixture(t, `
+      <div data-testid="pinned-section-header"><button id="pinned" aria-label="Pinned Actions"></button></div>
+      <nav aria-label="Breadcrumb"><ol>
+        <li><a href="/settings" data-testid="breadcrumb-segment" aria-label="Project: Settings" aria-describedby="hint">Settings</a>
+          <span hidden id="hint">Opens the New Conversation screen for this project</span></li>
+        <li><a href="/workspace" data-testid="breadcrumb-segment" aria-label="Workspace: New">New</a></li>
+        <li><span role="button" data-testid="breadcrumb-segment" aria-label="Conversation: New: Settings" aria-describedby="rename"><span title="Settings">New: Settings</span></span>
+          <span hidden id="rename">Edits the conversation title</span></li>
+        <li><a href="/x" data-testid="breadcrumb-segment" aria-label="Project: Settings">Project: Settings</a></li>
+      </ol></nav>
+      <div data-testid="customization-card" data-card-name="Settings">
+        <div class="font-medium text-foreground truncate">Settings</div>
+        <button id="install" aria-label="Install Settings"></button>
+        <button id="other" aria-label="Install Google Drive"></button>
+      </div>
+      <button id="plain" aria-label="Pinned Actions">Install Settings</button>
+      <button id="updater" aria-label="Install Update"></button>
+      <div data-testid="customization-card" data-card-name="Update">
+        <button id="name" aria-label="Install Update"></button>
+      </div>
+      <section id="reused"></section>
+      <div data-testid="user-input-step"><div data-markdown-root></div></div>`, options);
+    const get = id => document.getElementById(id);
+    const label = el => el.getAttribute('aria-label');
+    const nav = document.querySelector('nav');
+    const crumbs = [...nav.querySelectorAll('[data-testid="breadcrumb-segment"]')];
+    assert.equal(label(get('pinned')), '置顶会话操作');
+    assert.equal(label(nav), '导航路径');
+    assert.deepEqual(crumbs.map(label), ['项目：Settings', '工作区：New', '会话：New: Settings', 'Project: Settings']);
+    assert.deepEqual(crumbs.map(el => el.textContent), ['Settings', 'New', 'New: Settings', 'Project: Settings']);
+    assert.equal(crumbs[2].firstChild.title, 'Settings');
+    assert.equal(get('hint').textContent, '打开此项目的新建会话界面');
+    assert.equal(get('rename').textContent, '编辑会话标题');
+    assert.equal(label(get('install')), '安装 Settings');
+    assert.equal(label(get('other')), 'Install Google Drive');
+    assert.equal(label(get('plain')), 'Pinned Actions');
+    assert.equal(get('plain').textContent, 'Install Settings');
+    assert.equal(label(get('name')), '安装 Update');
+    assert.equal(label(get('updater')), '安装更新');
+    get('reused').append(get('updater'), get('name'), get('pinned'));
+    const card = get('install').parentElement;
+    card.dataset.cardName = 'Google Drive';
+    crumbs[0].textContent = '中文项目';
+    crumbs[0].setAttribute('aria-label', 'Project: 中文项目');
+    await settle(window);
+    assert.equal(label(crumbs[0]), '项目：中文项目');
+    assert.equal(label(get('install')), 'Install Settings');
+    assert.equal(label(get('other')), '安装 Google Drive');
+    assert.equal(label(get('updater')), '安装更新');
+    assert.equal(label(get('name')), '安装更新');
+    assert.equal(label(get('pinned')), 'Pinned Actions');
+    document.querySelector('[data-markdown-root]').append(nav, card, get('reused'));
+    await settle(window);
+    assert.equal(label(nav), 'Breadcrumb');
+    assert.equal(label(crumbs[0]), 'Project: 中文项目');
+    assert.equal(get('rename').textContent, 'Edits the conversation title');
+    assert.equal(label(get('pinned')), 'Pinned Actions');
+    assert.equal(label(get('other')), 'Install Google Drive');
+  });
+
+  test('2.42 composer labels and hidden context leave the editable value alone on ' + host, async t => {
+    const { document, window } = await fixture(t, `
+      <div id="composer">
+        <div class="cursor-text overflow-x-hidden overflow-y-auto leading-6" role="combobox" aria-autocomplete="list" contenteditable="true" data-lexical-editor="true"
+          aria-label="Message input" aria-describedby="context">Conversation: Settings</div>
+        <span id="context" data-find-ignore="true">Conversation: Settings: New</span>
+        <p data-lexical-placeholder="true" class="leading-6 text-foreground">Message input</p>
+      </div>
+      <div id="menu" role="listbox" aria-label="Typeahead menu" style="position:absolute;display:block"></div>
+      <div id="otherMenu" role="listbox" aria-label="Typeahead menu"></div>
+      <div id="otherEditor" role="combobox" contenteditable="true" data-lexical-editor="true"
+        aria-label="Message input" aria-describedby="other">Conversation: Settings</div>
+      <span id="other" data-find-ignore="true">Conversation: Settings</span>
+      <div data-testid="user-input-step"></div>`, options);
+    const get = id => document.getElementById(id);
+    const label = el => el.getAttribute('aria-label');
+    const editor = get('composer').firstElementChild;
+    assert.equal(label(editor), '消息输入框');
+    assert.equal(editor.textContent, 'Conversation: Settings');
+    assert.equal(get('context').textContent, '会话：Settings: New');
+    assert.equal(label(get('menu')), '自动补全菜单');
+    assert.equal(label(get('otherMenu')), 'Typeahead menu');
+    assert.equal(label(get('otherEditor')), 'Message input');
+    assert.equal(get('other').textContent, 'Conversation: Settings');
+    get('context').textContent = 'Conversation: 中文会话';
+    await settle(window);
+    assert.equal(get('context').textContent, '会话：中文会话');
+    document.querySelector('[data-testid="user-input-step"]').append(get('composer'), get('menu'));
+    await settle(window);
+    assert.equal(label(editor), 'Message input');
+    assert.equal(editor.textContent, 'Conversation: Settings');
+    assert.equal(get('context').textContent, 'Conversation: 中文会话');
+    assert.equal(label(get('menu')), 'Typeahead menu');
+  });
+
   test('2.42 settings and pairing distinguish controls from names and input values on ' + host, async t => {
     const { document, window } = await fixture(t, `
       <section class="settings-modal-container">
