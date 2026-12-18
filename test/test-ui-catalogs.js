@@ -135,6 +135,24 @@ test('placeholder checks catch lost or rebound variables and plurals, not reorde
   assert.equal(catalogDiff.summary.referenced.unchangedPlural, 0);
 });
 
+test('2.42 accepts a literal 1 only in the native exact-one plural arm', () => {
+  const source = Buffer.from('chrome.i18n.getMessage("1")');
+  const en = encode({ 1: { message: '{COUNT, plural, =1 {# tool enabled} other {# tools enabled}}' } });
+  function compare(single, other = '已启用 # 个工具') {
+    const zh = encode({ 1: { message: '{COUNT, plural, =1 {' + single + '} other {' + other + '}}' } });
+    return inspect(source, en, zh).catalogDiff.rows[0].placeholderIssues;
+  }
+  assert.deepEqual(compare('已启用 1 个工具'), []);
+  assert.deepEqual(compare('（1 个工具）'), []);
+  assert.deepEqual(compare('已启用 # 个工具'), []);
+  for (const invalid of ['已启用工具', '共 11 个工具', '共 1.5 个工具', '共 2 个工具']) {
+    assert.deepEqual(compare(invalid), ['markers']);
+  }
+  assert.deepEqual(compare('已启用 1 个工具', '已启用 1 个工具'), ['markers']);
+  assert.deepEqual(compare('已启用 # 个工具', '已启用 1 个工具'), ['markers']);
+  assert.deepEqual(compare('已启用 1 个工具', '已启用 # 个工具（共 # 个）'), ['markers']);
+});
+
 test('the catalog report distinguishes rule hits, mixed terminology, protected templates and possible rewrites', () => {
   const en = encode({
     1: { message: 'Fork Conversation' }, 2: { message: 'Skills' }, 3: { message: '2 attachments' },

@@ -480,5 +480,346 @@
     "plugin": "zohobooks-antigravity",
     "marketplace": "antigravity-plugins-partners",
     "translation": "通过 Antigravity 使用 Zoho Books，处理发票、账单、银行业务、会计分录、项目、商品、税务、自定义和自动化。"
+  },
+  "Tools to work with molecules, their properties, and the data associated with them.": {
+    "plugin": "chemistry",
+    "translation": "处理分子、分子性质及相关数据。"
+  },
+  "Build, deploy, and manage Google Cloud with gcloud CLI safety, IAM/ADC authentication, project onboarding, and grounded docs. Includes Developer Knowledge MCP and on-demand skills for Cloud Run, GKE, BigQuery, Gemini platform, and more.": {
+    "plugin": "google-cloud-developer",
+    "translation": "在 Google Cloud 上构建、部署和管理应用，涵盖 gcloud CLI 安全操作、IAM/ADC 身份验证、项目初始化和有据可查的文档。包含 Developer Knowledge MCP，以及 Cloud Run、GKE、BigQuery、Gemini 平台等按需使用的技能。"
+  },
+  "Search, synthesize, and review scientific literature, clinical trials, and preprints.": {
+    "plugin": "scientific-literature",
+    "translation": "检索、综合分析和评阅科学文献、临床试验资料及预印本。"
+  },
+  "Tools to analyze protein sequence, structure, function, interactions, and pathways.": {
+    "plugin": "structural-biology",
+    "translation": "分析蛋白质序列、结构、功能、相互作用和相关通路。"
+  },
+  "Databricks skills for the CLI, Apps, Lakebase, Model Serving, Lakeflow Jobs, Spark Declarative Pipelines, Declarative Automation Bundles (DABs), and classic-to-serverless migration. On CLI v1.27.0+, the skills tag CLI requests with loaded skill names in the User-Agent, sent to your Databricks workspace or account and, for some auth types, the token provider. Opt out with DATABRICKS_CLI_DISABLE_TELEMETRY=1.": {
+    "plugin": "databricks",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "提供 Databricks CLI、Apps、Lakebase、Model Serving、Lakeflow Jobs、Spark 声明式管道、声明式自动化包（DAB）及从经典计算迁移到无服务器计算的技能。CLI v1.27.0 及以上版本会在请求的 User-Agent 中标注已加载的技能名称，并发送给 Databricks 工作区或账号。部分身份验证方式还会将其发送给令牌提供方。如需停用，请设置 DATABRICKS_CLI_DISABLE_TELEMETRY=1。"
+  },
+  "Use Datadog directly in Antigravity through a preconfigured Datadog MCP server. Query logs, metrics, traces, dashboards, and more through natural conversation.": {
+    "plugin": "datadog",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "通过预配置的 Datadog MCP 服务器，在 Antigravity 中直接使用 Datadog。用自然语言查询日志、指标、链路追踪、仪表板等。"
+  },
+  "3D mechanical & electrical CAD, PCB layout, FEA, CFD, thermal, and circuit simulation with an interactive 3D STEP/STL/GLB viewer. Build parametric parts and assemblies, run real physics solvers, and automate DFM checks.": {
+    "plugin": "cad",
+    "translation": "进行三维机械与电气 CAD 设计、PCB 布局、有限元分析、计算流体力学、热仿真和电路仿真，配有交互式 STEP/STL/GLB 三维查看器。可构建参数化零件和装配体、运行物理求解器并自动检查可制造性。"
+  },
+  "Collection of tools for earth science analysis, including AlphaEarth Foundations satellite embeddings, Earth Engine geospatial workflows, and the interactive AlphaEarth Viewer.": {
+    "plugin": "earth-science",
+    "translation": "用于地球科学分析的工具集，涵盖 AlphaEarth Foundations 卫星影像嵌入、Earth Engine 地理空间工作流及交互式 AlphaEarth 查看器。"
+  },
+  "Human-robot interaction (HRI) skills for expressive robot gestures, video-guided gesture imitation in MuJoCo, and social robotics workflows.": {
+    "plugin": "human-robot-interaction",
+    "translation": "提供人机交互（HRI）技能，支持机器人表意动作、在 MuJoCo 中模仿视频动作，以及社交机器人工作流。"
+  },
+  "Collection of tools for tandem mass spectrometry (MS/MS) analysis, including spectrum preprocessing, GNPS and MoNA spectral library search, SIRIUS formula prediction, and MetFrag and MAGMa fragment annotation.": {
+    "plugin": "mass-spectrometry",
+    "translation": "串联质谱（MS/MS）分析工具集，支持谱图预处理、GNPS 和 MoNA 谱库检索、SIRIUS 分子式预测，以及 MetFrag 和 MAGMa 碎片注释。"
+  },
+  "Design, verify, and build 3D-printable robot tools, fixtures, scenes, and articulated desktop robots in MuJoCo with fail-early checks and hobbyist build packs.": {
+    "plugin": "robotics-hardware-design",
+    "translation": "在 MuJoCo 中设计、验证和构建可 3D 打印的机器人工具、夹具、场景及关节式桌面机器人，提供早期错误检查和面向爱好者的制作套件。"
+  },
+  "Overview and routing guide for the Antigravity Robotics plugin suite and companion CAD and Simulation plugin, plus a skill for packaging and sharing robotics demos.": {
+    "plugin": "robotics-overview",
+    "translation": "介绍 Antigravity 机器人插件套件与配套的 CAD 和仿真插件，帮助选择合适的工具，并提供打包和分享机器人演示的技能。"
+  },
+  "Bring up, calibrate, perceive, plan, and control real and simulated robots: 3D localization, IK, collision-free motion planning, visual servoing, pick-and-place, live REPL, and safety rules.": {
+    "plugin": "robotics-planning-and-control",
+    "translation": "支持实体与仿真机器人的启动调试、校准、感知、规划和控制，涵盖三维定位、逆运动学、无碰撞运动规划、视觉伺服、抓取放置、交互式 REPL 和安全规则。"
+  },
+  "Build and inspect live MuJoCo Studio simulations, author and audit 3D assets in Blender, run system identification, train GPU RL policies, and stress-test sim-to-real controllers.": {
+    "plugin": "robotics-simulation",
+    "translation": "在 MuJoCo Studio 中构建和检查实时仿真，在 Blender 中制作和审核 3D 资产，开展系统辨识、用 GPU 训练强化学习策略，并对从仿真迁移到实机的控制器进行压力测试。"
+  },
+  "Read-only marketing analytics: report spend, conversions, CPA and ROAS across ad platforms, GA4 and Search Console. It never changes your accounts.": {
+    "plugin": "adspirer-analytics",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "以只读方式分析营销数据，汇总广告平台、GA4 和 Search Console 的支出、转化量、单次行动成本（CPA）及广告支出回报率（ROAS）。不会更改账号。"
+  },
+  "Manage your WordPress website with AI: create drafts, update WooCommerce products, improve SEO and work with supported page builders.": {
+    "plugin": "ai-puffer",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "用 AI 管理 WordPress 网站，创建草稿、更新 WooCommerce 商品、优化 SEO，并使用受支持的页面构建器。"
+  },
+  "Easily deploy managed PostgreSQL (pg), Kafka, OpenSearch, Clickhouse and other databases, streaming and apps. Free tier available, up and running in minutes.": {
+    "plugin": "aiven",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "轻松部署托管式 PostgreSQL（pg）、Kafka、OpenSearch、ClickHouse 等数据库、流处理服务和应用。提供免费套餐，几分钟即可开始使用。"
+  },
+  "Search current public developer documentation for libraries, frameworks, SDKs, and APIs, and get relevant excerpts with source links.": {
+    "plugin": "algolia-docsearch",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "搜索库、框架、SDK 和 API 的最新公开开发文档，获取相关摘录和来源链接。"
+  },
+  "Search, read and cite official legislation, case law and regulatory texts from the European Union, Luxembourg, Belgium, Spain and France.": {
+    "plugin": "alize",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "搜索、阅读和引用欧盟、卢森堡、比利时、西班牙及法国的官方法律、判例和监管文件。"
+  },
+  "Manage Any.do personal tasks, workspace boards and sections, subtasks, reminders, and connected calendar events from your agent.": {
+    "plugin": "anydo",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "通过智能体管理 Any.do 个人任务、工作区看板和分区、子任务、提醒及已连接的日历活动。"
+  },
+  "Bird is the communications infrastructure AI agents operate: email, SMS, and WhatsApp Business, with a delivery timestamp or the exact failure reason.": {
+    "plugin": "bird",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "Bird 为 AI 智能体提供电子邮件、短信和 WhatsApp Business 通信服务，并返回送达时间或具体失败原因。"
+  },
+  "General guidance for licensed professionals facing licensing-board complaints, investigations, CE audits, deadlines and next steps. Not legal advice.": {
+    "plugin": "boardwise",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "为持证专业人士提供一般性指引，涵盖发证机构收到的投诉、调查、继续教育审核、截止日期和后续步骤。不构成法律建议。"
+  },
+  "Explore Braintrust traces, investigate agent failures, manage prompts and datasets, and run evaluations from your Antigravity workspace.": {
+    "plugin": "braintrust",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "在 Antigravity 工作区中查看 Braintrust 追踪记录、排查智能体故障、管理提示词与数据集并运行评估。"
+  },
+  "Search European procurement data and manage your tender pipeline.": {
+    "plugin": "cobrief",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "搜索欧洲采购数据，管理投标进度。"
+  },
+  "Run your comethru workspace: events, tickets, guests, parties, contacts, messages, conferences, door, venues, promoters and sales reports, within your role.": {
+    "plugin": "comethru",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "在角色权限内管理 comethru 工作区的活动、票务、来宾、派对、联系人、消息、会议、入场、场地、推广人员及销售报表。"
+  },
+  "Real-time SAST guardrails, supply chain package risk enrichment, and secrets/SCA scanning of agent file edits, powered by Palo Alto Networks Cortex AppSec.": {
+    "plugin": "cortex-appsec",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "通过 Palo Alto Networks Cortex AppSec 为智能体的文件修改提供实时静态应用安全测试（SAST）检查、软件包供应链风险信息、密钥扫描及软件成分分析（SCA）。"
+  },
+  "Search U.S. case law, federal dockets and filings, judges and oral arguments from CourtListener, and verify legal citations. Includes skills for legal research, citation checking, docket research and judge research.": {
+    "plugin": "courtlistener",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "在 CourtListener 中检索美国判例、联邦法院案件记录和诉讼文书、法官及口头辩论，并核验法律引文。包含法律研究、引文核验、案件记录检索和法官研究技能。"
+  },
+  "Civil legal guidance for people handling a U.S. court case without a lawyer: assess a case, find procedural deadlines, and get next steps.": {
+    "plugin": "courtroom5",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "为在美国自行应诉或起诉的当事人提供民事诉讼指引，帮助评估案情、查找程序期限并了解下一步。"
+  },
+  "Research U.S. case law, statutes, regulations, and court rules. Find authorities, check quotations against opinions, and see how later courts cite a case.": {
+    "plugin": "descrybe-legal-engine",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "研究美国判例、成文法、法规与法院规则。查找法律依据，对照裁判意见核对引文，并了解后续法院如何引用相关案件。"
+  },
+  "Create product images, marketing visuals, videos and presentations with Designkit. Revise existing designs and export presentation files.": {
+    "plugin": "designkit",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "通过 Designkit 制作商品图、营销素材、视频和演示文稿，修改已有设计并导出演示文稿文件。"
+  },
+  "Legal research over national and EU law for lawyers: legislation, case law and regulatory decisions, every result linked to its source.": {
+    "plugin": "directcase-legal-search",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "为律师提供国内法及欧盟法研究工具，涵盖立法、判例和监管决定，每条结果均附来源链接。"
+  },
+  "Develop, verify, deploy, and monitor mobile apps with Expo and React Native, from Expo docs to EAS builds, TestFlight, and app stores.": {
+    "plugin": "expo",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "使用 Expo 和 React Native 开发、验证、部署及监控移动应用，涵盖 Expo 文档、EAS 构建、TestFlight 和应用商店。"
+  },
+  "Search and access more data. Search the web, scrape any page into clean Markdown or structured data, and interact with live pages through hosted Firecrawl MCP.": {
+    "plugin": "firecrawl",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "搜索和获取更多数据。通过托管的 Firecrawl MCP 搜索网页，将页面提取为整洁的 Markdown 或结构化数据，并与实时网页交互。"
+  },
+  "Export Google Antigravity agent, model, tool, and sub-agent spans through the CoreWeave Forge SDK.": {
+    "plugin": "forge-agent-lens",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "通过 CoreWeave Forge SDK 导出 Google Antigravity 的智能体、模型、工具及子智能体的追踪区段（Span）。"
+  },
+  "Design, update, and publish websites with Framer": {
+    "plugin": "framer",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "使用 Framer 设计、更新和发布网站。"
+  },
+  "AI assistant for legal teams. Connect your GC AI workspace to ask legal questions grounded in your documents, draft contracts and memos, review and redline agreements, and run your team's playbooks.": {
+    "plugin": "gc-ai",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "面向法律团队的 AI 助手。连接 GC AI 工作区，依据文档咨询法律问题、起草合同和备忘录、审阅协议并标注修订，执行团队的操作手册。"
+  },
+  "Shared codebase context for Antigravity: search indexed code, trace callers and dependencies, check change impact, and recall team Memory.": {
+    "plugin": "graphify",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "为 Antigravity 提供共享代码库上下文。搜索已索引代码、追踪调用方和依赖关系、检查变更影响并检索团队记忆。"
+  },
+  "Connect Harvey's legal AI to Antigravity for general legal Q&A, Vault project document analysis, and specialized knowledge source research.": {
+    "plugin": "harvey",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "将 Harvey 法律 AI 接入 Antigravity，进行一般法律问答、分析 Vault 项目文档并研究专业知识来源。"
+  },
+  "Work with your Ideals virtual data rooms: find and read documents, manage rooms, folders, users and permissions, and handle Q&A for due diligence.": {
+    "plugin": "ideals",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "管理 Ideals 虚拟数据室，查找和读取文档、管理数据室、文件夹、用户与权限，并处理尽职调查问答。"
+  },
+  "Create and edit images with Kling Image 4.0, generate Kling 4.0 and Flash videos with supported HDR settings, reuse Elements, and track tasks.": {
+    "plugin": "kling-ai",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "通过 Kling Image 4.0 创建和编辑图片，使用支持的 HDR 设置生成 Kling 4.0 和 Flash 视频，复用 Elements 并跟踪任务。"
+  },
+  "Search legislation, regulations, and court decisions across jurisdictions, and retrieve source documents for legal research directly in Antigravity.": {
+    "plugin": "lawstronaut",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "跨法域检索立法、法规和法院裁判，直接在 Antigravity 中获取法律研究所需的原始文件。"
+  },
+  "Use legal methods and guidance shared by practitioners directly in Antigravity. Discover legal agent skills and apply their authors' methodologies.": {
+    "plugin": "lawve",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "在 Antigravity 中直接使用从业者分享的法律方法和指引。查找法律智能体技能，并应用作者的方法。"
+  },
+  "Build Learnosity integrations with answers from Learnosity's own documentation, API references and integration Skills, with citations.": {
+    "plugin": "learnosity-build-aide",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "根据 Learnosity 官方文档、API 参考和集成技能提供的带引文解答，构建 Learnosity 集成。"
+  },
+  "Search and resolve primary legal sources across 230+ jurisdictions: legislation, case law, and citations, via the Legal Data Hunter MCP.": {
+    "plugin": "legal-data-hunter",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "通过 Legal Data Hunter MCP 在 230 多个法域中检索并定位立法、判例和引文等一手法律资料。"
+  },
+  "Search what LegalQuants members know about legal AI: community discussions, curated notes and your member profile. Sign in with your LegalQuants account.": {
+    "plugin": "legalquants",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "搜索 LegalQuants 社区讨论、精选笔记和会员资料，了解会员在法律 AI 方面的经验。使用 LegalQuants 账号登录。"
+  },
+  "Manage Shopify store data through Matrixify: bulk import, export, update, and migrate.": {
+    "plugin": "matrixify",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "通过 Matrixify 管理 Shopify 商店数据，批量导入、导出、更新和迁移。"
+  },
+  "Generate 3D models from text or images with Meshy, then texture them and download game-ready GLB, FBX, OBJ and USDZ files, using your Meshy credits.": {
+    "plugin": "meshy",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "使用 Meshy 积分从文字或图片生成 3D 模型，添加纹理并下载可用于游戏的 GLB、FBX、OBJ 和 USDZ 文件。"
+  },
+  "Create 3D models, worlds, materials, and asset packs from Antigravity. Inspect your Mint projects and retrieve finished assets, including GLB models.": {
+    "plugin": "mint",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "在 Antigravity 中创建 3D 模型、世界、材质和资产包，查看 Mint 项目并获取已完成的资产，包括 GLB 模型。"
+  },
+  "Generate, run, and debug app tests on real Android and iOS devices, manage test cases, and get AI root-cause analysis on failures.": {
+    "plugin": "mozark",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "在真实 Android 和 iOS 设备上生成、运行与调试应用测试，管理测试用例，并用 AI 分析失败原因。"
+  },
+  "Bring Claude, GPT, Kimi & more into Antigravity. Run a multi-model panel with cross-model reactions, or ask one model for a second opinion. US & Canada only.": {
+    "plugin": "mumo",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "将 Claude、GPT、Kimi 等接入 Antigravity。可让多个模型共同讨论并相互回应，或请单个模型提供第二意见。仅限美国和加拿大。"
+  },
+  "Work with local Obsidian vaults using the Obsidian CLI and skills for Markdown, Bases, Canvas, Sync and Publish, web extraction, and templates.": {
+    "plugin": "obsidian",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "通过 Obsidian CLI 管理本地仓库，使用 Markdown、Bases、Canvas、Sync、Publish、网页提取和模板等技能。"
+  },
+  "Investigate cloud risk from your IDE: query Orca alerts, assets, attack paths, CVEs and compliance posture, and triage findings with Orca's MCP server.": {
+    "plugin": "orca-security",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "在 IDE 中调查云端风险，通过 Orca MCP 服务器查询告警、资产、攻击路径、CVE 及合规状况，并对发现的问题进行分类。"
+  },
+  "U.S. immigration law research: published and unpublished BIA/AAO and federal cases, INA/CFR, USCIS policy, citator validity checks, and visa bulletins.": {
+    "plugin": "passim",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "研究美国移民法，涵盖已公布和未公布的 BIA、AAO 及联邦案件，INA、CFR、USCIS 政策、引文效力核验和签证公告。"
+  },
+  "Search legislation, regulation, hearings and transcripts, and read your PolicyMate feed, daily briefings and upcoming events.": {
+    "plugin": "policymate",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "搜索立法、法规、听证会及其文字记录，阅读 PolicyMate 动态、每日简报和近期活动信息。"
+  },
+  "Use files, terminal and processes on your own computers from Antigravity, through Desktop Commander's hosted remote MCP server.": {
+    "plugin": "remote-desktop-commander",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "通过 Desktop Commander 托管的远程 MCP 服务器，在 Antigravity 中使用自己电脑上的文件、终端和进程。"
+  },
+  "Research and note up New Zealand case law and legislation, read judgment text, and search persuasive England & Wales authority. A Res Ipsa account is required.": {
+    "plugin": "res-ipsa",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "研究新西兰判例和立法并追踪后续引用，阅读判决原文，检索英格兰和威尔士可供参考的法律依据。需要 Res Ipsa 账号。"
+  },
+  "Transcribe meetings, interviews, podcasts and videos in 119 languages, then write minutes, show notes and subtitles from the transcripts.": {
+    "plugin": "scriptivox",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "转写 119 种语言的会议、访谈、播客和视频，并根据转写内容生成会议纪要、节目简介及字幕。"
+  },
+  "Antigravity CLI plugin for Sinch: Conversation API (SMS, RCS, WhatsApp), Voice, Verification, Fax, Numbers, 10DLC, Email (Mailgun, Mailjet), and more": {
+    "plugin": "sinch",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "适用于 Sinch 的 Antigravity CLI 插件，涵盖 Conversation API（短信、RCS、WhatsApp）、语音、验证、传真、号码、10DLC、邮件（Mailgun、Mailjet）等服务。"
+  },
+  "Draft client-ready legal documents through natural conversation. Every document is generated deterministically from your firm's approved precedents in Smarter Drafter.": {
+    "plugin": "smarter-drafter",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "通过自然对话起草可交付给客户的法律文书。每份文书都按固定规则，依据律所在 Smarter Drafter 中批准的范本生成。"
+  },
+  "Search patent publications and non-patent literature, check patent status, and look up patent law and standards with Solve Intelligence.": {
+    "plugin": [
+      "solve-eu",
+      "solve-us"
+    ],
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "使用 Solve Intelligence 检索专利公开文献和非专利文献，查询专利状态、专利法规和标准。"
+  },
+  "Design pages, components, and snippets in Subframe, a visual design tool built on HTML and CSS. Find inspiration in real websites and manage your theme and tokens.": {
+    "plugin": "subframe",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "在基于 HTML 和 CSS 的可视化设计工具 Subframe 中设计页面、组件和片段，从真实网站获取灵感并管理主题与设计令牌。"
+  },
+  "Ask questions across your contracts and get answers quoted from the clause text, find provisions, and redline documents in your Syntheia workspace.": {
+    "plugin": "syntheia",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "在 Syntheia 工作区中跨合同提问，获取引用条款原文的答案，查找条款并标注文档修订。"
+  },
+  "Publish files made with Antigravity as live websites on Tiiny Host with a shareable link, and list, update or delete your Tiiny Host sites.": {
+    "plugin": "tiiny-host",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "把 Antigravity 生成的文件发布为 Tiiny Host 在线网站并获取分享链接，还可列出、更新或删除 Tiiny Host 网站。"
+  },
+  "Create images and videos from your store's products, manage your media library and read store analytics with Tolstoy.": {
+    "plugin": "tolstoy",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "使用 Tolstoy 为店铺商品生成图片和视频，管理媒体库并查看店铺分析数据。"
+  },
+  "Direct access to the US state trial court system, enabling legal research and insights on cases, verdicts, judges, attorneys, motions, litigation trends, and more - all grounded and sourced from trial court data and documents.": {
+    "plugin": "trellis-law",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "直接访问美国各州初审法院系统，依据初审法院数据和文书开展法律研究，分析案件、裁决、法官、律师、动议及诉讼趋势等。"
+  },
+  "Generate and edit 3D models from text or images, including texturing, segmentation, rigging and animation, for games, apps and 3D printing with the Tripo API.": {
+    "plugin": "tripo-3d",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "通过 Tripo API 从文字或图片生成和编辑 3D 模型，支持纹理制作、分割、骨骼绑定和动画，适用于游戏、应用和 3D 打印。"
+  },
+  "Reliable Polish, Lithuanian and EU legal sources – legal acts and court rulings, including ECJ rulings, plus ECHR case law. Every result has a link your agent can cite.": {
+    "plugin": "vasara",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "提供波兰、立陶宛和欧盟的法律文件与法院裁判，包括欧洲法院（ECJ）的裁判，以及欧洲人权法院的判例。每条结果都附有可供智能体引用的链接。"
+  },
+  "Build and manage Whenever workflow automations from Antigravity: write and save workflows, turn them on, and read the results of past runs.": {
+    "plugin": "whenever",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "在 Antigravity 中创建和管理 Whenever 自动化工作流，编写、保存并启用工作流，查看历史运行结果。"
+  },
+  "See what GPTBot, ClaudeBot, PerplexityBot and other AI crawlers get from a website. Skills and a remote MCP server for robots.txt checks, AI visibility scans and agent directory listings.": {
+    "plugin": "whywontai",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "查看 GPTBot、ClaudeBot、PerplexityBot 等 AI 爬虫从网站获取的内容。提供用于检查 robots.txt、扫描 AI 可见性和收录到智能体目录的技能与远程 MCP 服务器。"
+  },
+  "Create images, logos, slide decks, videos, ads, game art and documents with Wixel, the AI design studio by Wix, without leaving your editor.": {
+    "plugin": "wixel",
+    "marketplace": "antigravity-plugins-partners",
+    "translation": "在编辑器中通过 Wix 的 AI 设计工作室 Wixel 创建图片、标志、幻灯片、视频、广告、游戏美术素材和文档。"
   }
 }

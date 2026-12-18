@@ -27,10 +27,14 @@ test('public catalog comparison groups by source and plugin and flags conflictin
   const partners = 'antigravity-plugins-partners';
   const entries = {
     'Old summary': { plugin: 'demo', translation: '旧介绍' },
+    'Shared summary': { plugin: ['north', 'south'], marketplace: partners, translation: '区域介绍' },
     'Updated summary': { plugin: 'demo', translation: '新介绍' },
     'Built-in summary': { plugin: 'internal', builtin: true, translation: '内置' }
   };
   const row = (plugin, description, marketplace = official) => ({ plugin, description, marketplace });
+  const regional = comparePluginCatalog(['north', 'south', 'east'].map(id => row(id, 'Shared summary', partners)), entries);
+  assert.equal(regional.matched, 2);
+  assert.deepEqual(regional.unlisted.map(r => r.id), [partners + '/plugin/east']);
   for (const source of ['Old summary', 'Updated summary']) {
     assert.equal(comparePluginCatalog([row('demo', source), row('demo', source)], entries).matched, 1);
   }
