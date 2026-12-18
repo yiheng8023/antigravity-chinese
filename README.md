@@ -15,32 +15,27 @@
   <a href="README.md">简体中文</a> | <a href="README.en.md">English</a>
 </p>
 
-> [!IMPORTANT]
-> **兼容公告（2026-12-17）**
->
-> [汉化工具 v3.3.74](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.74) 适配 **Antigravity 桌面版 2.41.2**。更新后若界面恢复英文，请完全退出客户端，再重新安装桌面汉化。桌面版 2.41.1 对应 [v3.3.73](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.73)，2.40.1 对应 [v3.3.72](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.72)。
+当前版本 **v3.3.75** 面向 **Antigravity App 2.42.0 / VS Code 扩展 1.14.0**。本次补齐设置导航、听写、设备配对、文件上传确认、媒体缩放和插件更新提示。文件名、设备名、插件名、参数值和会话正文保留原文。
 
-当前版本 **v3.3.74** 面向 **Antigravity App 2.41.2 / VS Code 扩展 1.14.0**。桌面端补译了 Google Cloud「应用」入口、连接引导、刷新提示和会话侧栏的本机位置。已部署应用的名称、项目名和远程设备名称保留原文。
-
-桌面和扩展同时修正了额度周期与倒计时、链接加载状态和会话推荐卡的翻译。详见[验证记录](docs/maintenance/antigravity-2.41.2.md)和 [macOS 更新复测步骤](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤)。
+本版加入英文、简中和项目译文的三方对照，以及桌面端和 VS Code Webview 的混合语言回归。安装方式不变，无需切换客户端语言。详见 [2.42.0 维护记录](docs/maintenance/antigravity-2.42.0.md)和 [macOS 更新复测步骤](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤)。
 
 这是社区开源项目，提供桌面客户端与 VS Code 扩展的本地中文补丁、备份还原，以及可选的中文交互插件。Google 官方及合作伙伴目录中已核实的短介绍，在市场、精选、已安装、详情和设置中复用同一译文。插件名、发布者提供的命令与技能说明、自定义内容和未匹配的完整字段按原文显示。界面与安装验证见 [2.35.0 维护记录](docs/maintenance/antigravity-2.35.0.md)。Linux 便携路径支持见 [Linux 便携安装维护记录](docs/maintenance/linux-portable-install.md)。
 
 **按界面语境人工校对。** 维护者对照实际控件选择译法，记录需要保留原文的理由。词库检查只读原包。桌面补丁会备份并重新打包本机 `app.asar`，修改其中的界面脚本。VS Code 补丁会修改本机扩展清单和入口，通过本地代理加载 Webview 汉化脚本。安装前请了解[使用范围与条款风险](#使用范围与条款风险)。
 
-VS Code 扩展更新会覆盖本地汉化。更新扩展后请重新执行 `node cli.js install:vscode`，再重新加载 VS Code 窗口。
+桌面更新后如果界面恢复英文，请保存工作、完全退出客户端，再重新安装桌面汉化。VS Code 扩展更新后请重新执行 `node cli.js install:vscode`，再重新加载 VS Code 窗口。
 
 ## 支持与验证范围
 
 | 组件 | 实现 | 当前验证范围 |
 | --- | --- | --- |
-| Antigravity App | ASAR preload、原生菜单和弹窗文本补丁、版本备份与还原 | Windows x64 2.41.2 已核对原版前端，验证安装、重装和还原，并实测未连接 Google Cloud 时的应用页。Linux x64 2.33.0 的安装验证见便携安装记录 |
+| Antigravity App | ASAR preload、原生菜单和弹窗文本补丁、版本备份与还原 | Windows x64 2.42.0 已核对原版前端和中英文目录，验证安装、重复安装和还原。Linux x64 2.33.0 的安装验证见便携安装记录 |
 | VS Code 扩展 | 清单、原生菜单和通知翻译、Webview 本地代理、独立备份/还原 | Windows 1.14.0 副本通过安装、重复安装及还原。1.13.0 的实机范围见 [维护记录](docs/maintenance/antigravity-2.33.1.md) |
 | 社区中文插件 | 中文交互规则与维护诊断技能 | 由 antigravity-chinese 社区维护，可选安装 |
 | 独立 IDE、其他 IDE 扩展 | 尚无专用汉化安装器 | 不声明已适配 |
 | Antigravity CLI | 保留官方原生行为 | 不修改 CLI 二进制或终端界面 |
 
-[2.41.2 兼容性核查](docs/maintenance/antigravity-2.41.2.md) 记录了本次验证范围。v3.3.73 的汉化改动见 [2.41.1 维护记录](docs/maintenance/antigravity-2.41.1.md)。[2.40.0 维护记录](docs/maintenance/antigravity-2.40.0.md) 保留了 v3.3.72 的汉化改动。灰度功能以实际账号开放情况为准。
+历史适配记录见 [2.41.2](docs/maintenance/antigravity-2.41.2.md)、[2.41.1](docs/maintenance/antigravity-2.41.1.md) 和 [2.40.0](docs/maintenance/antigravity-2.40.0.md)。灰度功能以实际账号开放情况为准。
 
 ## 安装与使用
 
@@ -96,8 +91,6 @@ bash uninstall.sh --path "$HOME/Applications/Portable/Antigravity"
 
 词库源文件在 `dict/src/`，`dict/zh-CN.json` 与 `dist/zh-CN.bundle.json` 是生成产物。
 
-**三方词库检查与混合语言回归已加入主分支，v3.3.74 发布包未包含这两项。** 维护时请在主分支运行以下命令。
-
 ```bash
 npm run build:dict
 # 运行全套自动化测试（聚合 15 套测试入口）
@@ -112,7 +105,7 @@ npm run audit:ui -- --bundle "<official-main.js>" --catalog "<i18n/en.json>" --z
 
 内容保护按明确的界面边界保留消息正文、Markdown、文件树、路径导航、文件引用、项目/会话名称及自定义扩展的作者内容；同一区域的固定操作按钮继续翻译。修复依据与验证范围见[用户内容保护维护记录](docs/maintenance/user-content-boundaries.md)和[自定义扩展内容边界记录](docs/maintenance/customization-content-boundaries.md)。
 
-2.41.1 和 2.41.2 的界面脚本使用消息 ID。核对组件或分析文案变化时，请同时提供同一原包的 `main.js` 与 `i18n/en.json`。旧版内嵌文案可省略 `--catalog` 参数。
+2.41.1 至 2.42.0 的界面脚本使用消息 ID。核对组件或分析文案变化时，请同时提供同一原包的 `main.js` 与 `i18n/en.json`。旧版内嵌文案可省略 `--catalog` 参数。
 
 三方检查按消息 ID 对照同一原包的英文、简中目录和项目译文。可解析的输入若哈希未经核实，工具会给出未验证的预览并以非零状态退出。明细报告只写入新文件，含原包文案，请留在本机。差异供人工校对，工具不会自动增删译文。见[三方对照和混合语言回归](docs/maintenance/native-zh-cn-2.41.2.md#三方对照和混合语言回归)。
 

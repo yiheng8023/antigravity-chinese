@@ -11,9 +11,11 @@ function comparePluginCatalog(rows, entries = dictionary) {
   const known = new Map();
   for (const [source, entry] of Object.entries(entries)) {
     if (entry.builtin) continue;
-    const id = (entry.marketplace || official) + '/plugin/' + entry.plugin;
-    if (!known.has(id)) known.set(id, new Map());
-    known.get(id).set(source, entry.translation);
+    for (const plugin of [entry.plugin].flat()) {
+      const id = (entry.marketplace || official) + '/plugin/' + plugin;
+      if (!known.has(id)) known.set(id, new Map());
+      known.get(id).set(source, entry.translation);
+    }
   }
 
   const current = new Map();

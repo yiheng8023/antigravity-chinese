@@ -1,6 +1,6 @@
 {
-  "version": "3.3.74",
-  "buildTime": "2026-12-17T07:36:26.966Z",
+  "version": "3.3.75",
+  "buildTime": "2026-12-18T03:25:44.636Z",
   "exact": {
     "Runs on this machine": "在此电脑上运行",
     "Runs in a cloud environment": "在云端环境中运行",
@@ -2586,6 +2586,156 @@
     "Search tabs, files, extensions, subagents, artifacts, command": "搜索标签页、文件、扩展、子智能体、产物、命令",
     "Includes Global Permissions when working in this project.": "在此项目中工作时包含全局权限。",
     "Includes Global Permissions when working in this project": "在此项目中工作时包含全局权限",
+    "Unable to load preview media.": "无法加载预览媒体。",
+    "Set up my environment": "设置我的环境",
+    "Dismiss suggestion": "关闭建议",
+    "Set up Google Drive": "设置 Google Drive",
+    "Resolve / Return to Inbox": "标为已解决 / 移回收件箱",
+    "Couldn't resolve conversation": "无法将会话标为已解决",
+    "Couldn't return conversation to Inbox": "无法将会话移回收件箱",
+    "Couldn't snooze conversation": "无法延后会话",
+    "Failed to resolve conversation": "未能将会话标为已解决",
+    "Failed to return conversation to Inbox": "未能将会话移回收件箱",
+    "Failed to snooze conversation": "未能延后会话",
+    "Returned conversation to Inbox": "已将会话移回收件箱",
+    "Conversation resolved": "会话已解决",
+    "Moved to Resolved.": "已移至「已解决」。",
+    "Conversation snoozed": "已延后会话",
+    "Auto-Resolve": "自动标为已解决",
+    "Snooze": "延后",
+    "Wake now": "立即唤醒",
+    "Snooze conversation": "延后会话",
+    "Snooze for 24 Hours": "延后 24 小时",
+    "Tomorrow": "明天",
+    "In 1 hour": "1 小时后",
+    "In 3 hours": "3 小时后",
+    "Next week": "下周",
+    "Waking in 1 hour.": "将在 1 小时后唤醒。",
+    "Waking in 3 hours.": "将在 3 小时后唤醒。",
+    "Resolve conversation": "将会话标为已解决",
+    "Return to Inbox": "移回收件箱",
+    "Resolve": "标为已解决",
+    "Inbox": "收件箱",
+    "Snoozed": "已延后",
+    "Resolved": "已解决",
+    "All caught up": "已全部处理",
+    "Move Conversation": "移动会话",
+    "Remove this conversation from its workspace?": "要从工作区移除此会话吗？",
+    "Remove this conversation from its project?": "要从项目中移除此会话吗？",
+    "Using computer": "正在使用计算机",
+    "Computer screenshot": "计算机屏幕截图",
+    "Open computer screenshot": "打开计算机屏幕截图",
+    "Sending…": "正在发送…",
+    "Sending is currently disabled": "当前无法发送",
+    "Remove attachments before sending": "请先移除附件再发送",
+    "Waiting for attachments to finish uploading…": "正在等待附件上传完成…",
+    "Remove or retry failed attachments before sending": "发送前请移除上传失败的附件或重试上传",
+    "Type a message to send": "输入消息即可发送",
+    "Type a message or attach a file to send": "输入消息或添加附件即可发送",
+    "Resume 1 comment draft": "恢复 1 条评论草稿",
+    "Resume comment draft": "恢复评论草稿",
+    "1 Draft": "1 条草稿",
+    "Discard comment draft": "丢弃评论草稿",
+    "Unknown error": "未知错误",
+    "Toggle checkerboard background": "切换棋盘格背景",
+    "Cannot revert a message that is still being sent": "无法回退仍在发送的消息",
+    "Auto-proceeded with": "已自动继续执行",
+    "Only the conversation will be rewound; your files will be left as-is.": "仅回退会话，文件将保持原样。",
+    "The files below were changed by the agent and will be reverted, but other files may also be affected if your workspace changed for other reasons (e.g. a sync) in the meantime.": "智能体更改了以下文件，这些更改将被撤销。如果在此期间工作区因同步等其他原因发生变化，其他文件也可能受到影响。",
+    "The agent made no code changes, but other files may still be affected if your workspace changed for other reasons (e.g. a sync) in the meantime.": "智能体未更改代码。如果在此期间工作区因同步等其他原因发生变化，其他文件仍可能受到影响。",
+    "Confirming this undo action will make the following changes:": "确认撤销将带来以下更改：",
+    "This undo action will not make any code changes.": "此次撤销不会更改任何代码。",
+    "Videos must be at least 1 second long": "视频时长不得少于 1 秒",
+    "The selected project can't be found. Pick another project from the project selector to send.": "找不到所选项目。请从项目选择器中选择其他项目后再发送。",
+    "The selected workspace can't be found. Switch locations to send.": "找不到所选工作区。请切换位置后再发送。",
+    "The selected project can't be found. Switch locations to send.": "找不到所选项目。请切换位置后再发送。",
+    "The models of this machine are still loading.": "仍在加载此电脑上的模型。",
+    "File system provider not available": "文件系统提供程序不可用",
+    "Failed to execute notebook cells": "执行笔记本单元格失败",
+    "Executing notebook cells": "正在执行笔记本单元格",
+    "Executed notebook cells": "已执行笔记本单元格",
+    "Hide earlier steps": "隐藏之前的步骤",
+    "Expand media (i)": "展开媒体 (i)",
+    "Show details (i)": "显示详情 (i)",
+    "Media details": "媒体详情",
+    "Link copied to clipboard": "链接已复制到剪贴板",
+    "Waiting for folders to finish zipping…": "正在等待文件夹压缩完成…",
+    "Stop & send": "停止并发送",
+    "Stop current turn and send now": "停止当前轮次并立即发送",
+    "Environment paused": "环境已暂停",
+    "Click to resume": "点击恢复",
+    "Resuming…": "正在恢复…",
+    "Retry loading media": "重新加载媒体",
+    "Resuming environment to load media": "正在恢复环境以加载媒体",
+    "Resume environment to load media": "恢复环境以加载媒体",
+    "This chat's environment is paused. Close this preview and click a tile to resume.": "此会话的环境已暂停。请关闭预览，再点击任一媒体卡片以恢复环境。",
+    "Resuming this chat's environment to load media.": "正在恢复此会话的环境以加载媒体。",
+    "This chat's environment is paused. Click to resume and load media.": "此会话的环境已暂停。点击恢复环境并加载媒体。",
+    "Resume to load": "恢复后加载",
+    "This chat's environment is paused. Click to resume and load this image.": "此会话的环境已暂停。点击恢复环境并加载此图片。",
+    "Resume it to load this media.": "恢复环境以加载此媒体。",
+    "Fork in New Sandbox": "在新沙箱中分叉会话",
+    "Starts a new sandbox, copying artifacts and uncommitted edits when the current sandbox is running.": "启动新沙箱。如果当前沙箱正在运行，还会复制产物和未提交的更改。",
+    "Rewinds the conversation in a new sandbox from the repository state.": "根据仓库状态，在新沙箱中将会话回退到所选位置。",
+    "Message not sent": "消息未发送",
+    "Wait for the current response to finish before sending a message.": "请等当前回复完成后再发送消息。",
+    "This host cannot create a workspace there.": "此宿主无法在该位置创建工作区。",
+    "Scroll to view more files": "滚动查看更多文件",
+    "Failed to cancel task": "取消任务失败",
+    "Couldn't generate a new pairing code. Try again.": "无法生成新的配对码，请重试。",
+    "Pair a new device": "配对新设备",
+    "Preparing pairing code…": "正在准备配对码…",
+    "Remote Control is still starting up. Try again in a moment.": "远程控制仍在启动，请稍后重试。",
+    "Couldn't prepare a pairing code. Try again.": "无法准备配对码，请重试。",
+    "Scan the QR code or enter the one-time code on your other device to pair automatically.": "在另一台设备上扫描二维码或输入一次性配对码，即可自动配对。",
+    "10-digit pairing code": "10 位数配对码",
+    "New code": "新配对码",
+    "Previous 10-digit code was replaced. Earlier unused QR links stay valid until they expire.": "原来的 10 位数配对码已被替换。此前未使用的二维码链接在到期前仍然有效。",
+    "Pairing code expired": "配对码已过期",
+    "Generate new code": "生成新配对码",
+    "One-time Remote Control pairing link": "一次性远程控制配对链接",
+    "One-time link — don't share in chat": "一次性链接，请勿在聊天中分享",
+    "Single-use for one device; using either the code or QR link expires both. Requests without a valid code or link are automatically denied.": "仅供一台设备使用一次。使用配对码或二维码链接中的任意一个后，两者均失效。没有有效配对码或链接的请求将被自动拒绝。",
+    "Generate a one-time pairing code or QR link to connect another device.": "生成一次性配对码或二维码链接以连接另一台设备。",
+    "Creating worktree": "正在创建工作树",
+    "A remote device connected to this computer.": "一台远程设备已连接到此电脑。",
+    "Remote device connected": "远程设备已连接",
+    "Remote devices connected": "多台远程设备已连接",
+    "Couldn't unpair the device. Try again, or turn off Remote Control in Settings.": "无法取消设备配对。请重试，或在设置中关闭远程控制。",
+    "Connected just now": "刚刚连接",
+    "Remote device": "远程设备",
+    "Unpair": "取消配对",
+    "Unpair this device? It will be disconnected and will need to pair again to connect.": "要取消此设备的配对吗？设备将断开连接，需要重新配对才能再次连接。",
+    "Unpairing…": "正在取消配对…",
+    "Device unpaired.": "已取消设备配对。",
+    "Checking Remote Control…": "正在检查远程控制…",
+    "The list of remote devices is not available right now. Devices may still be connected.": "暂时无法获取远程设备列表。可能仍有设备处于连接状态。",
+    "No remote devices are currently connected.": "当前没有连接的远程设备。",
+    "Remote Control settings": "远程控制设置",
+    "Resume it to load this image.": "恢复环境以加载此图片。",
+    "Resume it to load this recording.": "恢复环境以加载此录制内容。",
+    "Resume it to load this audio file.": "恢复环境以加载此音频文件。",
+    "Resume it to load this PDF.": "恢复环境以加载此 PDF。",
+    "Resume it to load this artifact.": "恢复环境以加载此产物。",
+    "Cannot revert messages from before this conversation was forked": "无法回退此会话分叉前的消息",
+    "File changes before the fork point can't be reverted because they belong to the original conversation.": "分叉点之前的文件更改属于原会话，无法回退。",
+    "Response (incl. tool calls)": "回复（含工具调用）",
+    "No rate card for this model; showing comparable rates.": "此模型暂无价目表，显示的是同类模型的参考价格。",
+    "• Aggregate cost across all subagents": "• 汇总所有子智能体的费用",
+    "• Includes nested subagent costs": "• 包含嵌套子智能体的费用",
+    "cumulative total for the conversation up to this point": "此会话截至当前的累计费用",
+    "Pricing is based on public API pricing": "价格按公开的 API 费率计算",
+    "Grand Total": "总计",
+    "Cumulative Total": "累计总计",
+    "File attachments are not supported in this conversation. Remove attached files to send.": "此会话不支持文件附件，请移除附件后再发送。",
+    "Accept suggestion (Tab)": "接受建议 (Tab)",
+    "Local agents are disabled by your organization administrator.": "您的组织管理员已停用本地智能体。",
+    "Open automation": "打开自动化",
+    "readDir is not supported by the file system provider": "文件系统提供程序不支持 readDir",
+    "Resume it to browse this folder.": "恢复环境以浏览此文件夹。",
+    "Resume it to browse workspace files.": "恢复环境以浏览工作区文件。",
+    "Show tool arguments": "显示工具参数",
+    "Access denied: couldn't load your conversations. Check that your account has an active Gemini Enterprise license for this project, or contact your organization administrator.": "访问被拒绝，无法加载您的会话。请检查您的账户是否拥有此项目的有效 Gemini Enterprise 许可，或联系组织管理员。",
     "High-stakes browser action": "高风险浏览器操作",
     "Open to review and confirm": "打开以审查并确认",
     "Blocked external navigation": "已阻止外部导航",
@@ -2611,9 +2761,9 @@
     "Too many files to upload": "要上传的文件过多",
     "Upload exceeds size limit": "上传内容超出大小限制",
     "Folder is nested too deeply": "文件夹嵌套层级过深",
-    "Use Google Drive for large uploads": "使用 Google Drive上传大量文件",
-    "Put large folders or batches of files in Google Drive, then set up the Google Drive plugin to reference them directly with @drive.": "将大型文件夹或多份文件放入 Google Drive，然后设置 Google Drive插件，即可通过 @drive 直接引用。",
-    "Put large folders or batches of files in Google Drive, then sign in to your Google Drive account to reference them directly with @drive.": "将大型文件夹或多份文件放入 Google Drive，然后登录Google Drive 账号，即可通过 @drive 直接引用。",
+    "Use Google Drive for large uploads": "使用 Google Drive 上传大量文件",
+    "Put large folders or batches of files in Google Drive, then set up the Google Drive plugin to reference them directly with @drive.": "将大型文件夹或多份文件放入 Google Drive，然后设置 Google Drive 插件，即可通过 @drive 直接引用。",
+    "Put large folders or batches of files in Google Drive, then sign in to your Google Drive account to reference them directly with @drive.": "将大型文件夹或多份文件放入 Google Drive，然后登录 Google Drive 账号，即可通过 @drive 直接引用。",
     "Sign in to Google Drive": "登录 Google Drive",
     "Upload large folders or batches of files to Google Drive, then reference them directly in your prompt with @drive.": "将大型文件夹或多份文件上传到 Google Drive，然后在提示词中通过 @drive 直接引用。",
     "Use @drive": "使用 @drive",
@@ -2726,6 +2876,48 @@
     "This app is excluded from computer view": "计算机画面不显示此应用",
     "This page is excluded from computer view": "计算机画面不显示此网页",
     "Window title matches a privacy rule": "窗口标题命中了隐私规则",
+    "Yes, allow in this conversation": "是，在此会话中允许",
+    "Yes, always allow in this project": "是，在此项目中始终允许",
+    "Yes, always allow": "是，始终允许",
+    "Yes, allow for this task": "是，在此任务中允许",
+    "Yes, allow for this conversation": "是，在此会话中允许",
+    "Computer steps": "计算机操作步骤",
+    "Watch live": "查看实时画面",
+    "Take a moment to review, then try again.": "请先仔细核对，再重试。",
+    "Click again in the app.": "请在应用中再次点击。",
+    "This action can't be allowed.": "无法允许此操作。",
+    "Already answered — nothing was performed.": "已回复，未执行任何操作。",
+    "Computer windows": "计算机窗口",
+    "Saving your choice": "正在保存您的选择",
+    "Checking app identity…": "正在检查应用身份…",
+    "Waiting for app identity verification": "正在等待验证应用身份",
+    "Could not verify app identity": "无法验证应用身份",
+    "Choice already saved": "选择已保存",
+    "App identity check is taking longer than expected": "应用身份检查耗时超出预期",
+    "Unverified": "未验证",
+    "Allow stays disabled until the host verifies this app. You can wait, retry, or deny.": "宿主验证此应用前，“允许”将保持禁用。您可以等待、重试或拒绝。",
+    "Couldn’t verify this app with the host. Allow stays disabled — retry or deny.": "宿主无法验证此应用。“允许”仍处于禁用状态，请重试或拒绝。",
+    "Couldn’t verify this app with the host. Allow stays disabled — deny this request.": "宿主无法验证此应用。“允许”仍处于禁用状态，请拒绝此请求。",
+    "Confirmation required": "需要确认",
+    "Open the desktop app to review and allow this action.": "打开桌面应用以审查并允许此操作。",
+    "Verifying action…": "正在验证操作…",
+    "I’ll enter it": "我来输入",
+    "Waiting for approval": "等待批准",
+    "Active now": "正在使用",
+    "Previously used in this run": "本次运行中使用过",
+    "Using browser and computer": "正在使用浏览器和计算机",
+    "Foreground action": "前台操作",
+    "Confirm action": "确认操作",
+    "Dismiss app": "关闭应用卡片",
+    "Path unavailable": "路径不可用",
+    "Unverified signature (may be unsigned or ad-hoc)": "签名未验证（可能未签名或使用了临时签名）",
+    "Browser Use suggestion": "浏览器操作建议",
+    "Use Browser Use for web pages": "请使用浏览器操作功能处理网页",
+    "Browser Use unavailable": "浏览器操作功能不可用",
+    "Open Browser Settings": "打开浏览器设置",
+    "Web browsers can't be controlled by Computer Use. Browser Use is disabled by your organization's administrator.": "计算机操作功能无法控制网页浏览器。您的组织管理员已停用浏览器操作功能。",
+    "Web browsers can't be controlled by Computer Use. Set up Browser Use in Browser Settings to handle web pages.": "计算机操作功能无法控制网页浏览器。请在浏览器设置中配置浏览器操作功能以处理网页。",
+    "Web browsers can't be controlled by Computer Use. Browser Use isn't available to handle web pages right now.": "计算机操作功能无法控制网页浏览器。浏览器操作功能暂时无法处理网页。",
     "Disabled by your organization": "已被您的组织停用",
     "Hosted remote agents are disabled by your organization administrator.": "您的组织管理员已停用托管的远程智能体。",
     "This service is disabled by your organization administrator.": "您的组织管理员已停用此服务。",
@@ -3162,6 +3354,63 @@
     "Agent permissions preset selector, current: Default": "智能体权限预设选择器，当前：默认",
     "Agent permissions preset selector, current: Turbo": "智能体权限预设选择器，当前：极速",
     "Agent permissions preset selector, current: Autonomous": "智能体权限预设选择器，当前：自主模式",
+    "Add anyway": "仍要添加",
+    "Add bundle": "添加组合包",
+    "Remove bundle": "移除组合包",
+    "Paste key": "粘贴密钥",
+    "Added plugins sync with Antigravity app.": "添加的插件会同步到 Antigravity 应用。",
+    "Added plugins sync with Antigravity remote.": "添加的插件会同步到 Antigravity 远程端。",
+    "<100 users": "不足 100 位用户",
+    "Fewer than 100 users": "不足 100 位用户",
+    "Review hooks before enabling": "启用前请审查钩子",
+    "Couldn't start signing in. Try again.": "无法启动登录流程，请重试。",
+    "Your browser blocked the sign-in page. Select Sign in on the bundle's page to try again.": "浏览器拦截了登录页面。请在组合包页面选择“登录”重试。",
+    "All plugins in this bundle are blocked by organization policy.": "组织策略已阻止此组合包中的所有插件。",
+    "Remaining plugins in this bundle are blocked by organization policy.": "组织策略已阻止此组合包中的其余插件。",
+    "Permissions & domains": "权限和域名",
+    "Enter a name for each header.": "请为每个请求头填写名称。",
+    "Header names can't contain spaces or characters like : ( ) or @.": "请求头名称不能包含空格或 : ( ) @ 等字符。",
+    "Each header name can be used only once.": "请求头名称不能重复。",
+    "Add custom MCP server": "添加自定义 MCP 服务器",
+    "Connect a tool that isn't in the store, like your company's own software or a server you're building.": "连接插件市场中没有的工具，例如贵公司的内部软件或您正在开发的服务器。",
+    "Server URL": "服务器网址",
+    "Enter a valid URL that starts with https://": "请输入以 https:// 开头的有效网址",
+    "Only use MCP servers from developers you trust. Google does not control which tools developers make available and cannot verify that they will work as intended or that they won't change.": "请仅使用您信任的开发者提供的 MCP 服务器。Google 无法控制开发者提供哪些工具，也无法保证这些工具按预期运行或保持不变。",
+    "How this server appears in your list of MCP servers. You can change the suggested name.": "此名称将显示在 MCP 服务器列表中。您可以修改建议的名称。",
+    "Used as this server's ID in mcp_config.json, in lowercase with hyphens (for example, \"My Server\" becomes \"my-server\").": "此名称会转换为小写并用连字符分隔，作为 mcp_config.json 中的服务器 ID（例如，“My Server”会变为“my-server”）。",
+    "Sign-in method": "登录方式",
+    "OAuth client": "OAuth 客户端",
+    "Your own OAuth client": "自有 OAuth 客户端",
+    "Client ID": "客户端 ID",
+    "Client secret (optional)": "客户端密钥（可选）",
+    "Register this redirect URI on your OAuth client:": "请在 OAuth 客户端中注册以下重定向 URI：",
+    "Other options": "其他选项",
+    "Add extra header": "添加额外请求头",
+    "Could not find the MCP config file.": "找不到 MCP 配置文件。",
+    "Add custom server": "添加自定义服务器",
+    "MCP config file contains invalid JSON. Fix the file and try again.": "MCP 配置文件中的 JSON 无效，请修正后重试。",
+    "MCP config file already exists. Try again.": "MCP 配置文件已存在，请重试。",
+    "Needs review": "待审查",
+    "Disabled until you review and enable this plugin.": "此插件已停用，请审查后启用。",
+    "This skill was force disabled.": "此技能已被强制停用。",
+    "Paused: setup required to re-enable.": "已暂停，完成设置后才能重新启用。",
+    "Plugin contents updated": "插件内容已更新",
+    "Bundle contents updated": "组合包内容已更新",
+    "Auto-updated": "已自动更新",
+    "Paused: review changes to re-enable.": "已暂停，审查更改后才能重新启用。",
+    "Updating...": "正在更新…",
+    "Could not verify update status after bundle update. Retry to update.": "组合包更新后无法验证更新状态，请重试。",
+    "All plugins updated": "所有插件均已更新",
+    "Updating all plugins": "正在更新所有插件",
+    "Update all": "全部更新",
+    "Updates also apply automatically on next restart.": "下次重启时也会自动应用更新。",
+    "Clear auto-updated plugins": "清除已自动更新的插件记录",
+    "Marketplace installs aren't available remotely. Open this chat on the paired computer to add this plugin.": "远程端无法从插件市场安装插件。请在已配对的电脑上打开此对话以添加插件。",
+    "Start a conversation to open this view": "请先开始会话再打开此视图",
+    "This plugin view runs inside a conversation. Start a new conversation, then open it again.": "此插件视图需要在会话中运行。请先新建会话，再重新打开此视图。",
+    "Plugin view unavailable": "插件视图不可用",
+    "This plugin may be uninstalled, disabled, or unavailable in your current conversation.": "此插件可能已卸载、已停用，或在当前会话中不可用。",
+    "Open Plugins": "打开插件",
     "No MCP servers are currently allowed by your organization.": "您的组织目前未允许使用任何 MCP 服务器。",
     "Blocked by Organization Policy": "已被组织策略拦截",
     "MCP servers are disabled by your organization's administrator.": "您所在组织的管理员已停用 MCP 服务器。",
@@ -3814,6 +4063,61 @@
     "Sign in required": "需要登录",
     "Starting": "正在启动",
     "Restart": "重启",
+    "Network error. Check your connection and try again.": "网络错误。请检查网络连接后重试。",
+    "Voice dictation is temporarily busy or another session is active. Close other dictation sessions or try again in a moment.": "语音听写服务暂时繁忙，或已有其他听写会话在运行。请关闭其他听写会话，或稍后重试。",
+    "Voice dictation is unavailable right now. Check your permissions or try again later.": "暂时无法使用语音听写。请检查您的权限，或稍后重试。",
+    "Voice dictation timed out. Please try again.": "语音听写超时，请重试。",
+    "Voice dictation lost connection. Check your network and try again.": "语音听写连接已断开。请检查网络后重试。",
+    "Voice dictation failed. Please try again.": "语音听写失败，请重试。",
+    "Could not check Chrome profiles.": "无法检查 Chrome 个人资料。",
+    "Checking Chrome profiles...": "正在检查 Chrome 个人资料…",
+    "Copied Chrome remote debugging link": "已复制 Chrome 远程调试链接",
+    "Copy Chrome remote debugging link": "复制 Chrome 远程调试链接",
+    "Clear visited URLs and autocomplete suggestions from side panel preview.": "清除侧栏预览中访问过的网址和自动补全建议。",
+    "Approved Sites": "已批准的网站",
+    "Agent Access": "智能体访问权限",
+    "Workspace General": "工作区常规设置",
+    "Workspace Folders": "工作区文件夹",
+    "Workspace Agent": "工作区智能体",
+    "Wildcard (*) sites are not supported. Enter a specific site like example.com.": "不支持通配符 (*)。请输入具体网站，例如 example.com。",
+    "Back to Browser": "返回浏览器设置",
+    "Settings → Browser → Browser Subagent": "设置 → 浏览器 → 浏览器子智能体",
+    "Site Access": "网站访问权限",
+    "Websites allowed, asked, or blocked for the agent. Clicking \"Always allow\" on a prompt adds the site here.": "在此设置智能体访问网站时是允许、询问还是阻止。在提示中点击“始终允许”会将该网站添加到这里。",
+    "e.g., example.com": "例如 example.com",
+    "Add site": "添加网站",
+    "Browser File Downloads": "浏览器文件下载",
+    "Allow or block sites from saving files to your computer through the built-in browser.": "允许或阻止网站通过内置浏览器将文件保存到您的电脑。",
+    "No cookies found for the selected sites in Chrome.": "在 Chrome 中未找到所选网站的 Cookie。",
+    "Loading Remote Control QR code…": "正在加载远程控制二维码…",
+    "Failed to save credential.": "保存凭据失败。",
+    "Failed to delete credential.": "删除凭据失败。",
+    "Configure remote control, network secrets, environment variables, and runtime settings for your local and remote environments.": "配置本地和远程环境的远程控制、网络密钥、环境变量及运行时设置。",
+    "Configure remote control, network secrets, environment variables, and runtime settings for your local and cloud environments.": "配置本地和云端环境的远程控制、网络密钥、环境变量及运行时设置。",
+    "Allow, ask, or block websites the agent can visit in the browser or read directly (same list as Permissions). Browser subagent requires": "为智能体可通过浏览器访问或直接读取的网站设置允许、询问或阻止。此列表与“权限”共用。浏览器子智能体需要",
+    "Your network blocked voice dictation. Ask your admin to allow HTTP/2 to the voice dictation service and exempt it from TLS inspection.": "当前网络阻止了语音听写。请联系管理员，允许通过 HTTP/2 访问语音听写服务，并将其排除在 TLS 检查之外。",
+    "The voice dictation quota for this account is used up. Try again later.": "此账户的语音听写额度已用完，请稍后重试。",
+    "Your organization's AI spending limit was reached. Ask your admin to raise it.": "已达到组织的 AI 支出上限，请联系管理员提高上限。",
+    "Billing for voice dictation needs attention. Ask your admin to check your organization's billing settings.": "语音听写的结算出现问题。请联系管理员检查组织的结算设置。",
+    "Voice dictation is busy right now. Try again in a few minutes.": "语音听写服务正忙，请几分钟后重试。",
+    "Voice dictation isn't available for this account. If your organization manages your account, ask your admin to check your license.": "此账户无法使用语音听写。如果账户由组织管理，请联系管理员检查您的许可。",
+    "Can't import cookies from this Chrome profile while it isn't the active, most recently used profile or while a work or managed profile is open. Close any work or managed Chrome windows, switch to this profile in Chrome, then try again.": "仅当此 Chrome 个人资料处于活动状态且为最近使用的个人资料，并且没有打开工作或受管理的个人资料时，才能导入 Cookie。请关闭所有工作或受管理的 Chrome 窗口，在 Chrome 中切换到此个人资料，然后重试。",
+    "Select element": "选择元素",
+    "Allow, ask, or block websites the agent can visit in the browser or read directly (same list as Permissions). Browser subagent runs in the built-in browser, so no separate browser install is needed.": "为智能体可通过浏览器访问或直接读取的网站设置允许、询问或阻止。此列表与“权限”共用。浏览器子智能体在内置浏览器中运行，无需另行安装浏览器。",
+    "Allow, ask, or block websites the agent can visit in the browser or read directly (same list as Permissions). Browser subagent requires Google Chrome.": "为智能体可通过浏览器访问或直接读取的网站设置允许、询问或阻止。此列表与“权限”共用。浏览器子智能体需要 Google Chrome。",
+    "Dictation": "听写",
+    "Native audio dictation": "原生音频听写",
+    "Send the recorded audio clip alongside unedited dictated text for Gemini models.": "向 Gemini 模型发送未经编辑的听写文本时，一并发送录音。",
+    "Display language for the application interface": "应用界面的显示语言",
+    "Back to Permissions": "返回权限设置",
+    "Settings → Permissions": "设置 → 权限",
+    "One list for all websites the agent can visit or read. Accessible from both Permissions and Browser.": "智能体可访问或读取的网站共用同一份列表，可从“权限”和“浏览器”中查看。",
+    "Saved in unavailable projects": "已保存在当前不可用的项目中",
+    "Control what the agent can access and run without asking for approval.": "设置智能体无需请求批准即可访问的内容和执行的操作。",
+    "Configure voice mode and speech dictation preferences.": "配置语音模式和语音听写偏好。",
+    "Configure your interface layout, chat input, application behavior, and workspace defaults.": "配置界面布局、对话输入、应用行为和工作区默认设置。",
+    "New: Gemini can listen to your voice directly. Turn this on to attach your recording so the model hears it natively, not just the transcript.": "新功能：Gemini 可以直接听到您的声音。开启后，除了听写文本，模型还会收到原始录音。",
+    "You can always change this in Settings.": "您随时可以在设置中更改此选项。",
     "Service temporarily unavailable. Please try again.": "服务暂时不可用，请重试。",
     "We couldn't load your available plans. Please try again.": "无法加载可用方案，请重试。",
     "Your quota for this model has been reached.": "您已用完此模型的额度。",
@@ -5253,6 +5557,398 @@
   },
   "patterns": [
     {
+      "regex": "^Could not import cookies for (\\S+)\\.$",
+      "replacement": "无法为 $1 导入 Cookie。"
+    },
+    {
+      "regex": "^Import cookies from Chrome \\((\\S+)\\)$",
+      "replacement": "从 Chrome 导入 Cookie（$1）"
+    },
+    {
+      "regex": "^No cookies found for (\\S+) in Chrome\\.$",
+      "replacement": "在 Chrome 中未找到 $1 的 Cookie。"
+    },
+    {
+      "regex": "^Chrome blocked cookie access while running\\. Open (\\S+) in Chrome, turn on remote debugging, then try again\\.$",
+      "replacement": "Chrome 运行时阻止了对 Cookie 的访问。请在 Chrome 中打开 $1，启用远程调试后重试。"
+    },
+    {
+      "regex": "^Add bundle (?!installs [\\d,]+ plugins?\\b)(.+)$",
+      "replacement": "添加组合包 $1"
+    },
+    {
+      "regex": "^Adding plugins from (.+)$",
+      "replacement": "正在添加组合包 $1 中的插件"
+    },
+    {
+      "regex": "^Show ([\\d,]+) earlier steps?$",
+      "replacement": "显示之前的 $1 个步骤"
+    },
+    {
+      "regex": "^([\\d,]+) insertions? \\(\\+\\)$",
+      "replacement": "新增 $1 行 (+)"
+    },
+    {
+      "regex": "^([\\d,]+) deletions? \\(-\\)$",
+      "replacement": "删除 $1 行 (-)"
+    },
+    {
+      "regex": "^Unable to load PDF: (.+)$",
+      "replacement": "无法加载 PDF：$1"
+    },
+    {
+      "regex": "^There was an error determining the code changes that this undo action will make: (.+)$",
+      "replacement": "无法确定此次撤销将更改哪些代码，错误信息为 $1"
+    },
+    {
+      "regex": "^Requesting permission to read (.+)$",
+      "replacement": "正在请求读取 $1 的权限"
+    },
+    {
+      "regex": "^Requesting permission to write (.+)$",
+      "replacement": "正在请求写入 $1 的权限"
+    },
+    {
+      "regex": "^Requesting permission to run \\(unsandboxed\\) (.+)$",
+      "replacement": "正在请求在沙箱外运行 $1 的权限"
+    },
+    {
+      "regex": "^Requesting permission to run (.+)$",
+      "replacement": "正在请求运行 $1 的权限"
+    },
+    {
+      "regex": "^Requesting permission to use (.+)$",
+      "replacement": "正在请求使用 $1 的权限"
+    },
+    {
+      "regex": "^Requesting permission to download from (.+)$",
+      "replacement": "正在请求从 $1 下载的权限"
+    },
+    {
+      "regex": "^Requesting permission to grant administrator access for (.+)$",
+      "replacement": "正在请求授予 $1 管理员权限"
+    },
+    {
+      "regex": "^Yes, save rule for '(.+)' in this conversation$",
+      "replacement": "是，在此会话中保存“$1”的规则"
+    },
+    {
+      "regex": "^Yes, save rule for '(.+)' globally$",
+      "replacement": "是，全局保存“$1”的规则"
+    },
+    {
+      "regex": "^Yes, allow (\\S+) in this conversation$",
+      "replacement": "是，在此会话中允许 $1"
+    },
+    {
+      "regex": "^Yes, always allow (\\S+)$",
+      "replacement": "是，始终允许 $1"
+    },
+    {
+      "regex": "^Conflicts with your configured Ask permission: (.+)$",
+      "replacement": "与您配置的“询问”权限冲突，详情为 $1"
+    },
+    {
+      "regex": "^Automatically create a new (.+?) workspace when the conversation starts, Worktree from (.+?), and reuse (.+)$",
+      "replacement": "会话开始时自动创建新的 $1 工作区，基于 $2 创建工作树，并复用 $3"
+    },
+    {
+      "regex": "^Automatically create a new (.+?) workspace when the conversation starts, Worktree from (.+)$",
+      "replacement": "会话开始时自动创建新的 $1 工作区，基于 $2 创建工作树"
+    },
+    {
+      "regex": "^Total media size exceeds ([\\d.,]+)MB limit$",
+      "replacement": "媒体总大小超出 $1 MB 的限制"
+    },
+    {
+      "regex": "^Allow stays disabled until (.+) verifies this app\\. You can wait, retry, or deny\\.$",
+      "replacement": "在 $1 验证此应用前，“允许”将保持禁用。您可以等待、重试或拒绝。"
+    },
+    {
+      "regex": "^Couldn’t verify this app with (.+)\\. Allow stays disabled — retry or deny\\.$",
+      "replacement": "无法通过 $1 验证此应用。“允许”仍处于禁用状态，请重试或拒绝。"
+    },
+    {
+      "regex": "^Couldn’t verify this app with (.+)\\. Allow stays disabled — deny this request\\.$",
+      "replacement": "无法通过 $1 验证此应用。“允许”仍处于禁用状态，请拒绝此请求。"
+    },
+    {
+      "regex": "^Always isn't offered for (.+): it can reach your messages, files, or the web\\.$",
+      "replacement": "$1 可以访问您的消息、文件或网络，因此不提供“始终允许”选项。"
+    },
+    {
+      "regex": "^Open (.+) to review and allow this action\\.$",
+      "replacement": "打开 $1 以审查并允许此操作。"
+    },
+    {
+      "regex": "^Maximum ([\\d,]+) attachments? reached$",
+      "replacement": "附件数量已达上限（$1 个）"
+    },
+    {
+      "regex": "^Your network's proxy blocked voice dictation\\. Ask your admin to allow connections to (\\S+)\\.$",
+      "replacement": "当前网络的代理阻止了语音听写。请联系管理员，允许连接到 $1。"
+    },
+    {
+      "regex": "^Your network blocked voice dictation\\. Ask your admin to allow HTTP/2 to (\\S+)\\.$",
+      "replacement": "当前网络阻止了语音听写。请联系管理员，允许通过 HTTP/2 访问 $1。"
+    },
+    {
+      "regex": "^Your network blocked voice dictation\\. Ask your admin to exempt (\\S+) from TLS inspection\\.$",
+      "replacement": "当前网络阻止了语音听写。请联系管理员，将 $1 排除在 TLS 检查之外。"
+    },
+    {
+      "regex": "^Your network blocked voice dictation\\. Ask your admin to allow HTTP/2 to (\\S+) and exempt it from TLS inspection\\.$",
+      "replacement": "当前网络阻止了语音听写。请联系管理员，允许通过 HTTP/2 访问 $1，并将其排除在 TLS 检查之外。"
+    },
+    {
+      "regex": "^Resuming environment to load (.+)$",
+      "replacement": "正在恢复环境以加载 $1"
+    },
+    {
+      "regex": "^Resume environment to load (.+)$",
+      "replacement": "恢复环境以加载 $1"
+    },
+    {
+      "regex": "^Show ([\\d,]+) more$",
+      "replacement": "再显示 $1 项"
+    },
+    {
+      "regex": "^([\\d,]+) plugins?\\. All plugins in this bundle are blocked by organization policy\\.$",
+      "replacement": "共 $1 个插件。组织策略已阻止此组合包中的所有插件。"
+    },
+    {
+      "regex": "^([\\d,]+) plugins?\\. Remaining plugins are blocked by organization policy\\.$",
+      "replacement": "共 $1 个插件。组织策略已阻止其余插件。"
+    },
+    {
+      "regex": "^([\\d,]+) plugins?\\.?$",
+      "replacement": "$1 个插件"
+    },
+    {
+      "regex": "^Add bundle installs ([\\d,]+) plugins?; the ones you already have stay as they are\\.$",
+      "replacement": "添加此组合包将安装 $1 个插件，已安装的插件保持不变。"
+    },
+    {
+      "regex": "^Add bundle installs ([\\d,]+) plugins?\\.$",
+      "replacement": "添加此组合包将安装 $1 个插件。"
+    },
+    {
+      "regex": "^([\\d,]+) plugins? blocked by organization policy (?:is|are) skipped\\.$",
+      "replacement": "将跳过组织策略阻止的 $1 个插件。"
+    },
+    {
+      "regex": "^Include (.+) in bundle$",
+      "replacement": "将 $1 包含在组合包中"
+    },
+    {
+      "regex": "^All plugins in this bundle are blocked by organization policy: (.+)$",
+      "replacement": "组织策略已阻止此组合包中的所有插件，原因：$1"
+    },
+    {
+      "regex": "^Remaining plugins in this bundle are blocked by organization policy: (.+)$",
+      "replacement": "组织策略已阻止此组合包中的其余插件，原因：$1"
+    },
+    {
+      "regex": "^Added (.+), but it failed to start$",
+      "replacement": "已添加 $1，但启动失败"
+    },
+    {
+      "regex": "^An MCP server with this URL is already configured: (.+)\\.$",
+      "replacement": "使用此网址的 MCP 服务器已配置（$1）。"
+    },
+    {
+      "regex": "^Updated ([\\d,]+) plugins?; ([\\d,]+) paused to review changes$",
+      "replacement": "已更新 $1 个插件，其中 $2 个已暂停，等待审查更改"
+    },
+    {
+      "regex": "^Updated ([\\d,]+) plugins?$",
+      "replacement": "已更新 $1 个插件"
+    },
+    {
+      "regex": "^Updated ([\\d,]+) of ([\\d,]+), ([\\d,]+) failed: (.+)$",
+      "replacement": "已更新 $1 个，共 $2 个。$3 个更新失败，原因：$4"
+    },
+    {
+      "regex": "^([\\d,]+) updates? failed: (.+)$",
+      "replacement": "$1 个更新失败，原因：$2"
+    },
+    {
+      "regex": "^Setup required to finish updating ([\\d,]+) plugins?$",
+      "replacement": "有 $1 个插件需要完成设置才能更新"
+    },
+    {
+      "regex": "^([\\d,]+) plugin updates? available$",
+      "replacement": "有 $1 个插件可更新"
+    },
+    {
+      "regex": "^([\\d,]+) auto-updated plugins? needs? setup$",
+      "replacement": "有 $1 个自动更新的插件需要设置"
+    },
+    {
+      "regex": "^([\\d,]+) plugins? auto-updated$",
+      "replacement": "已自动更新 $1 个插件"
+    },
+    {
+      "regex": "^([\\d,]+) updates? available$",
+      "replacement": "有 $1 项更新"
+    },
+    {
+      "regex": "^Update all ([\\d,]+) plugins?$",
+      "replacement": "更新全部 $1 个插件"
+    },
+    {
+      "regex": "^([\\d,]+) auto-updated · ([\\d,]+) needs? setup$",
+      "replacement": "已自动更新 $1 个 · $2 个需要设置"
+    },
+    {
+      "regex": "^([\\d,]+) auto-updated$",
+      "replacement": "已自动更新 $1 个"
+    },
+    {
+      "regex": "^([\\d,]+) cookies?$",
+      "replacement": "$1 个 Cookie"
+    },
+    {
+      "regex": "^Imported ([\\d,]+) cookies? from Chrome (.+?) and reloaded (\\S+)\\.$",
+      "replacement": "已从 Chrome 个人资料“$2”导入 $1 个 Cookie，并重新加载 $3。"
+    },
+    {
+      "regex": "^Imported ([\\d,]+) cookies? from Chrome and reloaded (\\S+)\\.$",
+      "replacement": "已从 Chrome 导入 $1 个 Cookie，并重新加载 $2。"
+    },
+    {
+      "regex": "^Imported ([\\d,]+) cookies? for 1 site; couldn't import (.+)\\.$",
+      "replacement": "已为 1 个网站导入 $1 个 Cookie，无法为以下网站导入：$2。"
+    },
+    {
+      "regex": "^Updated ([\\d,]+) sites?; couldn't import (.+)\\.$",
+      "replacement": "已更新 $1 个网站，无法为以下网站导入：$2。"
+    },
+    {
+      "regex": "^Imported ([\\d,]+) cookies? for (\\S+) from Chrome (.+?)\\. No cookies found for (.+) in Chrome\\.$",
+      "replacement": "已从 Chrome 个人资料“$3”为 $2 导入 $1 个 Cookie。在 Chrome 中未找到以下网站的 Cookie：$4。"
+    },
+    {
+      "regex": "^Imported ([\\d,]+) cookies? for (\\S+) from Chrome\\. No cookies found for (.+) in Chrome\\.$",
+      "replacement": "已从 Chrome 为 $2 导入 $1 个 Cookie。在 Chrome 中未找到以下网站的 Cookie：$3。"
+    },
+    {
+      "regex": "^Updated ([\\d,]+) sites?\\. No cookies found for (.+) in Chrome\\.$",
+      "replacement": "已更新 $1 个网站。在 Chrome 中未找到以下网站的 Cookie：$2。"
+    },
+    {
+      "regex": "^Imported ([\\d,]+) cookies? for (\\S+) from Chrome (.+)\\.$",
+      "replacement": "已从 Chrome 个人资料“$3”为 $2 导入 $1 个 Cookie。"
+    },
+    {
+      "regex": "^Imported ([\\d,]+) cookies? for (\\S+) from Chrome\\.$",
+      "replacement": "已从 Chrome 为 $2 导入 $1 个 Cookie。"
+    },
+    {
+      "regex": "^Imported ([\\d,]+) cookies? from Chrome (.+)\\.$",
+      "replacement": "已从 Chrome 个人资料“$2”导入 $1 个 Cookie。"
+    },
+    {
+      "regex": "^Imported ([\\d,]+) cookies? from Chrome\\.$",
+      "replacement": "已从 Chrome 导入 $1 个 Cookie。"
+    },
+    {
+      "regex": "^Imported ([\\d,]+) cookies?\\.$",
+      "replacement": "已导入 $1 个 Cookie。"
+    },
+    {
+      "regex": "^Updated ([\\d,]+) sites?\\.$",
+      "replacement": "已更新 $1 个网站。"
+    },
+    {
+      "regex": "^Couldn't import cookies for ([\\d,]+) sites?\\. Try again\\.$",
+      "replacement": "无法为 $1 个网站导入 Cookie，请重试。"
+    },
+    {
+      "regex": "^Couldn't import cookies for (\\S+)\\. Try again\\.$",
+      "replacement": "无法为 $1 导入 Cookie，请重试。"
+    },
+    {
+      "regex": "^Bring rules, skills, MCP servers, and recent local chats from other coding apps into (.+)\\.$",
+      "replacement": "将其他编程应用中的规则、技能、MCP 服务器和最近的本地会话导入 $1。"
+    },
+    {
+      "regex": "^Configure remote control, network secrets, environment variables, and runtime settings for your local and (.+) environments\\.$",
+      "replacement": "配置本地和 $1 环境的远程控制、网络密钥、环境变量及运行时设置。"
+    },
+    {
+      "regex": "^([\\d,]+) remote devices? connected to this computer\\.$",
+      "replacement": "已有 $1 台远程设备连接到此电脑。"
+    },
+    {
+      "regex": "^Connected (\\d+) mins? ago$",
+      "replacement": "$1 分钟前连接"
+    },
+    {
+      "regex": "^Connected (\\d+) hrs? ago$",
+      "replacement": "$1 小时前连接"
+    },
+    {
+      "regex": "^Remote active \\((\\d+)\\)$",
+      "replacement": "远程连接中（$1）"
+    },
+    {
+      "regex": "^Unable to load image: (.+)$",
+      "replacement": "无法加载图片：$1"
+    },
+    {
+      "regex": "^Allow for (\\d+) hours?$",
+      "replacement": "允许 $1 小时"
+    },
+    {
+      "regex": "^Allow for (\\d+) minutes?$",
+      "replacement": "允许 $1 分钟"
+    },
+    {
+      "regex": "^Always allow '(.+)'$",
+      "replacement": "始终允许“$1”"
+    },
+    {
+      "regex": "^Automatically create new (.+?) and (.+?) workspaces when the conversation starts, and reuse (.+)$",
+      "replacement": "会话开始时自动创建新的 $1 和 $2 工作区，并复用 $3"
+    },
+    {
+      "regex": "^Automatically create new (.+?) and (.+?) workspaces when the conversation starts$",
+      "replacement": "会话开始时自动创建新的 $1 和 $2 工作区"
+    },
+    {
+      "regex": "^Automatically create a new (.+?) workspace when the conversation starts, and reuse (.+)$",
+      "replacement": "会话开始时自动创建新的 $1 工作区，并复用 $2"
+    },
+    {
+      "regex": "^Automatically create a new (.+?) workspace when the conversation starts$",
+      "replacement": "会话开始时自动创建新的 $1 工作区"
+    },
+    {
+      "regex": "^Searching (\\S+) for \"(.+)\"$",
+      "replacement": "正在 $1 中搜索“$2”"
+    },
+    {
+      "regex": "^Searched (\\S+) for \"(.+)\"$",
+      "replacement": "已在 $1 中搜索“$2”"
+    },
+    {
+      "regex": "^Always isn't offered for (.+): it runs as a standalone executable without an app bundle\\.$",
+      "replacement": "$1 以独立可执行文件运行，没有应用包，因此不提供“始终允许”选项。"
+    },
+    {
+      "regex": "^(.+) can't be controlled by Computer Use\\. Browser Use is disabled by your organization's administrator\\.$",
+      "replacement": "计算机操作功能无法控制 $1。您的组织管理员已停用浏览器操作功能。"
+    },
+    {
+      "regex": "^(.+) can't be controlled by Computer Use\\. Set up Browser Use in Browser Settings to handle web pages\\.$",
+      "replacement": "计算机操作功能无法控制 $1。请在浏览器设置中配置浏览器操作功能以处理网页。"
+    },
+    {
+      "regex": "^(.+) can't be controlled by Computer Use\\. Browser Use isn't available to handle web pages right now\\.$",
+      "replacement": "计算机操作功能无法控制 $1。浏览器操作功能暂时无法处理网页。"
+    },
+    {
       "regex": "^Select Sidebar Item ([1-9])$",
       "replacement": "选择侧栏第 $1 项"
     },
@@ -5291,6 +5987,10 @@
     {
       "regex": "^Worktree from (.+?), and reuse (.+)$",
       "replacement": "从 $1 创建工作树，并复用 $2"
+    },
+    {
+      "regex": "^Worktree from (.+)$",
+      "replacement": "从 $1 创建工作树"
     },
     {
       "regex": "^(\\d+) on for this conversation$",
@@ -5929,7 +6629,7 @@
       "replacement": "项目内"
     },
     {
-      "regex": "^Updated\\s+(.*)$",
+      "regex": "^Updated\\s+((?:.{1,48}, )?[^\\d,]{0,8}\\d{1,2}[:.：]\\d{2}(?:\\s*[^\\d,]{1,8})?)$",
       "replacement": "更新于 $1"
     },
     {
@@ -6661,7 +7361,7 @@
       "replacement": "播放倍速 $1x"
     },
     {
-      "regex": "^Zoom (\\d+)%, reset to fit$",
+      "regex": "^Zoom (\\d+(?:[.,]\\d+)?)%, reset to fit$",
       "replacement": "缩放 $1%，点击重置为适应屏幕"
     },
     {

@@ -1,5 +1,397 @@
 [
   {
+    "regex": "^Could not import cookies for (\\S+)\\.$",
+    "replacement": "无法为 $1 导入 Cookie。"
+  },
+  {
+    "regex": "^Import cookies from Chrome \\((\\S+)\\)$",
+    "replacement": "从 Chrome 导入 Cookie（$1）"
+  },
+  {
+    "regex": "^No cookies found for (\\S+) in Chrome\\.$",
+    "replacement": "在 Chrome 中未找到 $1 的 Cookie。"
+  },
+  {
+    "regex": "^Chrome blocked cookie access while running\\. Open (\\S+) in Chrome, turn on remote debugging, then try again\\.$",
+    "replacement": "Chrome 运行时阻止了对 Cookie 的访问。请在 Chrome 中打开 $1，启用远程调试后重试。"
+  },
+  {
+    "regex": "^Add bundle (?!installs [\\d,]+ plugins?\\b)(.+)$",
+    "replacement": "添加组合包 $1"
+  },
+  {
+    "regex": "^Adding plugins from (.+)$",
+    "replacement": "正在添加组合包 $1 中的插件"
+  },
+  {
+    "regex": "^Show ([\\d,]+) earlier steps?$",
+    "replacement": "显示之前的 $1 个步骤"
+  },
+  {
+    "regex": "^([\\d,]+) insertions? \\(\\+\\)$",
+    "replacement": "新增 $1 行 (+)"
+  },
+  {
+    "regex": "^([\\d,]+) deletions? \\(-\\)$",
+    "replacement": "删除 $1 行 (-)"
+  },
+  {
+    "regex": "^Unable to load PDF: (.+)$",
+    "replacement": "无法加载 PDF：$1"
+  },
+  {
+    "regex": "^There was an error determining the code changes that this undo action will make: (.+)$",
+    "replacement": "无法确定此次撤销将更改哪些代码，错误信息为 $1"
+  },
+  {
+    "regex": "^Requesting permission to read (.+)$",
+    "replacement": "正在请求读取 $1 的权限"
+  },
+  {
+    "regex": "^Requesting permission to write (.+)$",
+    "replacement": "正在请求写入 $1 的权限"
+  },
+  {
+    "regex": "^Requesting permission to run \\(unsandboxed\\) (.+)$",
+    "replacement": "正在请求在沙箱外运行 $1 的权限"
+  },
+  {
+    "regex": "^Requesting permission to run (.+)$",
+    "replacement": "正在请求运行 $1 的权限"
+  },
+  {
+    "regex": "^Requesting permission to use (.+)$",
+    "replacement": "正在请求使用 $1 的权限"
+  },
+  {
+    "regex": "^Requesting permission to download from (.+)$",
+    "replacement": "正在请求从 $1 下载的权限"
+  },
+  {
+    "regex": "^Requesting permission to grant administrator access for (.+)$",
+    "replacement": "正在请求授予 $1 管理员权限"
+  },
+  {
+    "regex": "^Yes, save rule for '(.+)' in this conversation$",
+    "replacement": "是，在此会话中保存“$1”的规则"
+  },
+  {
+    "regex": "^Yes, save rule for '(.+)' globally$",
+    "replacement": "是，全局保存“$1”的规则"
+  },
+  {
+    "regex": "^Yes, allow (\\S+) in this conversation$",
+    "replacement": "是，在此会话中允许 $1"
+  },
+  {
+    "regex": "^Yes, always allow (\\S+)$",
+    "replacement": "是，始终允许 $1"
+  },
+  {
+    "regex": "^Conflicts with your configured Ask permission: (.+)$",
+    "replacement": "与您配置的“询问”权限冲突，详情为 $1"
+  },
+  {
+    "regex": "^Automatically create a new (.+?) workspace when the conversation starts, Worktree from (.+?), and reuse (.+)$",
+    "replacement": "会话开始时自动创建新的 $1 工作区，基于 $2 创建工作树，并复用 $3"
+  },
+  {
+    "regex": "^Automatically create a new (.+?) workspace when the conversation starts, Worktree from (.+)$",
+    "replacement": "会话开始时自动创建新的 $1 工作区，基于 $2 创建工作树"
+  },
+  {
+    "regex": "^Total media size exceeds ([\\d.,]+)MB limit$",
+    "replacement": "媒体总大小超出 $1 MB 的限制"
+  },
+  {
+    "regex": "^Allow stays disabled until (.+) verifies this app\\. You can wait, retry, or deny\\.$",
+    "replacement": "在 $1 验证此应用前，“允许”将保持禁用。您可以等待、重试或拒绝。"
+  },
+  {
+    "regex": "^Couldn’t verify this app with (.+)\\. Allow stays disabled — retry or deny\\.$",
+    "replacement": "无法通过 $1 验证此应用。“允许”仍处于禁用状态，请重试或拒绝。"
+  },
+  {
+    "regex": "^Couldn’t verify this app with (.+)\\. Allow stays disabled — deny this request\\.$",
+    "replacement": "无法通过 $1 验证此应用。“允许”仍处于禁用状态，请拒绝此请求。"
+  },
+  {
+    "regex": "^Always isn't offered for (.+): it can reach your messages, files, or the web\\.$",
+    "replacement": "$1 可以访问您的消息、文件或网络，因此不提供“始终允许”选项。"
+  },
+  {
+    "regex": "^Open (.+) to review and allow this action\\.$",
+    "replacement": "打开 $1 以审查并允许此操作。"
+  },
+  {
+    "regex": "^Maximum ([\\d,]+) attachments? reached$",
+    "replacement": "附件数量已达上限（$1 个）"
+  },
+  {
+    "regex": "^Your network's proxy blocked voice dictation\\. Ask your admin to allow connections to (\\S+)\\.$",
+    "replacement": "当前网络的代理阻止了语音听写。请联系管理员，允许连接到 $1。"
+  },
+  {
+    "regex": "^Your network blocked voice dictation\\. Ask your admin to allow HTTP/2 to (\\S+)\\.$",
+    "replacement": "当前网络阻止了语音听写。请联系管理员，允许通过 HTTP/2 访问 $1。"
+  },
+  {
+    "regex": "^Your network blocked voice dictation\\. Ask your admin to exempt (\\S+) from TLS inspection\\.$",
+    "replacement": "当前网络阻止了语音听写。请联系管理员，将 $1 排除在 TLS 检查之外。"
+  },
+  {
+    "regex": "^Your network blocked voice dictation\\. Ask your admin to allow HTTP/2 to (\\S+) and exempt it from TLS inspection\\.$",
+    "replacement": "当前网络阻止了语音听写。请联系管理员，允许通过 HTTP/2 访问 $1，并将其排除在 TLS 检查之外。"
+  },
+  {
+    "regex": "^Resuming environment to load (.+)$",
+    "replacement": "正在恢复环境以加载 $1"
+  },
+  {
+    "regex": "^Resume environment to load (.+)$",
+    "replacement": "恢复环境以加载 $1"
+  },
+  {
+    "regex": "^Show ([\\d,]+) more$",
+    "replacement": "再显示 $1 项"
+  },
+  {
+    "regex": "^([\\d,]+) plugins?\\. All plugins in this bundle are blocked by organization policy\\.$",
+    "replacement": "共 $1 个插件。组织策略已阻止此组合包中的所有插件。"
+  },
+  {
+    "regex": "^([\\d,]+) plugins?\\. Remaining plugins are blocked by organization policy\\.$",
+    "replacement": "共 $1 个插件。组织策略已阻止其余插件。"
+  },
+  {
+    "regex": "^([\\d,]+) plugins?\\.?$",
+    "replacement": "$1 个插件"
+  },
+  {
+    "regex": "^Add bundle installs ([\\d,]+) plugins?; the ones you already have stay as they are\\.$",
+    "replacement": "添加此组合包将安装 $1 个插件，已安装的插件保持不变。"
+  },
+  {
+    "regex": "^Add bundle installs ([\\d,]+) plugins?\\.$",
+    "replacement": "添加此组合包将安装 $1 个插件。"
+  },
+  {
+    "regex": "^([\\d,]+) plugins? blocked by organization policy (?:is|are) skipped\\.$",
+    "replacement": "将跳过组织策略阻止的 $1 个插件。"
+  },
+  {
+    "regex": "^Include (.+) in bundle$",
+    "replacement": "将 $1 包含在组合包中"
+  },
+  {
+    "regex": "^All plugins in this bundle are blocked by organization policy: (.+)$",
+    "replacement": "组织策略已阻止此组合包中的所有插件，原因：$1"
+  },
+  {
+    "regex": "^Remaining plugins in this bundle are blocked by organization policy: (.+)$",
+    "replacement": "组织策略已阻止此组合包中的其余插件，原因：$1"
+  },
+  {
+    "regex": "^Added (.+), but it failed to start$",
+    "replacement": "已添加 $1，但启动失败"
+  },
+  {
+    "regex": "^An MCP server with this URL is already configured: (.+)\\.$",
+    "replacement": "使用此网址的 MCP 服务器已配置（$1）。"
+  },
+  {
+    "regex": "^Updated ([\\d,]+) plugins?; ([\\d,]+) paused to review changes$",
+    "replacement": "已更新 $1 个插件，其中 $2 个已暂停，等待审查更改"
+  },
+  {
+    "regex": "^Updated ([\\d,]+) plugins?$",
+    "replacement": "已更新 $1 个插件"
+  },
+  {
+    "regex": "^Updated ([\\d,]+) of ([\\d,]+), ([\\d,]+) failed: (.+)$",
+    "replacement": "已更新 $1 个，共 $2 个。$3 个更新失败，原因：$4"
+  },
+  {
+    "regex": "^([\\d,]+) updates? failed: (.+)$",
+    "replacement": "$1 个更新失败，原因：$2"
+  },
+  {
+    "regex": "^Setup required to finish updating ([\\d,]+) plugins?$",
+    "replacement": "有 $1 个插件需要完成设置才能更新"
+  },
+  {
+    "regex": "^([\\d,]+) plugin updates? available$",
+    "replacement": "有 $1 个插件可更新"
+  },
+  {
+    "regex": "^([\\d,]+) auto-updated plugins? needs? setup$",
+    "replacement": "有 $1 个自动更新的插件需要设置"
+  },
+  {
+    "regex": "^([\\d,]+) plugins? auto-updated$",
+    "replacement": "已自动更新 $1 个插件"
+  },
+  {
+    "regex": "^([\\d,]+) updates? available$",
+    "replacement": "有 $1 项更新"
+  },
+  {
+    "regex": "^Update all ([\\d,]+) plugins?$",
+    "replacement": "更新全部 $1 个插件"
+  },
+  {
+    "regex": "^([\\d,]+) auto-updated · ([\\d,]+) needs? setup$",
+    "replacement": "已自动更新 $1 个 · $2 个需要设置"
+  },
+  {
+    "regex": "^([\\d,]+) auto-updated$",
+    "replacement": "已自动更新 $1 个"
+  },
+  {
+    "regex": "^([\\d,]+) cookies?$",
+    "replacement": "$1 个 Cookie"
+  },
+  {
+    "regex": "^Imported ([\\d,]+) cookies? from Chrome (.+?) and reloaded (\\S+)\\.$",
+    "replacement": "已从 Chrome 个人资料“$2”导入 $1 个 Cookie，并重新加载 $3。"
+  },
+  {
+    "regex": "^Imported ([\\d,]+) cookies? from Chrome and reloaded (\\S+)\\.$",
+    "replacement": "已从 Chrome 导入 $1 个 Cookie，并重新加载 $2。"
+  },
+  {
+    "regex": "^Imported ([\\d,]+) cookies? for 1 site; couldn't import (.+)\\.$",
+    "replacement": "已为 1 个网站导入 $1 个 Cookie，无法为以下网站导入：$2。"
+  },
+  {
+    "regex": "^Updated ([\\d,]+) sites?; couldn't import (.+)\\.$",
+    "replacement": "已更新 $1 个网站，无法为以下网站导入：$2。"
+  },
+  {
+    "regex": "^Imported ([\\d,]+) cookies? for (\\S+) from Chrome (.+?)\\. No cookies found for (.+) in Chrome\\.$",
+    "replacement": "已从 Chrome 个人资料“$3”为 $2 导入 $1 个 Cookie。在 Chrome 中未找到以下网站的 Cookie：$4。"
+  },
+  {
+    "regex": "^Imported ([\\d,]+) cookies? for (\\S+) from Chrome\\. No cookies found for (.+) in Chrome\\.$",
+    "replacement": "已从 Chrome 为 $2 导入 $1 个 Cookie。在 Chrome 中未找到以下网站的 Cookie：$3。"
+  },
+  {
+    "regex": "^Updated ([\\d,]+) sites?\\. No cookies found for (.+) in Chrome\\.$",
+    "replacement": "已更新 $1 个网站。在 Chrome 中未找到以下网站的 Cookie：$2。"
+  },
+  {
+    "regex": "^Imported ([\\d,]+) cookies? for (\\S+) from Chrome (.+)\\.$",
+    "replacement": "已从 Chrome 个人资料“$3”为 $2 导入 $1 个 Cookie。"
+  },
+  {
+    "regex": "^Imported ([\\d,]+) cookies? for (\\S+) from Chrome\\.$",
+    "replacement": "已从 Chrome 为 $2 导入 $1 个 Cookie。"
+  },
+  {
+    "regex": "^Imported ([\\d,]+) cookies? from Chrome (.+)\\.$",
+    "replacement": "已从 Chrome 个人资料“$2”导入 $1 个 Cookie。"
+  },
+  {
+    "regex": "^Imported ([\\d,]+) cookies? from Chrome\\.$",
+    "replacement": "已从 Chrome 导入 $1 个 Cookie。"
+  },
+  {
+    "regex": "^Imported ([\\d,]+) cookies?\\.$",
+    "replacement": "已导入 $1 个 Cookie。"
+  },
+  {
+    "regex": "^Updated ([\\d,]+) sites?\\.$",
+    "replacement": "已更新 $1 个网站。"
+  },
+  {
+    "regex": "^Couldn't import cookies for ([\\d,]+) sites?\\. Try again\\.$",
+    "replacement": "无法为 $1 个网站导入 Cookie，请重试。"
+  },
+  {
+    "regex": "^Couldn't import cookies for (\\S+)\\. Try again\\.$",
+    "replacement": "无法为 $1 导入 Cookie，请重试。"
+  },
+  {
+    "regex": "^Bring rules, skills, MCP servers, and recent local chats from other coding apps into (.+)\\.$",
+    "replacement": "将其他编程应用中的规则、技能、MCP 服务器和最近的本地会话导入 $1。"
+  },
+  {
+    "regex": "^Configure remote control, network secrets, environment variables, and runtime settings for your local and (.+) environments\\.$",
+    "replacement": "配置本地和 $1 环境的远程控制、网络密钥、环境变量及运行时设置。"
+  },
+  {
+    "regex": "^([\\d,]+) remote devices? connected to this computer\\.$",
+    "replacement": "已有 $1 台远程设备连接到此电脑。"
+  },
+  {
+    "regex": "^Connected (\\d+) mins? ago$",
+    "replacement": "$1 分钟前连接"
+  },
+  {
+    "regex": "^Connected (\\d+) hrs? ago$",
+    "replacement": "$1 小时前连接"
+  },
+  {
+    "regex": "^Remote active \\((\\d+)\\)$",
+    "replacement": "远程连接中（$1）"
+  },
+  {
+    "regex": "^Unable to load image: (.+)$",
+    "replacement": "无法加载图片：$1"
+  },
+  {
+    "regex": "^Allow for (\\d+) hours?$",
+    "replacement": "允许 $1 小时"
+  },
+  {
+    "regex": "^Allow for (\\d+) minutes?$",
+    "replacement": "允许 $1 分钟"
+  },
+  {
+    "regex": "^Always allow '(.+)'$",
+    "replacement": "始终允许“$1”"
+  },
+  {
+    "regex": "^Automatically create new (.+?) and (.+?) workspaces when the conversation starts, and reuse (.+)$",
+    "replacement": "会话开始时自动创建新的 $1 和 $2 工作区，并复用 $3"
+  },
+  {
+    "regex": "^Automatically create new (.+?) and (.+?) workspaces when the conversation starts$",
+    "replacement": "会话开始时自动创建新的 $1 和 $2 工作区"
+  },
+  {
+    "regex": "^Automatically create a new (.+?) workspace when the conversation starts, and reuse (.+)$",
+    "replacement": "会话开始时自动创建新的 $1 工作区，并复用 $2"
+  },
+  {
+    "regex": "^Automatically create a new (.+?) workspace when the conversation starts$",
+    "replacement": "会话开始时自动创建新的 $1 工作区"
+  },
+  {
+    "regex": "^Searching (\\S+) for \"(.+)\"$",
+    "replacement": "正在 $1 中搜索“$2”"
+  },
+  {
+    "regex": "^Searched (\\S+) for \"(.+)\"$",
+    "replacement": "已在 $1 中搜索“$2”"
+  },
+  {
+    "regex": "^Always isn't offered for (.+): it runs as a standalone executable without an app bundle\\.$",
+    "replacement": "$1 以独立可执行文件运行，没有应用包，因此不提供“始终允许”选项。"
+  },
+  {
+    "regex": "^(.+) can't be controlled by Computer Use\\. Browser Use is disabled by your organization's administrator\\.$",
+    "replacement": "计算机操作功能无法控制 $1。您的组织管理员已停用浏览器操作功能。"
+  },
+  {
+    "regex": "^(.+) can't be controlled by Computer Use\\. Set up Browser Use in Browser Settings to handle web pages\\.$",
+    "replacement": "计算机操作功能无法控制 $1。请在浏览器设置中配置浏览器操作功能以处理网页。"
+  },
+  {
+    "regex": "^(.+) can't be controlled by Computer Use\\. Browser Use isn't available to handle web pages right now\\.$",
+    "replacement": "计算机操作功能无法控制 $1。浏览器操作功能暂时无法处理网页。"
+  },
+  {
     "regex": "^Select Sidebar Item ([1-9])$",
     "replacement": "选择侧栏第 $1 项"
   },
@@ -38,6 +430,10 @@
   {
     "regex": "^Worktree from (.+?), and reuse (.+)$",
     "replacement": "从 $1 创建工作树，并复用 $2"
+  },
+  {
+    "regex": "^Worktree from (.+)$",
+    "replacement": "从 $1 创建工作树"
   },
   {
     "regex": "^(\\d+) on for this conversation$",
@@ -676,7 +1072,7 @@
     "replacement": "项目内"
   },
   {
-    "regex": "^Updated\\s+(.*)$",
+    "regex": "^Updated\\s+((?:.{1,48}, )?[^\\d,]{0,8}\\d{1,2}[:.：]\\d{2}(?:\\s*[^\\d,]{1,8})?)$",
     "replacement": "更新于 $1"
   },
   {
@@ -1408,7 +1804,7 @@
     "replacement": "播放倍速 $1x"
   },
   {
-    "regex": "^Zoom (\\d+)%, reset to fit$",
+    "regex": "^Zoom (\\d+(?:[.,]\\d+)?)%, reset to fit$",
     "replacement": "缩放 $1%，点击重置为适应屏幕"
   },
   {

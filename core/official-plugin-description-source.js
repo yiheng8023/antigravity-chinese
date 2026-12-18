@@ -116,7 +116,13 @@ function installOfficialPluginDescriptionSourceCheck(descriptions) {
     const source = event.detail;
     if (typeof source !== 'string' || !Object.hasOwn(descriptions, source) || !el.matches) return;
     // Only the decision crosses Electron's context isolation.
-    if (hasVerifiedPluginDescription(el, source, descriptions[source])) event.preventDefault();
+    const entry = descriptions[source];
+    // Regional listings can have identical copy. Check every field against
+    // the same ID, never the name of one region and the origin of another.
+    const verified = Array.isArray(entry.plugin)
+      ? entry.plugin.some(plugin => hasVerifiedPluginDescription(el, source, { ...entry, plugin }))
+      : hasVerifiedPluginDescription(el, source, entry);
+    if (verified) event.preventDefault();
   }, true);
 }
 

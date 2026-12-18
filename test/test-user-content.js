@@ -3289,6 +3289,35 @@ test('reviewed partner summaries cover both catalog revisions without translatin
   }
 });
 
+test('2.42 shared partner copy requires one consistent regional ID, origin and full description', async t => {
+  const text = 'Search patent publications and non-patent literature, check patent status, and look up patent law and standards with Solve Intelligence.';
+  const translated = '使用 Solve Intelligence 检索专利公开文献和非专利文献，查询专利状态、专利法规和标准。';
+  const partners = 'antigravity-plugins-partners';
+  const samples = [
+    ['solve-us', 'solve-us', partners, text, translated],
+    ['solve-eu', 'solve-eu', partners, text, translated],
+    ['solve-us', 'solve-eu', partners, text, text],
+    ['solve-us', 'solve-us', 'antigravity-plugins-official', text, text],
+    ['solve-eu', null, null, text, text],
+    ['other', 'other', partners, text, text],
+    ['solve-us', 'solve-us', partners, text + ' Extra', text + ' Extra']
+  ];
+  const { document } = await fixture(t, `<div data-testid="project-customizations-content">
+    <div data-testid="workspace-customizations-view">${samples.map(() =>
+      '<div class="text-sm text-muted-foreground line-clamp-2 mt-1"></div>').join('')}</div></div>`, {
+    pluginDescriptions: true,
+    beforeStart(doc) {
+      doc.querySelectorAll('.line-clamp-2').forEach((el, index) => {
+        const [name, id, marketplace, source] = samples[index];
+        el.textContent = source;
+        const installedFrom = id ? { marketplace, id: marketplace + '/plugin/' + id } : undefined;
+        el.__reactFiber$fixture = pluginDescriptionFiber(el, name, { installedFrom }).fiber;
+      });
+    }
+  });
+  document.querySelectorAll('.line-clamp-2').forEach((el, i) => assert.equal(el.textContent, samples[i][4]));
+});
+
 test('official description translation follows the committed renderer and restores when moved into user content', async t => {
   const source = 'Read, draft, and edit docs.';
   let official, local;
@@ -3740,6 +3769,466 @@ for (const [host, options] of [
   ['desktop', { desktopBundle: true, url: 'http://127.0.0.1:1500/' }],
   ['VS Code Webview', { webview: true, url: 'http://127.0.0.1:5168/' }]
 ]) {
+  test('2.42 file and action confirmation labels leave filenames and receipt values untouched on ' + host, async t => {
+    const { document } = await fixture(t, `
+      <div data-testid="agent-response">
+        <div data-testid="inline-permission-card" data-permission-action="browser_upload">
+          <dl data-testid="permission-upload-details">
+            <dt>Files</dt><dd>
+              <span data-testid="permission-upload-file-label" title="Settings"><span data-testid="permission-upload-file-stem">Settings</span></span>
+              <span data-testid="permission-upload-file-path" title="Import"><span>New</span></span>
+              <span data-testid="permission-upload-scroll-hint">Scroll to view more files</span>
+            </dd>
+            <dt>To</dt><dd>Settings</dd>
+          </dl>
+        </div>
+      </div>
+      <div data-testid="computer-confirmation-card" data-permission-surface="outlined">
+        <span class="font-semibold text-foreground leading-snug break-words">Send in Settings</span>
+        <dl><dt>Control</dt><dd>Settings</dd><dt>In</dt><dd>Native audio dictation</dd>
+          <dt>Message</dt><dd>Update all</dd></dl>
+        <div data-testid="computer-confirmation-agent">Agent note: Settings</div>
+      </div>
+      <span data-testid="computer-app-policy"><span class="truncate text-compact text-foreground">Settings</span>
+        <span data-testid="computer-app-policy-path" dir="ltr"><bdi>Settings</bdi></span>
+        <span data-testid="computer-app-policy-signer">Signed by Settings</span></span>
+      <div data-testid="user-input-step"><span data-testid="computer-app-policy-signer">Signed by Settings</span></div>`, options);
+    const get = id => document.querySelector('[data-testid="' + id + '"]');
+    assert.deepEqual([...document.querySelectorAll('dt')].map(el => el.textContent), ['文件', '目标', '控件', '位于', '消息']);
+    assert.equal(get('permission-upload-file-label').title, 'Settings');
+    assert.equal(get('permission-upload-file-stem').textContent, 'Settings');
+    assert.equal(get('permission-upload-file-path').textContent, 'New');
+    assert.equal(get('permission-upload-scroll-hint').textContent, '滚动查看更多文件');
+    assert.deepEqual([...document.querySelectorAll('dd')].slice(1).map(el => el.textContent),
+      ['Settings', 'Settings', 'Native audio dictation', 'Update all']);
+    assert.equal(get('computer-confirmation-card').firstElementChild.textContent, '在 Settings 中发送');
+    assert.equal(get('computer-confirmation-agent').textContent, '智能体备注：Settings');
+    assert.equal(get('computer-app-policy').firstElementChild.textContent, 'Settings');
+    assert.equal(get('computer-app-policy-path').textContent, 'Settings');
+    assert.equal(get('computer-app-policy-signer').textContent, '签名者：Settings');
+    assert.equal(get('user-input-step').textContent, 'Signed by Settings');
+  });
+
+  test('2.42 cost controls and activity summaries preserve prices, window names and intents on ' + host, async t => {
+    const { window, document } = await fixture(t, `
+      <button data-tooltip-id="cost" aria-label="Cost summary: Turn: 1.2K/93 $0.033 · Tot: 1.0M/124 $2.00"></button>
+      <div class="flex flex-col gap-1.5 font-mono text-[11px]">
+        <span class="font-semibold flex items-center">Grand Total ($2.0000)</span>
+        <div class="grid gap-x-3 pl-2 text-secondary-foreground"><span>Input:</span><span>Thinking:</span><span>Generations:</span></div>
+        <div class="relative group/cost-tooltip"><span class="font-medium block mb-0.5" id="model">Settings <span class="font-normal opacity-70">· estimated</span></span>
+          <div id="rate">Input: <span class="tabular-nums">~$0.12</span> / 1M tokens</div>
+        </div>
+      </div>
+      <span data-testid="computer-subagent-label">Using computer · 2 apps · Settings (12s)</span>
+      <button data-testid="computer-live-window-tab" data-tab-kind="live" role="tab" title="Settings" aria-label="Settings, live"><span class="truncate">Settings</span></button>
+      <span>Input</span><pre>Turn: 1.2K/93 $0.033</pre>`, options);
+    const get = s => document.querySelector(s);
+    assert.equal(get('button').getAttribute('aria-label'), '费用摘要：本轮：1.2K/93 $0.033 · 总计：1.0M/124 $2.00');
+    assert.equal(get('.font-semibold').textContent, '总计 ($2.0000)');
+    assert.deepEqual([...document.querySelectorAll('.grid span')].map(e => e.textContent), ['输入：', '思考：', '生成次数：']);
+    assert.equal(get('#rate').textContent, '输入： ~$0.12 / 百万 Token');
+    assert.equal(get('#model').textContent, 'Settings · 估算');
+    const price = get('#rate span');
+    price.firstChild.nodeValue = '$1.00';
+    const summary = get('[data-testid="computer-subagent-label"]');
+    assert.equal(summary.textContent, '正在使用计算机 · 2 个应用 · Settings（12 秒）');
+    summary.firstChild.nodeValue = 'Using computer · Thinking (14s)…';
+    await settle(window);
+    assert.equal(summary.textContent, '正在使用计算机 · 思考中（14 秒）…');
+    assert.equal(get('#rate').textContent, '输入： $1.00 / 百万 Token');
+    assert.equal(get('#rate span'), price);
+    assert.equal(get('[role="tab"]').getAttribute('aria-label'), 'Settings，实时');
+    assert.equal(get('[role="tab"]').title, 'Settings');
+    assert.equal(get('[role="tab"]').textContent, 'Settings');
+    assert.equal(get('button + span').textContent, 'Input');
+    assert.equal(get('pre').textContent, 'Turn: 1.2K/93 $0.033');
+  });
+
+  test('2.42 media, permission, MCP and project labels preserve authored values on ' + host, async t => {
+    const { document } = await fixture(t, `
+      <div data-testid="zoomable-media-viewport">
+        <div data-testid="media-viewport-toolbar">
+          <button data-testid="media-mode-annotate">Annotate</button><button data-testid="media-mode-pan">Pan</button>
+          <button data-testid="media-toggle-checkerboard" aria-label="Toggle checkerboard background">Grid</button>
+          <button data-testid="media-zoom-fit">Fit</button>
+        </div>
+        <button data-testid="media-zoom-reset" aria-label="Zoom 125%, reset to fit"></button>
+      </div>
+      <div class="md-image-strip" data-testid="image-strip" data-layout="row">
+        <button data-media-kind="image" data-testid="image-strip-tile" aria-label="Open image 1 of 3, Settings, 2 more" title="Settings">
+          <span class="absolute inset-0 font-semibold">+2</span>
+        </button>
+      </div>
+      <span data-testid="compact-media-caption">Retry</span>
+      <div data-testid="agent-message"><button data-testid="mcp-elicitation-arguments-toggle" aria-label="Show tool arguments"><span>Show tool arguments</span></button>
+        <p>Show tool arguments</p><pre>Show tool arguments</pre></div>
+      <span class="inline-block">Also saved in <button data-testid="credentials-project-links-raw_secret">Settings</button></span>
+      <span data-testid="credentials-project-links-raw_secret-option-sample" class="truncate">Import (archived)</span>
+      <span class="inline-block">Also saved in <button data-testid="credentials-project-links-network_secret"><span class="underline">2 projects</span></button></span>
+      <button data-testid="computer-app-policy-never">Never allow Settings</button>
+      <div class="markdown-body"><button data-testid="media-mode-annotate">Annotate</button></div>
+      <div data-testid="user-input-step">Grid</div>`, options);
+    const get = id => document.querySelector('[data-testid="' + id + '"]');
+    assert.deepEqual([...get('media-viewport-toolbar').children].map(el => el.textContent), ['标注', '平移', '网格', '适应窗口']);
+    assert.equal(get('media-toggle-checkerboard').getAttribute('aria-label'), '切换棋盘格背景');
+    assert.equal(get('media-zoom-reset').getAttribute('aria-label'), '缩放 125%，点击重置为适应屏幕');
+    assert.equal(get('image-strip-tile').getAttribute('aria-label'), '打开第 1 张图片（共 3 张），Settings，另有 2 项');
+    assert.equal(get('image-strip-tile').title, 'Settings');
+    assert.equal(get('compact-media-caption').textContent, 'Retry');
+    assert.equal(get('mcp-elicitation-arguments-toggle').getAttribute('aria-label'), '显示工具参数');
+    assert.equal(get('mcp-elicitation-arguments-toggle').textContent, '显示工具参数');
+    assert.equal(get('agent-message').querySelector('p').textContent, 'Show tool arguments');
+    assert.equal(get('agent-message').querySelector('pre').textContent, 'Show tool arguments');
+    assert.equal(get('credentials-project-links-raw_secret').parentElement.textContent, '还保存在 Settings');
+    assert.equal(get('credentials-project-links-raw_secret-option-sample').textContent, 'Import (archived)');
+    assert.equal(get('credentials-project-links-network_secret').parentElement.textContent, '还保存在 2 个项目');
+    assert.equal(get('computer-app-policy-never').textContent, '始终禁止 Settings');
+    assert.equal(document.querySelector('.markdown-body').textContent, 'Annotate');
+    assert.equal(get('user-input-step').textContent, 'Grid');
+  });
+
+  test('2.42 mixed language controls survive repeated locale changes on ' + host, async t => {
+    const samples = require('./fixtures/app-2.42.0-ui.json').mixedSamples;
+    function render(doc, locale) {
+      doc.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en';
+      for (const [id, sample] of Object.entries(samples)) {
+        const el = doc.getElementById(id);
+        const value = (sample.rendered || sample)[locale];
+        if (id === 'reset') el.setAttribute('aria-label', value);
+        else if (el.firstChild) el.firstChild.data = value;
+        else el.textContent = value;
+      }
+    }
+    const { document, window } = await fixture(t, `
+      <section class="settings-modal-container">
+        <h2 class="uppercase tracking-wider text-muted-foreground" id="setting"></h2>
+        <button data-testid="settings-nav-item-Import"><span id="section"></span></button>
+        <div id="language"></div><div id="dictation"></div><div id="voice"></div><button id="pair"></button>
+      </section>
+      <div data-testid="plugin-updates-row" data-plugin-name="Updated">
+        <span class="text-compact font-normal text-foreground truncate">Updated</span>
+        <span class="text-success select-none" id="plugin"></span><button id="review"></button>
+      </div>
+      <div data-testid="computer-confirmation-card" data-permission-surface="outlined">
+        <dl><dt id="control"></dt><dd>Import</dd></dl>
+      </div>
+      <button data-testid="media-zoom-reset" id="reset"></button><span id="attachment"></span>
+      <div data-testid="user-input-step">Pair a new device</div>`,
+    { ...options, beforeStart: doc => render(doc, 'en') });
+    for (const locale of ['en', 'zh', 'en']) {
+      render(document, locale);
+      await settle(window);
+      const get = id => document.getElementById(id);
+      const labels = {
+        setting: '系统', section: '导入', language: '应用界面的显示语言',
+        dictation: locale === 'zh' ? '语音输入' : '听写', voice: '原生音频听写', pair: '配对新设备',
+        plugin: '已更新', review: '待审查', control: '控件',
+        attachment: locale === 'zh' ? '已达到 3 个附件的上限' : '附件数量已达上限（3 个）'
+      };
+      for (const [id, label] of Object.entries(labels)) {
+        assert.equal(get(id).textContent, label, locale + ' ' + id);
+      }
+      assert.equal(get('reset').getAttribute('aria-label'), '缩放 150%，点击重置为适应屏幕');
+      assert.equal(get('plugin').previousElementSibling.textContent, 'Updated');
+      assert.equal(document.querySelector('dd').textContent, 'Import');
+      assert.equal(document.querySelector('[data-testid="user-input-step"]').textContent, 'Pair a new device');
+    }
+  });
+
+  test('2.42 snooze presets, notifications and badges preserve titles on ' + host, async t => {
+    const { document, window } = await fixture(t, `
+      <div data-testid="conversation-row-sidebar">
+        <a href="#title" role="button"><span>Tomorrow</span></a>
+        <span data-testid="conversation-snooze-badge" class="tabular-nums"><i></i>3h</span>
+        <button data-testid="conversation-unsnooze-button" aria-label="Wake now"></button>
+      </div>
+      <div data-testid="conversation-snooze-preset-next_week"><span>Next week</span><span>Mon 9:00 AM</span></div>
+      <div data-testid="conversation-snooze-menu-one_hour"><span>In 1 hour</span></div>
+      <div data-testid="toast-notification" data-notification-tag="snooze-conversation-42">
+        <span>Snoozed "Settings"</span><span class="whitespace-pre-line">Waking in 3 hours.</span>
+      </div>
+      <aside>Snoozed "Settings"</aside><code>Mon 9:00 AM</code>
+      <p class="text-foreground break-words">Move this conversation to "Inbox"?</p>
+      <div><button data-testid="confirm-move-conversation-project">Move</button></div>
+      <div data-testid="toast-notification" data-notification-tag="resolve-conversation-1"><span>Resolved "Snooze"</span></div>
+      <div data-testid="user-input-step"><span data-testid="conversation-snooze-badge" class="tabular-nums">3h</span>Set up my environment</div>
+      <button>Set up Google Drive</button><p>Set up my environment</p>`, options);
+    const byId = id => document.querySelector('[data-testid="' + id + '"]');
+    const badge = byId('conversation-snooze-badge');
+    const toast = byId('toast-notification');
+    assert.equal(badge.lastChild.data, '3 小时');
+    assert.equal(document.querySelector('a').textContent, 'Tomorrow');
+    assert.equal(byId('conversation-unsnooze-button').getAttribute('aria-label'), '立即唤醒');
+    assert.deepEqual([...byId('conversation-snooze-preset-next_week').children].map(el => el.textContent), ['下周', '周一 9:00']);
+    assert.equal(byId('conversation-snooze-menu-one_hour').textContent, '1 小时后');
+    assert.equal(toast.firstElementChild.textContent, '已延后“Settings”');
+    assert.equal(toast.lastElementChild.textContent, '将在 3 小时后唤醒。');
+    assert.equal(document.querySelector('aside').textContent, 'Snoozed "Settings"');
+    assert.equal(document.querySelector('aside + code').textContent, 'Mon 9:00 AM');
+    assert.equal(document.querySelector('p.break-words').textContent, '要将此会话移至“Inbox”吗？');
+    assert.equal(byId('confirm-move-conversation-project').textContent, '移动');
+    assert.equal(document.querySelector('[data-notification-tag^="resolve-conversation-"]').textContent, '已将“Snooze”标为已解决');
+    assert.equal(byId('user-input-step').textContent, '3hSet up my environment');
+    assert.equal(document.querySelector('body > button').textContent, '设置 Google Drive');
+    assert.equal(document.querySelector('button + p').textContent, '设置我的环境');
+    badge.lastChild.data = '45m';
+    toast.lastElementChild.textContent = 'Until Mon 9:00 AM.';
+    await settle(window);
+    assert.equal(badge.lastChild.data, '45 分钟');
+    assert.equal(toast.lastElementChild.textContent, '延后至周一 9:00。');
+    for (const [raw, expected] of [['Mon', '周一'], ['Jan 1', '1 月 1 日'], ['Tomorrow', '明天'], ['Now', '现在']]) {
+      badge.lastChild.data = raw;
+      await settle(window);
+      assert.equal(badge.lastChild.data, expected);
+    }
+    document.querySelector('aside').append(badge);
+    await settle(window);
+    assert.equal(badge.lastChild.data, 'Now');
+  });
+
+  test('2.42 media preview labels use the visible overflow count, never the caption, on ' + host, async t => {
+    const { document, window } = await fixture(t, `
+      <div data-testid="agent-response"><div data-markdown-root class="markdown-body">
+        <div class="md-image-strip" data-testid="image-strip" data-layout="row">
+          <button id="count" data-testid="image-strip-tile" data-media-kind="image" aria-label="Open image 3 of 5, 2 more">
+            <span class="absolute inset-0 font-semibold">+2</span>
+          </button>
+          <button id="literal" data-testid="image-strip-tile" data-media-kind="image" aria-label="Open image 1 of 2, Notes, 2 more"></button>
+          <button data-testid="compact-media-show-more">Show 2 more</button>
+        </div>
+        <div class="md-image-strip" data-testid="media-link-preview-strip" data-layout="row">
+          <a id="preview" data-testid="media-link-preview-tile" data-media-kind="video" aria-label="Open video preview 1 of 2, Settings" title="Settings" href="#Settings"></a>
+          <button data-testid="media-link-preview-tile" data-media-kind="video" aria-label="Open image preview 2 of 2"></button>
+        </div>
+        <button data-testid="media-link-preview-tile" data-media-kind="image" aria-label="Open image preview 1 of 2"></button>
+        <p>Open image 3 of 5, 2 more</p>
+      </div></div>
+      <div data-testid="user-input-step"></div>`, options);
+    const get = id => document.getElementById(id);
+    const label = id => get(id).getAttribute('aria-label');
+    assert.equal(label('count'), '打开第 3 张图片（共 5 张），另有 2 项');
+    assert.equal(label('literal'), '打开第 1 张图片（共 2 张），Notes, 2 more');
+    assert.equal(document.querySelector('[data-testid="compact-media-show-more"]').textContent, '再显示 2 项');
+    assert.equal(label('preview'), '打开第 1 个视频预览（共 2 个），Settings');
+    assert.equal(get('preview').title, 'Settings');
+    assert.equal(get('preview').getAttribute('href'), '#Settings');
+    assert.equal(get('preview').nextElementSibling.getAttribute('aria-label'), 'Open image preview 2 of 2');
+    assert.equal(document.querySelector('[data-markdown-root] > button').getAttribute('aria-label'), 'Open image preview 1 of 2');
+    assert.equal(document.querySelector('p').textContent, 'Open image 3 of 5, 2 more');
+    document.querySelector('[data-testid="user-input-step"]').append(get('count').parentNode, get('preview').parentNode);
+    await settle(window);
+    assert.equal(label('count'), 'Open image 3 of 5, 2 more');
+    assert.equal(label('preview'), 'Open video preview 1 of 2, Settings');
+    assert.equal(document.querySelector('[data-testid="compact-media-show-more"]').textContent, 'Show 2 more');
+  });
+
+  test('2.42 accessibility labels localize actions without renaming resources on ' + host, async t => {
+    const { document, window } = await fixture(t, `
+      <div data-testid="pinned-section-header"><button id="pinned" aria-label="Pinned Actions"></button></div>
+      <nav aria-label="Breadcrumb"><ol>
+        <li><a href="/settings" data-testid="breadcrumb-segment" aria-label="Project: Settings" aria-describedby="hint">Settings</a>
+          <span hidden id="hint">Opens the New Conversation screen for this project</span></li>
+        <li><a href="/workspace" data-testid="breadcrumb-segment" aria-label="Workspace: New">New</a></li>
+        <li><span role="button" data-testid="breadcrumb-segment" aria-label="Conversation: New: Settings" aria-describedby="rename"><span title="Settings">New: Settings</span></span>
+          <span hidden id="rename">Edits the conversation title</span></li>
+        <li><a href="/x" data-testid="breadcrumb-segment" aria-label="Project: Settings">Project: Settings</a></li>
+      </ol></nav>
+      <div data-testid="customization-card" data-card-name="Settings">
+        <div class="font-medium text-foreground truncate">Settings</div>
+        <button id="install" aria-label="Install Settings"></button>
+        <button id="other" aria-label="Install Google Drive"></button>
+      </div>
+      <button id="plain" aria-label="Pinned Actions">Install Settings</button>
+      <button id="updater" aria-label="Install Update"></button>
+      <div data-testid="customization-card" data-card-name="Update">
+        <button id="name" aria-label="Install Update"></button>
+      </div>
+      <section id="reused"></section>
+      <div data-testid="user-input-step"><div data-markdown-root></div></div>`, options);
+    const get = id => document.getElementById(id);
+    const label = el => el.getAttribute('aria-label');
+    const nav = document.querySelector('nav');
+    const crumbs = [...nav.querySelectorAll('[data-testid="breadcrumb-segment"]')];
+    assert.equal(label(get('pinned')), '置顶会话操作');
+    assert.equal(label(nav), '导航路径');
+    assert.deepEqual(crumbs.map(label), ['项目：Settings', '工作区：New', '会话：New: Settings', 'Project: Settings']);
+    assert.deepEqual(crumbs.map(el => el.textContent), ['Settings', 'New', 'New: Settings', 'Project: Settings']);
+    assert.equal(crumbs[2].firstChild.title, 'Settings');
+    assert.equal(get('hint').textContent, '打开此项目的新建会话界面');
+    assert.equal(get('rename').textContent, '编辑会话标题');
+    assert.equal(label(get('install')), '安装 Settings');
+    assert.equal(label(get('other')), 'Install Google Drive');
+    assert.equal(label(get('plain')), 'Pinned Actions');
+    assert.equal(get('plain').textContent, 'Install Settings');
+    assert.equal(label(get('name')), '安装 Update');
+    assert.equal(label(get('updater')), '安装更新');
+    get('reused').append(get('updater'), get('name'), get('pinned'));
+    const card = get('install').parentElement;
+    card.dataset.cardName = 'Google Drive';
+    crumbs[0].textContent = '中文项目';
+    crumbs[0].setAttribute('aria-label', 'Project: 中文项目');
+    await settle(window);
+    assert.equal(label(crumbs[0]), '项目：中文项目');
+    assert.equal(label(get('install')), 'Install Settings');
+    assert.equal(label(get('other')), '安装 Google Drive');
+    assert.equal(label(get('updater')), '安装更新');
+    assert.equal(label(get('name')), '安装更新');
+    assert.equal(label(get('pinned')), 'Pinned Actions');
+    document.querySelector('[data-markdown-root]').append(nav, card, get('reused'));
+    await settle(window);
+    assert.equal(label(nav), 'Breadcrumb');
+    assert.equal(label(crumbs[0]), 'Project: 中文项目');
+    assert.equal(get('rename').textContent, 'Edits the conversation title');
+    assert.equal(label(get('pinned')), 'Pinned Actions');
+    assert.equal(label(get('other')), 'Install Google Drive');
+  });
+
+  test('2.42 composer labels and hidden context leave the editable value alone on ' + host, async t => {
+    const { document, window } = await fixture(t, `
+      <div id="composer">
+        <div class="cursor-text overflow-x-hidden overflow-y-auto leading-6" role="combobox" aria-autocomplete="list" contenteditable="true" data-lexical-editor="true"
+          aria-label="Message input" aria-describedby="context">Conversation: Settings</div>
+        <span id="context" data-find-ignore="true">Conversation: Settings: New</span>
+        <p data-lexical-placeholder="true" class="leading-6 text-foreground">Message input</p>
+      </div>
+      <div id="menu" role="listbox" aria-label="Typeahead menu" style="position:absolute;display:block"></div>
+      <div id="otherMenu" role="listbox" aria-label="Typeahead menu"></div>
+      <div id="otherEditor" role="combobox" contenteditable="true" data-lexical-editor="true"
+        aria-label="Message input" aria-describedby="other">Conversation: Settings</div>
+      <span id="other" data-find-ignore="true">Conversation: Settings</span>
+      <div data-testid="user-input-step"></div>`, options);
+    const get = id => document.getElementById(id);
+    const label = el => el.getAttribute('aria-label');
+    const editor = get('composer').firstElementChild;
+    assert.equal(label(editor), '消息输入框');
+    assert.equal(editor.textContent, 'Conversation: Settings');
+    assert.equal(get('context').textContent, '会话：Settings: New');
+    assert.equal(label(get('menu')), '自动补全菜单');
+    assert.equal(label(get('otherMenu')), 'Typeahead menu');
+    assert.equal(label(get('otherEditor')), 'Message input');
+    assert.equal(get('other').textContent, 'Conversation: Settings');
+    get('context').textContent = 'Conversation: 中文会话';
+    await settle(window);
+    assert.equal(get('context').textContent, '会话：中文会话');
+    document.querySelector('[data-testid="user-input-step"]').append(get('composer'), get('menu'));
+    await settle(window);
+    assert.equal(label(editor), 'Message input');
+    assert.equal(editor.textContent, 'Conversation: Settings');
+    assert.equal(get('context').textContent, 'Conversation: 中文会话');
+    assert.equal(label(get('menu')), 'Typeahead menu');
+  });
+
+  test('2.42 settings and pairing distinguish controls from names and input values on ' + host, async t => {
+    const { document, window } = await fixture(t, `
+      <section class="settings-modal-container">
+        <h2 class="uppercase tracking-wider text-muted-foreground">System</h2>
+        <button data-testid="settings-nav-item-Import"><span>Import</span></button>
+        <h2 class="font-medium truncate text-foreground flex-1">Import</h2>
+        <div>Display language for the application interface</div>
+        <button>System</button>
+        <div data-testid="custom-mcp-server-form">
+          <input value="Settings" aria-label="Header 1 name" placeholder="Header name">
+          <input value="System" aria-label="Header 1 value" placeholder="Value">
+          <button aria-label="Remove header 1"></button>
+        </div>
+      </section>
+      <div data-testid="rc-pairing-modal"><span data-testid="rc-pairing-code-expiry">Expires in 2:34</span></div>
+      <li data-testid="rc-device-row-test">
+        <span class="truncate text-compact font-medium text-foreground">Settings</span>
+        <span class="truncate text-sm text-muted-foreground">abc · Connected 3 mins ago</span>
+        <button data-testid="rc-unpair-test" aria-label="Unpair Settings (abc)">Unpair</button>
+      </li>
+      <aside>Import</aside><input placeholder="Value" aria-label="Header 1 name">
+      <pre>Display language for the application interface</pre>
+      <div data-testid="user-input-step">Native audio dictation</div>`, options);
+    const get = selector => document.querySelector(selector);
+    assert.deepEqual([...document.querySelectorAll('section > h2, section > div, section > button')]
+      .slice(0, 5).map(el => el.textContent), ['系统', '导入', '导入', '应用界面的显示语言', '跟随系统']);
+    const fields = [...document.querySelectorAll('section input')];
+    assert.deepEqual(fields.map(el => [el.getAttribute('aria-label'), el.placeholder, el.value]),
+      [['第 1 个请求头的名称', '请求头名称', 'Settings'], ['第 1 个请求头的值', '值', 'System']]);
+    assert.equal(get('section div button').getAttribute('aria-label'), '移除第 1 个请求头');
+    const expiry = get('[data-testid="rc-pairing-code-expiry"]');
+    assert.equal(expiry.textContent, '2:34 后过期');
+    expiry.firstChild.nodeValue = 'Expires in 2:33';
+    get('li span + span').firstChild.nodeValue = 'abc · Connected 1 hr ago';
+    await settle(window);
+    assert.equal(expiry.textContent, '2:33 后过期');
+    assert.equal(get('li span').textContent, 'Settings');
+    assert.equal(get('li span + span').textContent, 'abc · 1 小时前连接');
+    assert.equal(get('li button').getAttribute('aria-label'), '取消与 Settings (abc) 的配对');
+    assert.equal(get('aside').textContent, 'Import');
+    assert.equal(get('aside + input').placeholder, 'Value');
+    assert.equal(get('aside + input').getAttribute('aria-label'), 'Header 1 name');
+    assert.equal(get('pre').textContent, 'Display language for the application interface');
+    assert.equal(get('[data-testid="user-input-step"]').textContent, 'Native audio dictation');
+  });
+
+  test('2.42 plugin updates distinguish bundle changes, plugin names and timestamps on ' + host, async t => {
+    const { document, window } = await fixture(t, `
+      <button data-testid="plugin-updates-trigger" aria-label="2 plugin updates available"></button>
+      <div data-testid="plugin-updates-popover">
+        <div data-testid="plugin-updates-row" data-plugin-name="Settings">
+          <span class="text-compact font-normal text-foreground truncate">Settings</span>
+          <span class="text-sm text-muted-foreground tabular-nums truncate">+1 added · 2 removed</span>
+          <span class="text-sm leading-tight truncate">Updated in Settings</span>
+          <button aria-label="Review setup for Settings">Review</button>
+          <span class="text-success select-none">Updated</span>
+        </div>
+        <div data-testid="plugin-auto-updates-row" data-plugin-name="Updated in Settings">
+          <span class="text-compact font-normal text-foreground truncate">Updated in Settings</span>
+          <span class="text-sm text-muted-foreground truncate">Removed with update in Settings</span>
+        </div>
+      </div>
+      <div id="a11y-live-announcer"><div id="a11y-live-announcer-polite">Updated Settings to 2.0</div></div>
+      <p>Updated 12:41 PM</p><p>Updated Dec 18, 14:00</p><p>Updated summary</p>
+      <div class="markdown-body">2 plugin updates available</div>`, options);
+    const row = document.querySelector('[data-testid="plugin-updates-row"]');
+    assert.equal(document.querySelector('button').getAttribute('aria-label'), '有 2 个插件可更新');
+    assert.deepEqual([...row.querySelectorAll('span')].map(el => el.textContent),
+      ['Settings', '新增 1 个 · 移除 2 个', '已在组合包 Settings 中更新', '已更新']);
+    assert.equal(row.querySelector('button').getAttribute('aria-label'), '审查 Settings 的设置');
+    assert.equal(row.nextElementSibling.firstElementChild.textContent, 'Updated in Settings');
+    assert.equal(row.nextElementSibling.lastElementChild.textContent, '随组合包 Settings 更新而移除');
+    const announce = document.getElementById('a11y-live-announcer-polite');
+    assert.equal(announce.textContent, '已将 Settings 更新至 2.0');
+    announce.textContent = 'Updated 2 plugins; 1 paused to review changes';
+    row.querySelector('button').setAttribute('aria-label', 'Update Other');
+    await settle(window);
+    assert.equal(announce.textContent, '已更新 2 个插件，其中 1 个已暂停，等待审查更改');
+    assert.equal(row.querySelector('button').getAttribute('aria-label'), 'Update Other');
+    assert.deepEqual([...document.querySelectorAll('p')].map(el => el.textContent),
+      ['更新于 12:41 下午', '更新于 Dec 18, 14:00', 'Updated summary']);
+    assert.equal(document.querySelector('.markdown-body').textContent, '2 plugin updates available');
+  });
+
+  test('2.42 automation cards localize only verified actions inside the response on ' + host, async t => {
+    const card = `<div class="md-block-card" data-testid="chat-automation-card" data-sidecar-id="sample">
+      <span><button data-testid="chat-automation-card-open" aria-label="Open Settings automation details">Settings</button>
+      <span>Always on · Settings</span></span>
+      <span><button data-testid="chat-automation-card-enable" aria-label="Enable Settings"><span>Enable</span></button></span>
+    </div>`;
+    const { window, document } = await fixture(t, `
+      <div data-testid="planner-response-text"><div data-markdown-root class="prose">${card}<p>Enable</p></div></div>
+      <div data-testid="user-input-step">${card}</div><pre><code>${card}</code></pre>
+      <div contenteditable="true">${card}</div>${card.replace('data-sidecar-id','data-other-id')}`, options);
+    const [open, enable, ...protectedControls] = document.querySelectorAll('button');
+    assert.equal(open.textContent, 'Settings');
+    assert.equal(open.getAttribute('aria-label'), '打开自动化“Settings”的详情');
+    assert.equal(open.nextElementSibling.textContent, 'Always on · Settings');
+    assert.equal(enable.textContent, '启用');
+    assert.equal(enable.getAttribute('aria-label'), '启用 Settings');
+    assert.equal(document.querySelector('p').textContent, 'Enable');
+    for (const [i, el] of protectedControls.entries()) {
+      assert.equal(el.textContent, i % 2 ? 'Enable' : 'Settings');
+      assert.equal(el.getAttribute('aria-label'), i % 2 ? 'Enable Settings' : 'Open Settings automation details');
+    }
+    enable.setAttribute('aria-label', 'Enable Something else');
+    await settle(window);
+    assert.equal(enable.textContent, 'Enable');
+    assert.equal(enable.getAttribute('aria-label'), 'Enable Something else');
+  });
+
   for (const [initial, next, scenario] of [['en', 'zh', 'late native Chinese'], ['zh', 'en', 'English fallback']]) {
     test('2.41 mixed language ' + host + ' handles ' + scenario + ' on reused controls', async t => {
       const { window, document } = await fixture(t, `

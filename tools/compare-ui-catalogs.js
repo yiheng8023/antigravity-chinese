@@ -20,13 +20,28 @@ function markers(text) {
   return fields.sort();
 }
 
+// In App 2.42 the native catalog spells out 1 for some exact-count arms.
+// Account for that literal in the comparison only. Do not relax the project's
+// markers, other plural arms, nested patterns or locale-dependent "one".
+function nativeMarkers(english, chinese) {
+  const pair = /^\{\s*\w+\s*,\s*plural\s*,\s*=1\s*\{([^{}]*)\}\s*other\s*\{[^{}]*\}\s*\}$/;
+  const single = pair.exec(english)?.[1];
+  if (single && /^[^#\d]*#[^#\d]*$/.test(single)) {
+    const translated = pair.exec(chinese)?.[1];
+    if (translated && /^[^#\d]*1[^#\d]*$/.test(translated) && /(?:^|[\s（(])1(?=[\s）)]|$)/.test(translated)) {
+      chinese = chinese.replace(/(=1\s*\{[^{}]*?)1/, '$1#');
+    }
+  }
+  return markers(chinese);
+}
+
 function checkPlaceholders(en, zh, project) {
   const issues = [];
   if (!en) return issues;
   const original = markers(en.message);
   if (zh) {
     if (!isDeepStrictEqual(en.placeholders || {}, zh.placeholders || {})) issues.push('metadata');
-    if (!isDeepStrictEqual(original, markers(zh.message))) issues.push('markers');
+    if (!isDeepStrictEqual(original, nativeMarkers(en.message, zh.message))) issues.push('markers');
   }
   if (project && !isDeepStrictEqual(original, markers(project))) issues.push('project-markers');
   return issues;

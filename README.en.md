@@ -15,32 +15,27 @@
   <a href="README.md">简体中文</a> | <a href="README.en.md">English</a>
 </p>
 
-> [!IMPORTANT]
-> **Compatibility notice (2026-12-17)**
->
-> [Localization tool v3.3.74](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.74) targets **Antigravity Desktop 2.41.2**. If the interface reverts to English after updating, quit the app completely and reinstall the desktop patch. For 2.41.1 use [v3.3.73](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.73). For 2.40.1 use [v3.3.72](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.72).
+**v3.3.75** targets **Antigravity App 2.42.0 / VS Code extension 1.14.0**. It adds translations for settings navigation, dictation, device pairing, upload confirmations, media zoom and plugin updates. File, device and plugin names, argument values and conversation content stay in their original language.
 
-**v3.3.74** targets **Antigravity App 2.41.2 / VS Code extension 1.14.0**. On desktop it translates the Google Cloud Apps entry, connection card, Refresh tooltip and local computer label in the conversation sidebar. Deployed app names, projects and remote device names stay in their original language.
-
-Both clients include fixes for quota periods and countdowns, link loading messages and plugin suggestions in chat. See the [verification notes](docs/maintenance/antigravity-2.41.2.md) and [macOS update test instructions](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤).
+This release adds a three-way comparison of the English, Simplified Chinese and project translations, plus mixed-language tests for desktop and the VS Code Webview. The installation steps are unchanged. You can keep your current display language. See the [2.42.0 verification notes](docs/maintenance/antigravity-2.42.0.md) and [macOS update test instructions](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤).
 
 This community project provides local Chinese patches, backup and restore for the desktop app and VS Code extension, plus an optional Chinese interaction plugin. Verified summaries from the Google and partner catalogs use the same translation in Featured, Marketplace, Installed, plugin details, and settings. Plugin names, publisher-authored command and skill instructions, custom content, and unmatched fields retain their original text. See the [2.35.0 maintenance record](docs/maintenance/antigravity-2.35.0.md) for UI and installation coverage and the [Linux portable installation record](docs/maintenance/linux-portable-install.md) for portable path support.
 
 **Human review and installation scope.** Maintainers review translations in the context of each control and record why some text stays unchanged. The catalog audit reads the original files without changing them. The desktop patch backs up and repacks the local `app.asar` with changes to UI scripts. The VS Code patch changes the local extension manifest and entry point and uses a local proxy to load the Webview translation script. Read [Scope and terms of use](#scope-and-terms-of-use) before installing.
 
-VS Code extension updates overwrite the local patch. After an extension update, rerun `node cli.js install:vscode` and reload the VS Code window.
+If the desktop interface reverts to English after an update, save your work, quit the app completely and reinstall the desktop patch. After a VS Code extension update, rerun `node cli.js install:vscode` and reload the VS Code window.
 
 ## Support and verification
 
 | Surface | Implementation | Verified scope |
 | --- | --- | --- |
-| Antigravity App | ASAR preload, native menu/dialog text, versioned backup and restore | On Windows x64 with 2.41.2 we checked the original frontend, installation, reinstallation, restore and the Apps page before connecting Google Cloud. See the portable installation record for Linux x64 2.33.0. |
+| Antigravity App | ASAR preload, native menu/dialog text, versioned backup and restore | On Windows x64 with 2.42.0 we checked the original frontend, both language catalogs, installation, reinstallation and restore. See the portable installation record for Linux x64 2.33.0. |
 | VS Code extension | Manifest, native menu and notification translation, local Webview proxy, separate backup/restore | Installation, repeat installation and restore passed on a copy of 1.14.0 on Windows. See the [1.13.0 maintenance record](docs/maintenance/antigravity-2.33.1.md) for the live UI checks. |
 | Community Chinese plugin | Chinese interaction rules and maintenance diagnostics | Optional, maintained by the antigravity-chinese community |
 | Standalone IDE and other IDE extensions | No dedicated localization installer | No adaptation claim |
 | Antigravity CLI | Preserves upstream behavior | CLI binaries and terminal UI are unchanged |
 
-See the [2.41.2 compatibility checks](docs/maintenance/antigravity-2.41.2.md), the [2.41.1 checks](docs/maintenance/antigravity-2.41.1.md) and the [2.40.0 record for v3.3.72](docs/maintenance/antigravity-2.40.0.md). Gradually rolled-out features depend on account availability.
+Earlier verification notes cover [2.41.2](docs/maintenance/antigravity-2.41.2.md), [2.41.1](docs/maintenance/antigravity-2.41.1.md) and [2.40.0](docs/maintenance/antigravity-2.40.0.md). Gradually rolled-out features depend on account availability.
 
 ## Installation and use
 
@@ -96,8 +91,6 @@ The installer preserves unpacked flags and compares external file contents befor
 
 Edit dictionary sources under `dict/src/`. Both `dict/zh-CN.json` and `dist/zh-CN.bundle.json` are generated outputs.
 
-**The three-way catalog audit and mixed-language tests are available on the main branch. The v3.3.74 release predates both changes.** Run the following commands from the main branch.
-
 ```bash
 npm run build:dict
 # Run all automated tests (aggregating 15 test suites)
@@ -112,7 +105,7 @@ Tests cover DOM/code and user-content boundaries, golden translations, CDP, menu
 
 Explicit content boundaries preserve message bodies, Markdown, file trees, path breadcrumbs, file references, project/conversation names and customization author content while fixed action buttons remain translated. See the [user-content boundary record](docs/maintenance/user-content-boundaries.md) and [customization content record](docs/maintenance/customization-content-boundaries.md) for evidence and validation scope.
 
-The 2.41.1 and 2.41.2 frontends use message IDs. For inventory and drift checks, supply both `main.js` and `i18n/en.json` from the same installation. Omit `--catalog` for older bundles with inline strings.
+The frontends from 2.41.1 through 2.42.0 use message IDs. For inventory and drift checks, supply both `main.js` and `i18n/en.json` from the same installation. Omit `--catalog` for older bundles with inline strings.
 
 The three-way audit compares the English and Simplified Chinese catalogs from the same package with project translations by message ID. For readable inputs with unrecognized hashes, it produces an unverified preview and exits with a nonzero status. Detailed reports require a new file and contain upstream text. Keep them local. Reviewers decide which translations to add or remove. See [catalog comparison and mixed-language tests](docs/maintenance/native-zh-cn-2.41.2.md#三方对照和混合语言回归).
 

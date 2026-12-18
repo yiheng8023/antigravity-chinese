@@ -250,6 +250,8 @@
     'voice-transcript-summary-point': 1,
     'voice-picker-name': 1,
     'image-strip-tile': 1,
+    'media-link-preview-tile': 1,
+    'compact-media-caption': 1,
     'image-strip-viewer-caption': 1,
     'image-strip-viewer-thumbnail': 1,
     'model-selector-orchestrator-model': 1,
@@ -290,6 +292,7 @@
     'inline-permission-deny-note': 1,
     'inline-permission-in-chat': 1,
     'inline-permission-unsandboxed-warning': 1,
+    'permission-upload-scroll-hint': 1,
     'permission-target-editor': 1
   };
   var MCP_APP_STATUS_LABELS = {
@@ -323,14 +326,17 @@
   }
 
   function isCustomizationContent(el) {
+    if ((el.tagName === 'IMG' || (el.tagName === 'SPAN' && el.classList.contains('text-compact') &&
+        el.classList.contains('text-foreground') && el.classList.contains('truncate'))) && el.closest(pluginUpdateRow)) return true;
     // App 2.31.2 uses the same workspace view for project and unassigned settings.
     // These leaves carry author metadata; their neighboring actions and headings
     // are ordinary UI. Test classes before looking up their scoped container.
-    if (el.matches('span.font-medium.truncate[data-tooltip-id], div.text-sm.text-muted-foreground.line-clamp-2.mt-1, span.text-purple-400, span.text-green-400') &&
+    if ((el.tagName === 'SPAN' || el.tagName === 'DIV') &&
+        el.matches('span.font-medium.truncate[data-tooltip-id], div.text-sm.text-muted-foreground.line-clamp-2.mt-1, span.text-purple-400, span.text-green-400') &&
         el.closest('[data-testid="workspace-customizations-view"]')) return true;
     if (el.matches('div.font-medium.text-foreground.truncate, div.text-sm.text-muted-foreground.truncate, img') &&
         el.closest('[data-testid="customization-card"][data-card-name]')) return true;
-    if (el.matches('h3.font-semibold.truncate, p.text-muted-foreground.line-clamp-3[title]') &&
+    if ((el.tagName === 'H3' || el.tagName === 'P') && el.matches('h3.font-semibold.truncate, p.text-muted-foreground.line-clamp-3[title]') &&
         el.closest('[data-testid="featured-carousel"] [role="tabpanel"]')) return true;
     if (el.tagName === 'IMG' && el.closest('[data-testid="featured-carousel-member-tile"]')) return true;
     if (el.matches('h1.text-xl.font-medium.truncate, p.text-muted-foreground.leading-relaxed:not([data-testid="third-party-tools-disclaimer"]), span.font-medium.flex-shrink-0, span.text-muted-foreground.truncate[title]')) {
@@ -368,6 +374,8 @@
   function isRemoteMetadata(el, testId) {
     if (testId === 'ssh-config-file-name') return el.hasAttribute('tabindex');
     var classes = el.classList;
+    if (classes.contains('truncate') && classes.contains('text-compact') &&
+        el.closest('[data-testid^="rc-device-row-"]')) return true;
     if (el.tagName === 'SPAN' && classes.contains('truncate') && el.closest('[data-ssh-host]')) return true;
     if (classes.contains('whitespace-pre-line') && el.closest('[data-testid="ssh-connect-error"]')) return true;
 
@@ -417,7 +425,7 @@
   function isEnvironmentSettingsContent(el, testId) {
     if (testId?.startsWith('credential-scope-option-')) return testId !== 'credential-scope-option-__global__';
     if (el.matches('span.font-medium.text-foreground, span.text-sm.whitespace-pre-wrap, [data-testid="credential-plugin-pill"]') &&
-        el.closest('[data-testid^="credential-row-"]')) return true;
+        el.closest('[data-testid^="credential-row-"], [data-testid^="unavailable-credential-row-"]')) return true;
     if (el.tagName === 'STRONG' && el.closest('[data-testid="delete-credential-modal"]')) return true;
     if (el.matches('h2 > div.flex.items-center.gap-2.h-7 > span.truncate.inline-block.text-xl.font-medium')) {
       return !!el.nextElementSibling?.matches('button[aria-label]') && !!el.closest('.settings-modal-container');
@@ -469,6 +477,16 @@
         (el.tagName === 'SPAN' && el.classList.contains('font-medium') && el.classList.contains('text-foreground'))) &&
         el.closest('[data-testid="model-quota-panel"]')) return true;
     if (testId === 'model-selector-row-label' || testId === 'model-selector-row-label-text') return true;
+    if (testId?.startsWith('permission-upload-file-') ||
+        (testId === 'computer-app-policy-path' && el.hasAttribute('dir')) ||
+        (el.tagName === 'DD' && el.closest('[data-testid="computer-confirmation-card"]'))) return true;
+    if (el.tagName === 'DD' && el.parentElement?.getAttribute('data-testid') === 'permission-upload-details') {
+      // With multiple files only the scroll hint is UI. Single filenames,
+      // destinations and paths may be exact matches for dictionary keys.
+      if (!el.querySelector('[data-testid="permission-upload-scroll-hint"]')) return true;
+    }
+    if (el.tagName === 'SPAN' && el.classList.contains('truncate') &&
+        el.closest('[data-testid="computer-live-window-tab"], [data-testid="computer-app-policy"], [data-testid="computer-subagent-app-group-toggle"]')) return true;
     if (testId?.startsWith('conversation-project-') || testId === 'gemini-api-key-error' ||
         (testId === 'api-keys-status-badge' && el.getAttribute('role') === 'status') ||
         (el.matches('button[title^="Open "]') && el.closest('[title="Open side-by-side view"], [title="打开并排视图"]'))) return true;
@@ -488,11 +506,14 @@
       var disconnect = el.parentElement.nextElementSibling?.querySelector(':scope.flex-shrink-0 > button:last-child');
       if (disconnect && readOriginalAriaLabel(disconnect) === 'Disconnect ' + readOriginalText(el.firstChild)) return true;
     }
-    var allowMarkdown = embeddedUi === 'resolver' || embeddedUi === 'suggestion';
+    var allowMarkdown = embeddedUi === 'resolver' || embeddedUi === 'suggestion' || embeddedUi === 'automation' ||
+      embeddedUi === 'media';
+    if (testId === 'chat-automation-card' && embeddedUi !== 'automation') return true;
     if (embeddedUi !== 'suggestion' && (testId === 'plugin-suggestion-card' ||
         testId === 'plugin-card-fallback' || testId === 'plugin-suggestion-card-unavailable')) return true;
     if (el.hasAttribute('data-ag-localization-skip') || (!allowMarkdown && el.hasAttribute('data-markdown-root'))) return true;
     if (CONTENT_TEST_IDS[testId] === 1 && !(allowMarkdown && testId === 'planner-response-text') &&
+        !(embeddedUi === 'media' && (testId === 'image-strip-tile' || testId === 'media-link-preview-tile')) &&
         !isCustomizationBreadcrumb(el)) return true;
     if (el.hasAttribute('data-quotable-inline') && (testId === 'entity-pill' ||
         (embeddedUi !== 'resolver' && (el.hasAttribute('data-uri') || el.classList.contains('context-scope-mention'))))) return true;
@@ -542,7 +563,10 @@
     if (testId === 'side-question-question' || testId === 'side-question-answer') return 'side-question';
     if ((testId === 'inline-card' && el.hasAttribute('data-inline-card-key')) ||
         (testId === 'inline-permission-card' && el.hasAttribute('data-permission-action'))) return 'inline-request';
-    if (Array.isArray(MCP_APP_STATUS_LABELS[testId])) return 'mcp-app-status';
+    if (Array.isArray(MCP_APP_STATUS_LABELS[testId]) || testId === 'computer-subagent-label' ||
+        (testId === 'mcp-elicitation-arguments-toggle' && el.tagName === 'BUTTON') ||
+        testId === 'computer-subagent-watch-live' || testId === 'computer-subagent-steps-earlier' ||
+        (testId === 'computer-confirmation-card' && el.hasAttribute('data-permission-surface'))) return 'message-ui';
     var role = el.getAttribute('role');
     if (role === 'tree' || role === 'treeitem') return 'tree';
     return null;
@@ -562,7 +586,7 @@
     if (marker && marker !== card && card.contains(marker) &&
         INLINE_REQUEST_UI_TEST_IDS[marker.getAttribute('data-testid')] === 1) return true;
     if (card.getAttribute('data-testid') === 'inline-permission-card') {
-      return el.matches('[role="radiogroup"], [data-testid="permission-download-details"] > dt') ||
+      return el.matches('[role="radiogroup"], [data-testid="permission-download-details"] > dt, [data-testid="permission-upload-details"] > dt') ||
         isPermissionChoiceText(el) || isPermissionWriteIn(el);
     }
 
@@ -724,6 +748,10 @@
 
   function translateBrowserAndContextAccessibility(text, el) {
     var testId = el.getAttribute('data-testid');
+    if (text === 'Typeahead menu' && el.matches('div[role="listbox"]') &&
+        (el.id === 'typeahead-menu' || (el.style.position === 'absolute' && el.style.display === 'block'))) {
+      return '自动补全菜单';
+    }
     if (text.endsWith(' blocked by organization policy') && el.matches('[role="group"][data-tooltip-id]') &&
         el.closest('[data-testid="mcp-store-row"]')) {
       return '组织策略已阻止使用 ' + text.slice(0, -' blocked by organization policy'.length);
@@ -1069,15 +1097,175 @@
     return (m[1].startsWith('Out') ? '额度已用完 · ' : '') + time + '后重置';
   }
 
+  var pluginUpdateRow = '[data-testid="plugin-updates-row"][data-plugin-name], [data-testid="plugin-auto-updates-row"][data-plugin-name]';
+
+  // A plugin, bundle or server name can itself be a valid UI string. Match
+  // the surrounding label only, and never retranslate the substituted value.
+  function translateUpdateDetail(text) {
+    if (text === 'Updated') return '已更新';
+    if (text === 'Removed') return '已移除';
+    var change = text.match(/^\+([\d,]+) added(?: · ([\d,]+) removed)?$/);
+    if (change) return '新增 ' + change[1] + ' 个' + (change[2] ? ' · 移除 ' + change[2] + ' 个' : '');
+    var result = text.replace(/^([\d,]+) removed$/, '移除 $1 个')
+      .replace(/^New version (.+)$/, '新版本 $1')
+      .replace(/^Updated in (.+)$/, '已在组合包 $1 中更新')
+      .replace(/^In (.+)$/, '属于组合包 $1')
+      .replace(/^Adds (.+) · Removes (.+)$/, '新增 $1 · 移除 $2')
+      .replace(/^Adds (.+)$/, '新增 $1')
+      .replace(/^Removes (.+)$/, '移除 $1')
+      .replace(/^Added with update in (.+)$/, '随组合包 $1 更新而添加')
+      .replace(/^Removed with update in (.+)$/, '随组合包 $1 更新而移除')
+      .replace(/^Updated with (.+)$/, '随组合包 $1 更新');
+    return result === text ? null : result;
+  }
+
+  function translateUpdateAnnouncement(text) {
+    if (/^Updated \d[\d,]* (?:plugins?\b|of \d)/.test(text)) return translateSingleUnit(text);
+    if (/^Setup required to finish updating [\d,]+ plugins?$/.test(text)) return translateSingleUnit(text);
+    var result = text.replace(/^Updated (.+); paused to review changes$/, '已更新 $1，已暂停，等待审查更改')
+      .replace(/^Updated (.+) to (.+)$/, '已将 $1 更新至 $2')
+      .replace(/^Updated (.+)$/, '已更新 $1')
+      .replace(/^Setup required to finish updating (.+)$/, '需要完成设置才能更新 $1')
+      .replace(/^Deleted (.+)$/, '已删除 $1');
+    return result === text ? null : result;
+  }
+
+  function costSummary(text) {
+    var parts = text.split(' · ');
+    if (parts.length > 2 || !parts.every(function (part) {
+      return /^(?:Turn|Tot): \d+(?:\.\d+)?[KM]?\/\d+(?:\.\d+)?[KM]?(?: \$\d+\.\d+)?$/.test(part);
+    })) return null;
+    return parts.map(function (part) {
+      return part.replace(/^Turn: /, '本轮：').replace(/^Tot: /, '总计：');
+    }).join(' · ');
+  }
+
+  var costLabels = { 'Input': '输入', 'Output': '输出', 'Cache': '缓存', 'Thinking': '思考',
+    'Response (incl. tool calls)': '回复（含工具调用）', 'Generations': '生成次数' };
+
+  function translateCostText(text, el) {
+    if (/^(?:Turn|Tot): /.test(text) && el.matches('span.whitespace-nowrap.tabular-nums, span.tabular-nums')) return costSummary(text);
+    if (text === '· estimated' && el.classList.contains('opacity-70') && el.closest('[class~="group/cost-tooltip"]')) return '· 估算';
+    if (text.endsWith(':') && Object.hasOwn(costLabels, text.slice(0, -1))) {
+      if (el.matches('div.grid.gap-x-3 > span') && el.closest('div.font-mono[class~="text-[11px]"]')) return costLabels[text.slice(0, -1)] + '：';
+      if (el.lastElementChild?.matches('span.tabular-nums') && el.closest('[class~="group/cost-tooltip"]')) return costLabels[text.slice(0, -1)] + '：';
+    }
+    if (text === '/ 1M tokens' && el.lastElementChild?.matches('span.tabular-nums') &&
+        el.closest('[class~="group/cost-tooltip"]')) return '/ 百万 Token';
+    var section = text.match(/^(Turn|Subagent|Grand Total|Cumulative Total)( \(\$\d+\.\d+\))?$/);
+    if (section && el.matches('span.font-semibold.flex.items-center') && el.closest('div.font-mono[class~="text-[11px]"]')) {
+      return (section[1] === 'Turn' ? '本轮' : exactDict[section[1]]) + (section[2] || '');
+    }
+    return null;
+  }
+
+  var confirmationFields = { To: '收件人', Control: '控件', In: '位于', Site: '网站', Message: '消息', Text: '文本' };
+  var confirmationActions = { Delete: '删除', Send: '发送', Purchase: '购买', Share: '分享',
+    'Foreground action': '前台操作', 'Confirm action': '确认操作' };
+  function translateComputerControl(text, el, id) {
+    if (/^(?:Never|Always) allow /.test(text) && el.closest('[data-testid="computer-app-policy-always"], [data-testid="computer-app-policy-never"]')) {
+      return text.replace(/^Never allow /, '始终禁止 ').replace(/^Always allow /, '始终允许 ');
+    }
+    if (id === 'computer-subagent-label' && /^Using computer(?:$| · | \()/.test(text)) {
+      // The step intent and app display name come from the session.
+      return text.replace(/^Using computer/, '正在使用计算机')
+        .replace(/^正在使用计算机 · ([\d,]+) apps?(?= · | \(|$)/, '正在使用计算机 · $1 个应用')
+        .replace(/ · Thinking(?=(?: \([\d,]+s\))?…$)/, ' · 思考中')
+        .replace(/ \(([\d,]+)s\)(…?)$/, '（$1 秒）$2');
+    }
+    if (id === 'computer-app-policy-signer') return text.startsWith('Signed by ') ? '签名者：' + text.slice(10) : null;
+    if (id === 'computer-confirmation-agent' && text.startsWith('Agent note: ')) return '智能体备注：' + text.slice(12);
+    if (el.tagName === 'DT' && el.parentElement?.getAttribute('data-testid') === 'permission-upload-details') {
+      return text === 'To' ? '目标' : text === 'Files' ? '文件' : null;
+    }
+    if (el.tagName !== 'DT' && text !== 'Confirmation' && !el.classList.contains('leading-snug')) return null;
+    if (!el.closest('[data-testid="computer-confirmation-card"]')) return null;
+    if (el.tagName === 'DT' && Object.hasOwn(confirmationFields, text)) return confirmationFields[text];
+    if (text === 'Confirmation') return '确认';
+    if (text.startsWith('Sign in to ')) return '登录 ' + text.slice(11);
+    var action = text.match(/^(Delete|Send|Purchase|Share|Foreground action|Confirm action)(?: in (.+))?$/);
+    if (action) return (action[2] ? '在 ' + action[2] + ' 中' : '') + confirmationActions[action[1]];
+    return null;
+  }
+
   function translateUiText(text, el) {
+    if ((text === 'Edits the conversation title' || text.startsWith('Opens the New Conversation screen for this ')) &&
+        el?.matches('nav > ol > li > span[hidden][id]') &&
+        el.previousElementSibling?.getAttribute('data-testid') === 'breadcrumb-segment' &&
+        el.previousElementSibling.getAttribute('aria-describedby') === el.id) {
+      if (text === 'Edits the conversation title') return '编辑会话标题';
+      if (text === 'Opens the New Conversation screen for this project') return '打开此项目的新建会话界面';
+      if (text === 'Opens the New Conversation screen for this workspace') return '打开此工作区的新建会话界面';
+    }
+    if (text === 'Also saved in' && el?.matches('span.inline-block') &&
+        el.firstElementChild?.matches('button[data-testid^="credentials-project-links-"]')) return '还保存在';
+    if (text === 'System' && el?.matches('h2.text-muted-foreground.uppercase.tracking-wider, h2.text-muted-foreground.select-none') &&
+        (el.closest('.settings-modal-container') || el.parentElement.nextElementSibling?.matches('button[data-testid^="settings-nav-item-"]'))) return '系统';
+    if (text === 'Import' && (el?.closest('button[data-testid="settings-nav-item-Import"]') ||
+        el?.matches('.settings-modal-container h2.font-medium.truncate.text-foreground.flex-1'))) return '导入';
+    if (text === 'Copy code' && el?.closest('[data-testid="rc-pairing-copy-code-button"]')) return '复制配对码';
+    if (text.startsWith('Expires in ') && el?.getAttribute('data-testid') === 'rc-pairing-code-expiry') {
+      return text.replace(/^Expires in (\d+:\d{2})$/, '$1 后过期');
+    }
+    if (text.includes(' · Connected') && el?.matches('span.truncate.text-muted-foreground') &&
+        el.closest('[data-testid^="rc-device-row-"]')) {
+      var connection = text.match(/^(.+ · )(Connected(?: just now| \d+ (?:mins?|hrs?) ago)?)$/);
+      if (connection) return connection[1] + (translateSingleUnit(connection[2]) || connection[2]);
+    }
+    if (el?.tagName === 'SPAN' && (el.classList.contains('truncate') || el.classList.contains('text-success')) &&
+        el.closest(pluginUpdateRow)) {
+      var detail = translateUpdateDetail(text);
+      if (detail) return detail;
+    }
+    if (el?.parentElement?.id === 'a11y-live-announcer' && /^a11y-live-announcer-(polite|assertive)$/.test(el.id)) {
+      var update = translateUpdateAnnouncement(text);
+      if (update) return update;
+    }
     if (el?.id === 'a11y-live-announcer-polite' && el.parentElement?.id === 'a11y-live-announcer') {
       var announcement = translatePendingAnnouncement(text);
       if (announcement) return announcement;
     }
+    if (text.startsWith('Conversation: ') && el?.matches('[data-find-ignore="true"][id]') &&
+        el.previousElementSibling?.getAttribute('aria-describedby') === el.id &&
+        isMessageInput(el.previousElementSibling)) return '会话：' + text.slice('Conversation: '.length);
     if (text.startsWith('Topic: ') && el?.matches('[data-find-ignore="true"][id]') &&
         el.previousElementSibling?.getAttribute('aria-describedby') === el.id &&
         el.closest('[data-testid="side-question-tab-composer"]')) return '主题：' + text.slice(7);
     var testId = el && el.getAttribute('data-testid');
+    // The project name and its possible "(archived)" suffix share one field.
+    // A real name can itself end in that suffix. Leave the whole value alone.
+    if (testId?.startsWith('credentials-project-links-')) return null;
+    if (testId === 'confirm-move-conversation-project' && text === 'Move') return '移动';
+    if (text.startsWith('Move this conversation to "') &&
+        el?.matches('p.text-foreground.break-words') &&
+        el.nextElementSibling?.querySelector('button[data-testid="confirm-move-conversation-project"]')) {
+      return text.replace(/^Move this conversation to "(.+)"\?$/s, '要将此会话移至“$1”吗？');
+    }
+    if (text === 'Mon 9:00 AM' && el?.closest('[data-testid="conversation-snooze-preset-next_week"], [data-testid="conversation-snooze-menu-next_week"]')) {
+      return '周一 9:00';
+    }
+    if (/^(?:Snoozed "|Resolved "|Until )/.test(text)) {
+      var toast = el?.closest('[data-testid="toast-notification"]')?.getAttribute('data-notification-tag');
+      if (toast?.startsWith('snooze-conversation-')) {
+        if (text === 'Until Mon 9:00 AM.') return '延后至周一 9:00。';
+        if (text === 'Until Tomorrow, 9:00 AM.') return '延后至明天 9:00。';
+        return text.replace(/^Snoozed "(.+)"$/s, '已延后“$1”');
+      }
+      if (toast?.startsWith('resolve-conversation-')) return text.replace(/^Resolved "(.+)"$/s, '已将“$1”标为已解决');
+    }
+    if (/^[\d,]+ projects?$/.test(text) && el?.matches('button[data-testid^="credentials-project-links-"] > span.underline')) {
+      return text.replace(/ projects?$/, ' 个项目');
+    }
+    if (testId?.startsWith('media-') && el.closest('[data-testid="media-viewport-toolbar"]')) {
+      if (testId === 'media-mode-annotate' && text === 'Annotate') return '标注';
+      if (testId === 'media-mode-pan' && text === 'Pan') return '平移';
+      if (testId === 'media-toggle-checkerboard' && text === 'Grid') return '网格';
+      if (testId === 'media-zoom-fit' && text === 'Fit') return '适应窗口';
+    }
+    if (el) {
+      var scoped = translateComputerControl(text, el, testId) ?? translateCostText(text, el);
+      if (scoped) return scoped;
+    }
     if (el?.tagName === 'SPAN' && (text.startsWith('Out of quota') || text.startsWith('Resets in ')) &&
         el.matches('.text-sm.text-error, .text-sm.text-warning') && el.closest('[data-testid="model-selector-picker-row"]')) {
       return translatePickerQuota(text);
@@ -1368,7 +1556,7 @@
       if (kind === 'inline-request') {
         explicitMessageUi = isInlineRequestUi(el, current);
         if (!explicitMessageUi) preserveContent = true;
-      } else if (kind === 'mcp-app-status') {
+      } else if (kind === 'message-ui') {
         explicitMessageUi = true;
       } else if (kind && (kind !== 'message' || !explicitMessageUi)) {
         // A sidebar navigation link carries the conversation name, even inside wrappers.
@@ -1684,6 +1872,30 @@
     return true;
   }
 
+  // Unlike the action label, the automation title and schedule are authored
+  // data. Require the host card and the same name in the button's source label.
+  function automationControl(button) {
+    if (button?.tagName !== 'BUTTON') return null;
+    var action = button.getAttribute('data-testid');
+    if (action !== 'chat-automation-card-open' && action !== 'chat-automation-card-enable') return null;
+    var card = button.parentElement?.parentElement;
+    if (!card?.matches('div.md-block-card[data-testid="chat-automation-card"]') ||
+        !card.getAttribute('data-sidecar-id') || !canTranslateEmbeddedUi(button, 'automation')) return null;
+    var open = card.querySelector(':scope > span > button[data-testid="chat-automation-card-open"]');
+    var name = readOriginalText(open?.firstChild);
+    if (!name || open.childNodes.length !== 1 || readOriginalAriaLabel(open) !== 'Open ' + name + ' automation details') return null;
+    if (action === 'chat-automation-card-open') return button === open ? '打开自动化“' + name + '”的详情' : null;
+    return readOriginalAriaLabel(button) === 'Enable ' + name ? '启用 ' + name : null;
+  }
+
+  function translateAutomationText(node) {
+    if (readOriginalText(node) !== 'Enable') return false;
+    var button = node.parentElement?.closest('button[data-testid="chat-automation-card-enable"]');
+    if (!automationControl(button) || !canTranslateEmbeddedUi(node.parentElement, 'automation')) return false;
+    writeLocalizedText(node, exactDict.Enable, 'automation');
+    return true;
+  }
+
   // The composer wraps a pending inline pill in a plain bdi. Rendered
   // mentions also have a context-scope-mention wrapper without a URI.
   var mentionSelector = '.context-scope-mention[data-quotable-inline], bdi .inline-pill[data-uri][data-quotable-inline]';
@@ -1793,11 +2005,35 @@
     return false;
   }
 
+  function snoozeBadge(text) {
+    if (text === 'Now') return '现在';
+    if (text === 'Tomorrow') return '明天';
+    var unit = text.match(/^(\d+)([mh])$/);
+    if (unit) return unit[1] + (unit[2] === 'm' ? ' 分钟' : ' 小时');
+    var day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(text);
+    if (day !== -1) return '周' + '日一二三四五六'[day];
+    var date = text.match(/^([A-Z][a-z]{2}) (\d{1,2})$/);
+    if (!date) return null;
+    var month = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ').indexOf(date[1]);
+    return month < 0 ? null : (month + 1) + ' 月 ' + date[2] + ' 日';
+  }
+
   function translateNavigationText(node) {
-    if (!appsTitle) return false;
     var el = node.parentElement;
     if (!el) return false;
     var edit = textEdits.get(node);
+    if (el.tagName === 'SPAN' && el.getAttribute('data-testid') === 'conversation-snooze-badge' &&
+        el.classList.contains('tabular-nums')) {
+      var row = el.closest('[data-testid="conversation-row-sidebar"]');
+      var badge = row && getElementTranslationMode(row.parentElement) === 2 &&
+        !el.closest('a, [contenteditable], [data-markdown-root], .prose, [data-testid="user-input-step"]') &&
+        snoozeBadge(readOriginalText(node));
+      if (badge) writeLocalizedText(node, badge, 'snooze');
+      else restoreLocalizedText(node);
+      return true;
+    }
+    if (edit?.scope === 'snooze') restoreLocalizedText(node);
+    if (!appsTitle) return false;
     var source = edit?.scope === 'navigation' ? readOriginalText(node) : node.nodeValue;
     var value;
     if (source === 'This computer' || source === '· This computer') {
@@ -1832,11 +2068,109 @@
     return true;
   }
 
-  // Only the accessible control label may change inside a protected editor/bubble.
+  // Both Markdown renderers use the same strip layout. Captions, links and
+  // filenames are authored content, even when the caption ends in "2 more".
+  function mediaStrip(el) {
+    return el.closest('.md-image-strip[data-layout][data-testid="image-strip"], .md-image-strip[data-layout][data-testid="media-link-preview-strip"]');
+  }
+
+  function translateMoreMedia(node) {
+    var el = node.parentElement;
+    if (el?.tagName !== 'BUTTON' || el.getAttribute('data-testid') !== 'compact-media-show-more' ||
+        !mediaStrip(el) || !canTranslateEmbeddedUi(el, 'media')) return false;
+    var source = readOriginalText(node);
+    if (!/^Show [\d,]+ more$/.test(source)) return false;
+    writeLocalizedText(node, translateSingleUnit(source), 'media');
+    return true;
+  }
+
+  function translateMediaTile(el, preview) {
+    if (!el.matches('button[data-media-kind], a[data-media-kind]')) return false;
+    var strip = mediaStrip(el);
+    if (strip?.getAttribute('data-testid') !== (preview ? 'media-link-preview-strip' : 'image-strip') ||
+        !canTranslateEmbeddedUi(el, 'media')) return false;
+    var label = readOriginalAriaLabel(el);
+    if (!label) return false;
+    var match = label.match(/^Open (image|video)( preview)? (\d+) of (\d+)(?:, (.+))?$/s);
+    var localized;
+    if (match && !!match[2] === preview && match[1] === el.getAttribute('data-media-kind')) {
+      var unit = match[1] === 'image' ? '张' : '个';
+      localized = '打开第 ' + match[3] + ' ' + unit + (unit === '张' ? '图片' : '视频') +
+        (preview ? '预览' : '') + '（共 ' + match[4] + ' ' + unit + '）';
+      var caption = match[5] || '';
+      var extra = caption.match(/(?:^|, )(\d+) more$/);
+      if (extra && el.querySelector(':scope > span.absolute.inset-0.font-semibold')?.textContent === '+' + extra[1]) {
+        caption = caption.slice(0, extra.index);
+      } else extra = null;
+      if (caption) localized += '，' + caption;
+      if (extra) localized += '，另有 ' + extra[1] + ' 项';
+    } else if (/^(?:Resume environment to load |Resuming environment to load |Retry loading )/.test(label)) {
+      localized = label.startsWith('Retry loading ') && label !== 'Retry loading media' ?
+        '重新加载 ' + label.slice(14) : translateSingleUnit(label);
+    }
+    if (!localized) return false;
+    writeLocalizedAttribute(el, 'aria-label', localized);
+    return true;
+  }
+
+  // The title bar owns only the prefix. A resource called "Project: Settings"
+  // can also supply the entire label, so compare the visible name verbatim.
+  function translateBreadcrumbLabel(el) {
+    if (!el.matches('nav > ol > li > a[href], nav > ol > li > span[role="button"]') ||
+        getElementTranslationMode(el.parentElement) !== 2) return false;
+    var label = readOriginalAriaLabel(el);
+    var match = label?.match(/^(Project|Workspace|Conversation): ([\s\S]+)$/);
+    if (!match || match[2] !== el.textContent) return false;
+    writeLocalizedAttribute(el, 'aria-label', exactDict[match[1]] + '：' + match[2]);
+    return true;
+  }
+
+  // Recheck the owner before using the attribute cache. The marketplace can
+  // reuse the same button while changing only the card's data-card-name.
+  function translateScopedActionLabel(el) {
+    if (el.tagName !== 'BUTTON' && el.tagName !== 'NAV') return false;
+    var label = readOriginalAriaLabel(el);
+    var translated;
+    if (el.tagName === 'BUTTON' && label === 'Pinned Actions') {
+      if (el.closest('[data-testid="pinned-section-header"]')) translated = '置顶会话操作';
+    } else if (el.tagName === 'BUTTON' && label?.startsWith('Install ')) {
+      var card = el.closest('[data-testid="customization-card"][data-card-name]');
+      var name = card?.getAttribute('data-card-name');
+      if (name && label === 'Install ' + name) translated = '安装 ' + name;
+      else if (!card) {
+        // "Install Update" is also an unrelated, fixed app command.
+        if (el.getAttribute('aria-label') !== '安装 ' + label.slice('Install '.length)) return false;
+        translated = translateSingleUnit(label);
+      }
+    } else if (el.tagName === 'NAV' && label === 'Breadcrumb') {
+      if (el.querySelector('ol > li > [data-testid="breadcrumb-segment"]')) translated = '导航路径';
+    } else return false;
+    writeLocalizedAttribute(el, 'aria-label', translated || label);
+    return true;
+  }
+
+  // The Lexical composer and its screen-reader description are siblings.
+  // Localize only their labels, keeping the editable subtree protected.
+  function isMessageInput(el) {
+    return el.matches('[contenteditable="true"][data-lexical-editor="true"].cursor-text.leading-6') &&
+      el.matches('[role="combobox"][aria-autocomplete="list"], [role="textbox"]') && readOriginalAriaLabel(el) === 'Message input' &&
+      getElementTranslationMode(el.parentElement) === 2;
+  }
+
   function translateProtectedControl(el) {
     var testId = el.getAttribute('data-testid');
+    if (testId === 'breadcrumb-segment') return translateBreadcrumbLabel(el);
+    if (testId === 'image-strip-tile' || testId === 'media-link-preview-tile') {
+      return translateMediaTile(el, testId === 'media-link-preview-tile');
+    }
     if (translateDashboardControl(el, testId)) return true;
-    if (testId === 'plugin-suggestion-card' || testId === 'plugin-suggestion-card-unavailable') sourceContainers.add(el);
+    if (testId === 'plugin-suggestion-card' || testId === 'plugin-suggestion-card-unavailable' ||
+        testId === 'chat-automation-card') sourceContainers.add(el);
+    var automation = automationControl(el);
+    if (automation) {
+      writeLocalizedAttribute(el, 'aria-label', automation);
+      return true;
+    }
     if (translateSideQuestionOriginAttributes(el) || translateSuggestionAttributes(el)) return true;
     var translated;
     if (el.tagName === 'BUTTON' && el.parentElement?.getAttribute('data-testid') === 'queued-decorators' &&
@@ -1845,7 +2179,8 @@
     } else if (el.hasAttribute('data-lexical-editor') && el.matches('[role="textbox"], [role="combobox"]')) {
       var label = readOriginalAriaLabel(el);
       var composer = el.closest('[data-testid="subagent-tab-composer"], [data-testid="side-question-tab-composer"]');
-      if (composer && getElementTranslationMode(composer) === 2) {
+      if (isMessageInput(el)) translated = '消息输入框';
+      else if (composer && getElementTranslationMode(composer) === 2) {
         if (composer.getAttribute('data-testid') === 'subagent-tab-composer') {
           if (label === 'Message subagent') translated = '向子智能体发送消息';
           else if (label?.startsWith('Message ')) translated = '向 ' + label.slice(8) + ' 发送消息';
@@ -1860,7 +2195,8 @@
 
   function translateProtectedText(node) {
     if (!translateUserMessageClock(node) && !translateResolvingLink(node) && !translateModelQuotaField(node) &&
-        !translateSuggestionText(node) && !translateOfficialPluginDescription(node.parentElement)) restoreLocalizedText(node);
+        !translateSuggestionText(node) && !translateAutomationText(node) && !translateMoreMedia(node) &&
+        !translateOfficialPluginDescription(node.parentElement)) restoreLocalizedText(node);
   }
 
   function restoreProtectedSubtree(el) {
@@ -1914,6 +2250,11 @@
     if (parent && (mode !== 2 || parent.tagName === 'INPUT' || parent.tagName === 'TEXTAREA')) {
       if (mode === 0) translateProtectedText(node);
       else restoreLocalizedText(node);
+      return;
+    }
+    if (parent.tagName === 'SPAN' && parent.classList.contains('font-medium') && parent.classList.contains('block') &&
+        parent.closest('[class~="group/cost-tooltip"]')) {
+      restoreLocalizedText(node);
       return;
     }
     // The title is a direct text node. The nested publisher badge is UI.
@@ -2074,6 +2415,7 @@
       if (el.hasAttribute && el.hasAttribute(attr)) {
         var val = el.getAttribute(attr);
         if (val) {
+          if (attr === 'aria-label' && translateScopedActionLabel(el)) continue;
           // 检查是否已翻译过此属性
           var markKey = MARK_ATTR + '_' + attr;
           if (el[markKey] === val) continue;
@@ -2082,7 +2424,31 @@
             (attr === 'title' && val.startsWith('Waiting on ') ? translateQueuedStatus(val, el.getAttribute('data-testid')) : null) ??
             (attr === 'aria-label' ? translateBrowserAndContextAccessibility(val, el) : null) ??
             translateMarketplaceCategory(val, el) ?? translateFeaturedAttribute(val, attr, el) ?? translateSingleUnit(val);
-          if ((attr === 'placeholder' && testId === 'gemini-api-key-input' && val !== 'Enter API key') ||
+          if (attr === 'aria-label' && /^(?:unavailable-)?credential-(?:rotate|delete)-/.test(testId)) {
+            trans = val.replace(/^Configure (.+)$/, '配置 $1').replace(/^Replace (.+)$/, '替换 $1').replace(/^Delete (.+)$/, '删除 $1');
+          } else if (testId === 'computer-live-window-tab' && el.getAttribute('role') === 'tab') {
+            trans = attr === 'aria-label' ? val.replace(/^(.+), live$/, '$1，实时').replace(/^(.+), completed$/, '$1，已完成') : null;
+          } else if (testId === 'computer-live-window-tab-dismiss' && val.startsWith('Dismiss ')) {
+            trans = '关闭 ' + val.slice(8);
+          } else if (attr === 'aria-label' && val.startsWith('Cost summary: ') && el.matches('button[data-tooltip-id]')) {
+            var summary = costSummary(val.slice(14));
+            trans = summary ? '费用摘要：' + summary : null;
+          } else if (attr === 'aria-label' && el.tagName === 'BUTTON' && /^(Updating|Retry updating|Update|Review setup for) /.test(val) &&
+              el.closest(pluginUpdateRow)) {
+            var plugin = el.closest(pluginUpdateRow).getAttribute('data-plugin-name');
+            trans = val === 'Updating ' + plugin ? '正在更新 ' + plugin :
+              val === 'Retry updating ' + plugin ? '重试更新 ' + plugin :
+              val === 'Update ' + plugin ? '更新 ' + plugin :
+              val === 'Review setup for ' + plugin ? '审查 ' + plugin + ' 的设置' : null;
+          } else if (attr === 'placeholder' && val === 'Value' && el.closest('[data-testid="custom-mcp-server-form"]')) {
+            trans = '值';
+          } else if (attr === 'aria-label' && /^(?:Remove header|Header) \d+/.test(val) &&
+              el.closest('[data-testid="custom-mcp-server-form"]')) {
+            trans = val.replace(/^Header (\d+) name$/, '第 $1 个请求头的名称')
+              .replace(/^Header (\d+) value$/, '第 $1 个请求头的值').replace(/^Remove header (\d+)$/, '移除第 $1 个请求头');
+          } else if (attr === 'aria-label' && testId?.startsWith('rc-unpair-') && el.closest('[data-testid^="rc-device-row-"]')) {
+            trans = val.replace(/^Unpair (.+ \(.+\))$/, '取消与 $1 的配对');
+          } else if ((attr === 'placeholder' && testId === 'gemini-api-key-input' && val !== 'Enter API key') ||
               (attr === 'aria-label' && testId === 'computer-live-viewport-frame')) {
             trans = null;
           } else if (attr === 'title' && val === 'New Side Question' && isSideQuestionDraftTitle(el)) {
@@ -2244,7 +2610,8 @@
         attributes: true,
         attributeFilter: TRANSLATABLE_ATTRS.concat('data-model-label', 'class', 'data-quotable-inline', 'data-uri', 'data-testid',
           'contenteditable', 'data-lexical-editor', 'data-lexical-decorator', 'data-ag-localization-skip', 'data-card-name',
-          appsTitle ? ['data-sidecar-id', 'data-entry-key', 'data-sidecar-loopback', 'data-cascade-id',
+          'data-sidecar-id', 'data-plugin-name', 'data-notification-tag', 'data-layout', 'data-media-kind',
+          appsTitle ? ['data-entry-key', 'data-sidecar-loopback', 'data-cascade-id',
             'data-subtext', 'aria-describedby', 'href'] : [])
       });
       observing = true;
