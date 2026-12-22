@@ -329,7 +329,7 @@ function startProxy() {
           const bundle = getBundleScript();
           const scriptTag = '\\n<script>\\n' + bundle + '\\n</script>\\n';
           const modified = body.includes('<head>')
-            ? body.replace('<head>', '<head>' + scriptTag)
+            ? body.replace('<head>', () => '<head>' + scriptTag)
             : (scriptTag + body);
 
           const headers = { ...targetRes.headers };

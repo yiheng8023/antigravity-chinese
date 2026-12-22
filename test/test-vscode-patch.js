@@ -12,6 +12,7 @@ const {
   installVsCodePatch,
   restoreVsCodePatch,
   getAgyI18nProxyTemplate,
+  getI18nBundleScript,
   VSCODE_TRANSLATION_MAP
 } = require('../core/vscode-patch');
 
@@ -250,7 +251,10 @@ async function runAllTests() {
 
       let targetPort = 0;
       const targetServer = http.createServer((req, res) => {
-        if (req.url === '/test-http') {
+        if (req.url === '/test-html') {
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          res.end('<!doctype html><html lang="en"><head><script>window.__APP_CONFIG__ = {};</script></head><body><div id="root"></div></body></html>');
+        } else if (req.url === '/test-http') {
           targetReceivedHttpHeaders = req.headers;
           res.writeHead(200, {
             'Content-Type': 'application/json',
@@ -295,6 +299,8 @@ async function runAllTests() {
 
       const proxyScript = getAgyI18nProxyTemplate();
       const proxyModulePath = path.join(testDir, 'test-proxy-runtime.js');
+      const bundleContent = getI18nBundleScript();
+      fs.writeFileSync(path.join(testDir, 'i18n-bundle.js'), bundleContent, 'utf-8');
       fs.writeFileSync(proxyModulePath, proxyScript, 'utf-8');
       const proxyModule = require(proxyModulePath);
 
@@ -354,8 +360,27 @@ async function runAllTests() {
         req.end(JSON.stringify({ ping: true }));
       });
 
+      // C. 测试真实 i18n-bundle.js 注入 HTML 时不被 String.prototype.replace 特殊序列（如 $'）截断破坏
+      const htmlResult = await new Promise((resolve) => {
+        const req = http.get(`http://127.0.0.1:${proxyPort}/test-html`, (res) => {
+          const chunks = [];
+          res.on('data', (chunk) => chunks.push(chunk));
+          res.on('end', () => resolve({
+            statusCode: res.statusCode,
+            body: Buffer.concat(chunks).toString('utf-8')
+          }));
+        });
+        req.on('error', (err) => resolve({ statusCode: 500, error: err }));
+      });
+
       await new Promise((resolve) => targetServer.close(resolve));
       proxyModule.stopProxy();
+
+      assert.strictEqual(htmlResult.statusCode, 200, 'HTML 代理请求应成功返回 200');
+      const expectedScriptTag = `\n<script>\n${bundleContent}\n</script>\n`;
+      const expectedHtml = `<!doctype html><html lang="en"><head>${expectedScriptTag}<script>window.__APP_CONFIG__ = {};</script></head><body><div id="root"></div></body></html>`;
+      assert.strictEqual(htmlResult.body, expectedHtml, '注入后的 HTML 必须完整保留原始 i18n-bundle.js 且不触发 $ 替换展开');
+      new Function(bundleContent);
 
       assert.strictEqual(wsResult.status, 101, `WebSocket 握手应为 101 Switching Protocols，实际为 ${wsResult.status}`);
       assert.strictEqual(handshakeSuccessful, true, '后端 WebSocket 握手必须成功走通');
