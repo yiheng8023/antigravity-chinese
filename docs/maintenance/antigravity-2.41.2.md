@@ -28,7 +28,7 @@
 
 ## 源码候选版 · Issue #12
 
-2026-12-17 将 [Mac 测试包固定在 `7573ad7`](https://github.com/yiheng8023/antigravity-chinese/issues/12#issuecomment-7797209329)。在 Windows x64 上将同一份原版 ASAR 及外置文件放入独立的 `Antigravity.app/Contents/Resources` 目录，按[复测步骤](antigravity-2.41.1.md#mac-实机复测步骤)通过 `--path` 指定副本。安装和重装得到上面的汉化 ASAR，原版备份一致，还原后与原版一致。三次均逐一比对了 378 个外置文件。此项只验证路径解析和安装流程。macOS 专有提示可由 macOS CI 的模拟应用检查，真实签名、首次启动及图形界面更新仍需 [Mac 实机反馈](https://github.com/yiheng8023/antigravity-chinese/issues/12)。
+2026-12-17 将 [Mac 测试包固定在 `7573ad7`](https://github.com/yiheng8023/antigravity-chinese/issues/12#issuecomment-7797209329)。在 Windows x64 上将同一份原版 ASAR 及外置文件放入独立的 `Antigravity.app/Contents/Resources` 目录，按[复测步骤](antigravity-2.41.1.md#mac-实机复测步骤)通过 `--path` 指定副本。安装和重装得到上面的汉化 ASAR，原版备份一致，还原后与原版一致。三次均逐一比对了 378 个外置文件。此项只验证路径解析和安装流程。macOS 专有提示可由 macOS CI 的模拟应用检查，12 月 21 日补充的 [Mac 实机反馈](https://github.com/yiheng8023/antigravity-chinese/issues/12#issuecomment-7900199611)显示，2.41.1 上的候选可启动，应用内更新至 2.42.0 时验签失败。
 
 ## 界面汉化候选版
 

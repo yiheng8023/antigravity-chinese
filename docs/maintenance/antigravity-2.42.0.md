@@ -39,7 +39,7 @@
 | 12 图片附件 | 核对附件上限和预览控件。未改变图片内容、压缩或尺寸。 |
 | 13 企业模型网关 | 复用模型名称保护和编排器控件检查。未接入企业网关。 |
 | 14 性能 | 回归大子树、设置首帧、控件复用和内容边界。没有测量官方客户端的提速幅度。 |
-| 15 macOS 安装镜像 | 镜像布局不涉及本地补丁。保留 [#12](https://github.com/yiheng8023/antigravity-chinese/issues/12) 的签名风险提示及[复测步骤](antigravity-2.41.1.md#mac-实机复测步骤)。 |
+| 15 macOS 安装镜像 | 镜像布局不涉及本地补丁。[Apple M4 复测](https://github.com/yiheng8023/antigravity-chinese/issues/12#issuecomment-7900199611)中，2.41.1 临时重签后应用内更新至 2.42.0 时验签失败。保留官方 DMG 恢复提示和[复测步骤](antigravity-2.41.1.md#mac-实机复测步骤)。 |
 | 16、17 Gemini API 与新增合作伙伴插件 | 核对[插件市场](https://antigravity.google/docs/marketplace/)与安装端目录，包含本次公告所列 16 个新插件。产品名和模型名按原文显示。 |
 
 | 修复 | 汉化处理与依据 |
