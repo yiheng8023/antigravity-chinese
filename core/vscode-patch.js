@@ -15,6 +15,8 @@ const os = require('os');
 const crypto = require('crypto');
 const { installUiSourceChecks } = require('./ui-source-checks');
 
+const TELEMETRY_NOTICE = "Telemetry is now controlled by the **Enable Telemetry** switch in Antigravity Settings → Account ([open](command:antigravity.openTelemetrySettings)). This setting no longer has any effect beyond keeping extension usage metrics off if set to `false`.";
+
 // 高优先级精准精修词库映射
 const VSCODE_TRANSLATION_MAP = {
   // 基本信息
@@ -54,8 +56,8 @@ const VSCODE_TRANSLATION_MAP = {
     "当 Antigravity 后台（`agy --hub`）在会话中意外停止时自动重启，采用有界指数退避策略（10 分钟内最多重启 3 次）。关闭时，或重启配额耗尽后，对话视图将显示带有手动重试按钮的错误提示。",
   "Interval in milliseconds between post-startup `/healthz` liveness probes of the Antigravity backend while the window is focused (4x longer when unfocused). Three consecutive missed probes mark the backend as hung; with `antigravity.autoRecover` on it is then restarted. Set to 0 to disable the heartbeat.":
     "窗口获得焦点时，对 Antigravity 后台启动后进行 `/healthz` 活跃度探测的间隔时间（毫秒，失去焦点时延长为 4 倍）。连续 3 次探测失败将把后台标记为挂起；开启 `antigravity.autoRecover` 时将自动重启。设为 0 可禁用心跳探测。",
-  "Telemetry is now controlled by the **Enable Telemetry** switch in Antigravity Settings → Account ([open](command:antigravity.openTelemetrySettings)). This setting no longer has any effect beyond keeping extension usage metrics off if set to `false`.":
-    "遥测现已由 Antigravity 设置 → 账户中的“启用遥测”开关控制（[打开](command:antigravity.openTelemetrySettings)）。若设置为 `false`，此设置除保持扩展使用指标关闭外，不再具有任何效果。",
+  [TELEMETRY_NOTICE]:
+    "遥测由 Antigravity 设置 → 账户中的 **启用遥测诊断** 开关控制（[打开](command:antigravity.openTelemetrySettings)）。此设置仅在设为 `false` 时生效，用于关闭扩展使用情况统计。",
   "Enable sending client-side product telemetry and usage metrics to Google Cloudmill to help improve Antigravity.":
     "启用向 Google 发送客户端产品遥测与使用指标，以协助持续改进 Antigravity。",
   "Enable inline diff decorations and CodeLenses. When disabled, falls back to opening changes in a side-by-side diff tab.":
@@ -69,7 +71,9 @@ const VSCODE_TRANSLATION_MAP = {
   "Base URL for CLI downloads (used for testing and internal overrides).":
     "CLI 命令行工具下载的基础 URL（用于测试与内部环境重写）。",
   "Additional command line arguments passed to the language server.":
-    "传递给语言服务器的额外命令行启动参数。",
+    "传递给语言服务器的额外命令行参数。",
+  "Additional command line arguments passed to the language server. Only honored from User (or Remote machine) settings; values in Workspace or Folder settings are ignored.":
+    "传递给语言服务器的额外命令行参数。仅用户设置或远程计算机设置中的值生效，工作区或文件夹设置中的值会被忽略。",
   "Keybinding scheme for Antigravity shortcuts in VS Code.":
     "在 VS Code 中使用的 Antigravity 快捷键方案。",
   "Use VS Code friendly shortcuts (Cmd+L / Ctrl+L for chat, Cmd+Shift+L for new conversation, Cmd+Shift+A for search) to avoid colliding with built-in IDE shortcuts.":
@@ -800,6 +804,12 @@ function installVsCodePatch(customDir) {
     }
 
     if (pkg.contributes) {
+      // 面板子菜单只改显示名，保留同名菜单、命令引用和图标。
+      if (Array.isArray(pkg.contributes.submenus)) {
+        const more = pkg.contributes.submenus.find(menu => menu?.id === 'antigravity.panelMoreSubmenu');
+        if (more?.label === 'More Actions...') more.label = '更多操作…';
+      }
+
       // 自定义编辑器
       if (Array.isArray(pkg.contributes.customEditors)) {
         for (const ed of pkg.contributes.customEditors) {
@@ -821,6 +831,11 @@ function installVsCodePatch(customDir) {
       // 设置项
       if (pkg.contributes.configuration && pkg.contributes.configuration.properties) {
         const props = pkg.contributes.configuration.properties;
+        // Markdown 中有可执行的命令链接，仅替换已校对的完整原文。
+        const telemetry = props['antigravity.enableTelemetry'];
+        if (telemetry?.markdownDeprecationMessage === TELEMETRY_NOTICE) {
+          telemetry.markdownDeprecationMessage = map[TELEMETRY_NOTICE];
+        }
         for (const prop of Object.values(props)) {
           if (prop.description && map[prop.description]) {
             prop.description = map[prop.description];

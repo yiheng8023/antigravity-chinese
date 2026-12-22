@@ -15,9 +15,9 @@
   <a href="README.md">简体中文</a> | <a href="README.en.md">English</a>
 </p>
 
-当前版本 **v3.3.75** 面向 **Antigravity App 2.42.0 / VS Code 扩展 1.14.0**。本次补齐设置导航、听写、设备配对、文件上传确认、媒体缩放和插件更新提示。文件名、设备名、插件名、参数值和会话正文保留原文。
+当前版本 **v3.3.76** 面向 **Antigravity App 2.42.0 / VS Code 扩展 1.14.0**。修复 VS Code 聊天面板汉化脚本被截断的问题，补齐「更多操作…」、遥测设置弃用提示和语言服务器参数说明。
 
-本版加入英文、简中和项目译文的三方对照，以及桌面端和 VS Code Webview 的混合语言回归。安装方式不变，无需切换客户端语言。详见 [2.42.0 维护记录](docs/maintenance/antigravity-2.42.0.md)和 [macOS 更新复测步骤](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤)。
+**已用 v3.3.74 或 v3.3.75 汉化 VS Code 的用户**，请在新版项目目录运行 `node cli.js install:vscode`，再重新加载 VS Code 窗口。只用桌面版且汉化正常的用户无需重装。详见 [VS Code 修复记录](docs/maintenance/vscode-1.14.0.md)、[桌面版 2.42.0 维护记录](docs/maintenance/antigravity-2.42.0.md)和 [macOS 更新复测步骤](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤)。
 
 这是社区开源项目，提供桌面客户端与 VS Code 扩展的本地中文补丁、备份还原，以及可选的中文交互插件。Google 官方及合作伙伴目录中已核实的短介绍，在市场、精选、已安装、详情和设置中复用同一译文。插件名、发布者提供的命令与技能说明、自定义内容和未匹配的完整字段按原文显示。界面与安装验证见 [2.35.0 维护记录](docs/maintenance/antigravity-2.35.0.md)。Linux 便携路径支持见 [Linux 便携安装维护记录](docs/maintenance/linux-portable-install.md)。
 
@@ -30,7 +30,7 @@
 | 组件 | 实现 | 当前验证范围 |
 | --- | --- | --- |
 | Antigravity App | ASAR preload、原生菜单和弹窗文本补丁、版本备份与还原 | Windows x64 2.42.0 已核对原版前端和中英文目录，验证安装、重复安装和还原。Linux x64 2.33.0 的安装验证见便携安装记录 |
-| VS Code 扩展 | 清单、原生菜单和通知翻译、Webview 本地代理、独立备份/还原 | Windows 1.14.0 副本通过安装、重复安装及还原。1.13.0 的实机范围见 [维护记录](docs/maintenance/antigravity-2.33.1.md) |
+| VS Code 扩展 | 清单、原生菜单和通知翻译、Webview 本地代理、独立备份/还原 | Windows x64、VS Code 1.151.1、扩展 1.14.0 实机确认聊天面板和「更多操作…」显示中文。扩展副本通过安装、重装、还原和代理响应检查。见 [1.14.0 验证范围](docs/maintenance/vscode-1.14.0.md) |
 | 社区中文插件 | 中文交互规则与维护诊断技能 | 由 antigravity-chinese 社区维护，可选安装 |
 | 独立 IDE、其他 IDE 扩展 | 尚无专用汉化安装器 | 不声明已适配 |
 | Antigravity CLI | 保留官方原生行为 | 不修改 CLI 二进制或终端界面 |
@@ -156,6 +156,7 @@ npm run scan:drift -- "<frontend-bundle.js>" --catalog "<i18n/en.json>" --report
 | <a href="https://github.com/Kame-Lanlan"><img src="https://avatars.githubusercontent.com/u/152709450?s=64&v=4" width="32" height="32" alt="" /> Kame-Lanlan</a> | 报告 Antigravity 扩展安装在 Linux 的 `.vscode-server` 路径时的支持缺口。 [Issue #23](https://github.com/yiheng8023/antigravity-chinese/issues/23) |
 | <a href="https://github.com/BH-0"><img src="https://avatars.githubusercontent.com/u/92411549?s=64&v=4" width="32" height="32" alt="" /> BH-0</a> | 在 Ubuntu 的 Remote SSH 环境中复现面板加载失败，提供环境、重载步骤、后端就绪日志和转发端口错配的分析。 [Issue #23 实测反馈](https://github.com/yiheng8023/antigravity-chinese/issues/23#issuecomment-7209393590) |
 | <a href="https://github.com/jobs-y"><img src="https://avatars.githubusercontent.com/u/164606299?s=64&v=4" width="32" height="32" alt="" /> jobs-y</a> | 报告桌面端 `@` 文件选择器误译搜索高亮中的文件名，并提供截图帮助复现。 [Issue #38](https://github.com/yiheng8023/antigravity-chinese/issues/38) |
+| <a href="https://github.com/Bigdiving"><img src="https://avatars.githubusercontent.com/u/245484118?s=64&v=4" width="32" height="32" alt="" /> Bigdiving</a> | 在 Windows x64 上定位并修复 VS Code 扩展 1.14.0 的 Webview 汉化脚本截断，补充代理回归测试，重载窗口复验，并指出三处扩展清单漏译。 [PR #49](https://github.com/yiheng8023/antigravity-chinese/pull/49) |
 
 ---
 

@@ -23,13 +23,19 @@ console.log('🧪 ============================================================')
 const testDir = path.join(os.tmpdir(), `agy_test_vscode_${Date.now()}`);
 fs.mkdirSync(testDir, { recursive: true });
 
-// 以 1.6.0 清单为基础，纳入新版设置和命令显示字段。
+// 以 1.6.0 清单为基础，纳入截至 1.14.0 的设置、子菜单和命令显示字段。
+const telemetryNotice = "Telemetry is now controlled by the **Enable Telemetry** switch in Antigravity Settings → Account ([open](command:antigravity.openTelemetrySettings)). This setting no longer has any effect beyond keeping extension usage metrics off if set to `false`.";
 const rawOriginalPkg = {
   name: "google-antigravity",
   displayName: "Google Antigravity",
   description: "Bring Google's agent-first development platform to Visual Studio Code.",
   version: "1.6.0",
   contributes: {
+    submenus: [
+      { id: "antigravity.editorContextSubmenu", label: "Antigravity" },
+      { id: "antigravity.panelMoreSubmenu", label: "More Actions...", icon: "$(ellipsis)" },
+      { id: "other.submenu", label: "More Actions..." }
+    ],
     customEditors: [
       {
         viewType: "antigravity.artifactEditor",
@@ -59,7 +65,20 @@ const rawOriginalPkg = {
         "antigravity.serverPort": {
           description: "Port for the Antigravity background server (`agy --hub`). Leave at 0 to allocate an ephemeral port automatically."
         },
+        "antigravity.serverArgs": {
+          type: "array",
+          items: { type: "string" },
+          default: [],
+          scope: "machine",
+          description: "Additional command line arguments passed to the language server. Only honored from User (or Remote machine) settings; values in Workspace or Folder settings are ignored."
+        },
+        "antigravity.unknownArgs": {
+          description: "Additional command line arguments passed to the language server. See upstream documentation."
+        },
         "antigravity.enableTelemetry": {
+          type: "boolean",
+          default: true,
+          markdownDeprecationMessage: telemetryNotice,
           description: "Enable sending client-side product telemetry and usage metrics to Google Cloudmill to help improve Antigravity."
         },
         "antigravity.enableInlineDiff": {
@@ -86,6 +105,7 @@ const rawOriginalPkg = {
           ]
         },
         "antigravity.markdownEnumFixture": {
+          markdownDeprecationMessage: telemetryNotice,
           enum: ["vscode", "agy"],
           markdownEnumDescriptions: ["VS Code Default", "Keep `agy` Markdown."]
         }
@@ -143,6 +163,11 @@ async function runAllTests() {
     console.log('✅ [PASS] extension.js 深度拦截与微代理资产注入就绪 (语法合法性验证通过)');
 
     const patchedPkg1 = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));
+    assert.deepStrictEqual(patchedPkg1.contributes.submenus, [
+      { id: 'antigravity.editorContextSubmenu', label: 'Antigravity' },
+      { id: 'antigravity.panelMoreSubmenu', label: '更多操作…', icon: '$(ellipsis)' },
+      { id: 'other.submenu', label: 'More Actions...' }
+    ], '仅汉化 Antigravity 面板的更多操作，保留菜单标识和图标');
     assert.strictEqual(patchedPkg1.description, '将 Google 以智能体为核心的开发平台引入 Visual Studio Code。');
     assert.strictEqual(patchedPkg1.contributes.commands[2].title, '将选中文本添加到对话');
     assert.strictEqual(patchedPkg1.contributes.commands[5].title, '接受所有更改');
@@ -153,6 +178,18 @@ async function runAllTests() {
     const [addFile] = patchedPkg1.contributes.commands.slice(-1);
     assert.deepStrictEqual(addFile, { command: 'antigravity.addFileToChat', title: '添加到 Antigravity 对话' });
     const props = patchedPkg1.contributes.configuration.properties;
+    assert.deepStrictEqual(props['antigravity.serverArgs'], {
+      type: 'array',
+      items: { type: 'string' },
+      default: [],
+      scope: 'machine',
+      description: '传递给语言服务器的额外命令行参数。仅用户设置或远程计算机设置中的值生效，工作区或文件夹设置中的值会被忽略。'
+    }, '服务器参数应说明生效范围，并保留类型、作用域和默认值');
+    assert.deepStrictEqual(props['antigravity.unknownArgs'],
+      rawOriginalPkg.contributes.configuration.properties['antigravity.unknownArgs']);
+    assert.strictEqual(props['antigravity.enableTelemetry'].markdownDeprecationMessage,
+      '遥测由 Antigravity 设置 → 账户中的 **启用遥测诊断** 开关控制（[打开](command:antigravity.openTelemetrySettings)）。此设置仅在设为 `false` 时生效，用于关闭扩展使用情况统计。', '遥测弃用说明应保留命令链接、Markdown 和设置值');
+    assert.strictEqual(props['antigravity.enableTelemetry'].default, true);
     assert.deepStrictEqual(props['antigravity.keybindingScheme'], {
       type: 'string',
       default: 'vscode',
@@ -164,6 +201,7 @@ async function runAllTests() {
       ]
     });
     assert.deepStrictEqual(props['antigravity.markdownEnumFixture'], {
+      markdownDeprecationMessage: telemetryNotice,
       enum: ['vscode', 'agy'],
       markdownEnumDescriptions: ['VS Code 默认方案', 'Keep `agy` Markdown.']
     });
@@ -172,6 +210,7 @@ async function runAllTests() {
     // 3. 二次重复安装（幂等性与防备份污染 P0 验证）
     const installRes2 = installVsCodePatch(testDir);
     assert.strictEqual(installRes2.success, true, '二次安装应成功');
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(pkgPath, 'utf-8')), patchedPkg1, '重装后清单应保持一致');
     const pkgBakContent2 = fs.readFileSync(pkgBakPath, 'utf-8');
     assert.deepStrictEqual(JSON.parse(pkgBakContent2), rawOriginalPkg, '【P0 验证通过】二次安装绝对未污染 package.json 纯净备份！');
     const extJsBakContent2 = fs.readFileSync(extJsBakPath, 'utf-8');
@@ -205,6 +244,7 @@ async function runAllTests() {
         version: "1.9.0",
         contributes: {
           ...rawOriginalPkg.contributes,
+          submenus: [{ id: 'antigravity.panelMoreSubmenu', label: 'More Actions for File...' }],
           commands: [
             ...rawOriginalPkg.contributes.commands,
             { command: "antigravity.inlineDiff.acceptFocusedHunk", title: "Accept Focused Change" },
@@ -213,6 +253,12 @@ async function runAllTests() {
           configuration: {
             properties: {
               ...rawOriginalPkg.contributes.configuration.properties,
+              "antigravity.serverArgs": {
+                description: "Additional command line arguments passed to the language server."
+              },
+              "antigravity.enableTelemetry": {
+                markdownDeprecationMessage: telemetryNotice.replace('openTelemetrySettings', 'otherSettings')
+              },
               "antigravity.autoRecover": {
                 type: "boolean",
                 description: "Automatically restart the Antigravity backend (`agy --hub`) when it stops unexpectedly mid-session, with bounded exponential backoff (at most 3 restarts per 10 minutes). When off, or once the restart budget is exhausted, the chat view shows an error with a manual retry button."
@@ -232,6 +278,11 @@ async function runAllTests() {
       assert.doesNotThrow(() => { new Function(patchedMinJs); }, '修补后的压缩混淆代码必须绝对合法，严禁丢失换行符导致后续逻辑被单行注释误伤！');
       
       const patchedMinPkg = JSON.parse(fs.readFileSync(path.join(minifiedDir, 'package.json'), 'utf-8'));
+      assert.deepStrictEqual(patchedMinPkg.contributes.submenus, minPkg.contributes.submenus);
+      const minProps = patchedMinPkg.contributes.configuration.properties;
+      assert.strictEqual(minProps['antigravity.serverArgs'].description, '传递给语言服务器的额外命令行参数。');
+      assert.deepStrictEqual(minProps['antigravity.enableTelemetry'],
+        minPkg.contributes.configuration.properties['antigravity.enableTelemetry'], '命令链接变化时保留整条提示');
       assert(patchedMinPkg.contributes.commands.some(c => c.title === '接受当前选中的更改'), '1.9.0 新命令 Accept Focused Change 成功汉化');
       assert(patchedMinPkg.contributes.commands.some(c => c.title === '管理数据共享与遥测'), '1.9.0 新命令 Manage Data Sharing & Telemetry 成功汉化');
       assert(patchedMinPkg.contributes.configuration.properties['antigravity.autoRecover'].description.includes('当 Antigravity 后台'), '1.9.0 新配置 autoRecover 描述成功汉化');

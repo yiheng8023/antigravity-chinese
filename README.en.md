@@ -15,9 +15,9 @@
   <a href="README.md">简体中文</a> | <a href="README.en.md">English</a>
 </p>
 
-**v3.3.75** targets **Antigravity App 2.42.0 / VS Code extension 1.14.0**. It adds translations for settings navigation, dictation, device pairing, upload confirmations, media zoom and plugin updates. File, device and plugin names, argument values and conversation content stay in their original language.
+**v3.3.76** targets **Antigravity App 2.42.0 / VS Code extension 1.14.0**. It fixes a truncated localization script in the VS Code chat panel and translates the More Actions submenu, the telemetry deprecation notice and the language server argument description.
 
-This release adds a three-way comparison of the English, Simplified Chinese and project translations, plus mixed-language tests for desktop and the VS Code Webview. The installation steps are unchanged. You can keep your current display language. See the [2.42.0 verification notes](docs/maintenance/antigravity-2.42.0.md) and [macOS update test instructions](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤).
+**If you applied v3.3.74 or v3.3.75 to VS Code**, run `node cli.js install:vscode` from the new release directory and reload the VS Code window. If you only use the desktop app and it already displays Chinese, you can skip this update. See the [VS Code fix](docs/maintenance/vscode-1.14.0.md), [desktop 2.42.0 verification notes](docs/maintenance/antigravity-2.42.0.md) and [macOS update test instructions](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤).
 
 This community project provides local Chinese patches, backup and restore for the desktop app and VS Code extension, plus an optional Chinese interaction plugin. Verified summaries from the Google and partner catalogs use the same translation in Featured, Marketplace, Installed, plugin details, and settings. Plugin names, publisher-authored command and skill instructions, custom content, and unmatched fields retain their original text. See the [2.35.0 maintenance record](docs/maintenance/antigravity-2.35.0.md) for UI and installation coverage and the [Linux portable installation record](docs/maintenance/linux-portable-install.md) for portable path support.
 
@@ -30,7 +30,7 @@ If the desktop interface reverts to English after an update, save your work, qui
 | Surface | Implementation | Verified scope |
 | --- | --- | --- |
 | Antigravity App | ASAR preload, native menu/dialog text, versioned backup and restore | On Windows x64 with 2.42.0 we checked the original frontend, both language catalogs, installation, reinstallation and restore. See the portable installation record for Linux x64 2.33.0. |
-| VS Code extension | Manifest, native menu and notification translation, local Webview proxy, separate backup/restore | Installation, repeat installation and restore passed on a copy of 1.14.0 on Windows. See the [1.13.0 maintenance record](docs/maintenance/antigravity-2.33.1.md) for the live UI checks. |
+| VS Code extension | Manifest, native menu and notification translation, local Webview proxy, separate backup/restore | The chat panel and More Actions menu displayed Chinese in VS Code 1.151.1 with extension 1.14.0 on Windows x64. Installation, reinstallation, restore and proxy response checks passed on a copy. See [1.14.0 verification notes](docs/maintenance/vscode-1.14.0.md). |
 | Community Chinese plugin | Chinese interaction rules and maintenance diagnostics | Optional, maintained by the antigravity-chinese community |
 | Standalone IDE and other IDE extensions | No dedicated localization installer | No adaptation claim |
 | Antigravity CLI | Preserves upstream behavior | CLI binaries and terminal UI are unchanged |
@@ -156,6 +156,7 @@ Thank you to everyone who helps maintain, test, and improve the localization. Gi
 | <a href="https://github.com/Kame-Lanlan"><img src="https://avatars.githubusercontent.com/u/152709450?s=64&v=4" width="32" height="32" alt="" /> Kame-Lanlan</a> | Reported a support gap for the Antigravity extension installed under `.vscode-server` on Linux. [Issue #23](https://github.com/yiheng8023/antigravity-chinese/issues/23) |
 | <a href="https://github.com/BH-0"><img src="https://avatars.githubusercontent.com/u/92411549?s=64&v=4" width="32" height="32" alt="" /> BH-0</a> | Reproduced the panel loading failure over Remote SSH on Ubuntu and provided the environment, reload steps, backend readiness log, and analysis of the forwarding port mismatch. [Issue #23 reproduction](https://github.com/yiheng8023/antigravity-chinese/issues/23#issuecomment-7209393590) |
 | <a href="https://github.com/jobs-y"><img src="https://avatars.githubusercontent.com/u/164606299?s=64&v=4" width="32" height="32" alt="" /> jobs-y</a> | Reported that the desktop `@` file picker translated highlighted parts of file names and provided a screenshot to help reproduce it. [Issue #38](https://github.com/yiheng8023/antigravity-chinese/issues/38) |
+| <a href="https://github.com/Bigdiving"><img src="https://avatars.githubusercontent.com/u/245484118?s=64&v=4" width="32" height="32" alt="" /> Bigdiving</a> | Diagnosed and fixed Webview script truncation in the VS Code extension 1.14.0 on Windows x64, added a proxy regression test, verified the fix after reloading the window and reported three untranslated manifest fields. [PR #49](https://github.com/yiheng8023/antigravity-chinese/pull/49) |
 
 ---
 
