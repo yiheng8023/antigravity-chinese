@@ -1,5 +1,7 @@
 # Antigravity App 2.41.2 兼容性核查与 v3.3.74 维护记录
 
+> 2026-12-22 补记。下文的扩展副本和 DOM 检查没有覆盖代理返回的完整 HTML。v3.3.74 的 VS Code 聊天面板可能显示英文，见 [v3.3.76 修复及重装说明](vscode-1.14.0.md)。桌面端结论不变。
+
 ## v3.3.73 兼容性基线
 
 2026-12-17 在 Windows x64 上核对桌面程序和 ASAR 内的版本，均为 2.41.2。使用 [v3.3.73](https://github.com/yiheng8023/antigravity-chinese/releases/tag/v3.3.73) 标签（`7831aac`）中的安装器、运行时和词库验证。该版本可继续用于 2.41.2。后续新增界面和社区反馈的处理见文末。
@@ -26,7 +28,7 @@
 
 ## 源码候选版 · Issue #12
 
-2026-12-17 将 [Mac 测试包固定在 `7573ad7`](https://github.com/yiheng8023/antigravity-chinese/issues/12#issuecomment-7797209329)。在 Windows x64 上将同一份原版 ASAR 及外置文件放入独立的 `Antigravity.app/Contents/Resources` 目录，按[复测步骤](antigravity-2.41.1.md#mac-实机复测步骤)通过 `--path` 指定副本。安装和重装得到上面的汉化 ASAR，原版备份一致，还原后与原版一致。三次均逐一比对了 378 个外置文件。此项只验证路径解析和安装流程。macOS 专有提示可由 macOS CI 的模拟应用检查，真实签名、首次启动及图形界面更新仍需 [Mac 实机反馈](https://github.com/yiheng8023/antigravity-chinese/issues/12)。
+2026-12-17 将 [Mac 测试包固定在 `7573ad7`](https://github.com/yiheng8023/antigravity-chinese/issues/12#issuecomment-7797209329)。在 Windows x64 上将同一份原版 ASAR 及外置文件放入独立的 `Antigravity.app/Contents/Resources` 目录，按[复测步骤](antigravity-2.41.1.md#mac-实机复测步骤)通过 `--path` 指定副本。安装和重装得到上面的汉化 ASAR，原版备份一致，还原后与原版一致。三次均逐一比对了 378 个外置文件。此项只验证路径解析和安装流程。macOS 专有提示可由 macOS CI 的模拟应用检查，12 月 21 日补充的 [Mac 实机反馈](https://github.com/yiheng8023/antigravity-chinese/issues/12#issuecomment-7900199611)显示，2.41.1 上的候选可启动，应用内更新至 2.42.0 时验签失败。
 
 ## 界面汉化候选版
 

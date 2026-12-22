@@ -50,7 +50,7 @@ Windows x64 的 `npm test` 通过，包括 40 项回归、105 项用户内容测
 
 ## v3.3.73 发布后跟进 · macOS 安装提示
 
-[Qiinn-71 的三组对照](https://github.com/yiheng8023/antigravity-chinese/issues/12)覆盖 Apple Silicon 上从 2.33.1 到 2.34.0 的命令行启动路径。后续改动只在 macOS 桌面安装预检通过后、备份前提示更新风险和官方 DMG 恢复步骤。保留原有签名与还原流程，不新增跳过签名选项。Windows x64 模拟 macOS、Windows、Linux 的安装入口，分别显示 1、0、0 次提示。尚未在 Mac 上验证图形界面更新。
+[Qiinn-71 的三组对照](https://github.com/yiheng8023/antigravity-chinese/issues/12)覆盖 Apple Silicon 上从 2.33.1 到 2.34.0 的命令行启动路径。后续改动只在 macOS 桌面安装预检通过后、备份前提示更新风险和官方 DMG 恢复步骤。保留原有签名与还原流程，不新增跳过签名选项。Windows x64 模拟 macOS、Windows、Linux 的安装入口，分别显示 1、0、0 次提示。当时尚未在 Mac 上验证图形界面更新。
 
 Windows x64 上的 `npm test` 通过。用 2.41.1 原包副本安装和重装，产物与上表的桌面候选 ASAR 一致，两次均校验了 378 个外置文件。还原后哈希与原版相同。
 
@@ -58,7 +58,9 @@ Windows x64 上的 `npm test` 通过。用 2.41.1 原包副本安装和重装，
 
 ### Mac 实机复测步骤
 
-感谢 [Qiinn-71 愿意协助复测](https://github.com/yiheng8023/antigravity-chinese/issues/12#issuecomment-7756648394)。本次候选版增加了安装前的风险提示，保留默认 ad-hoc 重签。应用内更新能否完成仍待验证。当前没有可用更新时，完成第一阶段即可。
+2026-12-21，[Qiinn-71 在 Apple M4、macOS 27.0.1 上复测](https://github.com/yiheng8023/antigravity-chinese/issues/12#issuecomment-7900199611)了[候选提交 `7573ad7`](https://github.com/yiheng8023/antigravity-chinese/commit/7573ad7e78945d5dc6358daeb188cae22638e073)（包内版本 3.3.73）。2.41.1 汉化后可启动，备份前显示一次风险提示。在隔离环境中通过命令行打开图形界面，从菜单检查更新，使用已核对哈希的官方缓存包时验签失败。应用没有重启，仍为 2.41.1。原版对照进入待安装阶段，未验证重启后的版本。此次没有测试 Finder 双击启动。
+
+汉化后的应用本身通过了严格验签。独立对照中，同一份 2.42.0 更新包满足原版 2.41.1 的签名要求。只给 2.41.1 临时重签、保持 ASAR 不变，更新包就无法满足重签后的要求。另一份副本执行 `restore` 后 ASAR 与原版一致，应用仍为临时签名，严格验签失败。使用完整官方 DMG 恢复测试副本后，已核对 Google 签名。后续复测可沿用以下步骤，暂无可用更新时只做第一阶段。
 
 #### 第一阶段 · 安装与启动
 
