@@ -997,11 +997,11 @@
   },
   {
     "regex": "^Good\\s+response$",
-    "replacement": "优质回答"
+    "replacement": "点赞"
   },
   {
     "regex": "^Bad\\s+response$",
-    "replacement": "不佳回答"
+    "replacement": "点踩"
   },
   {
     "regex": "^Mark\\s+Unread$",
@@ -1990,5 +1990,89 @@
   {
     "regex": "^(\\d+) MCP servers? failed to start$",
     "replacement": "$1 个 MCP 服务器启动失败"
+  },
+  {
+    "regex": "^Disable Word Wrap \\(([^()]+)\\)$",
+    "replacement": "停用自动换行 ($1)"
+  },
+  {
+    "regex": "^Enable Word Wrap \\(([^()]+)\\)$",
+    "replacement": "启用自动换行 ($1)"
+  },
+  {
+    "regex": "^Toggle Word Wrap \\(([^()]+)\\)$",
+    "replacement": "切换自动换行 ($1)"
+  },
+  {
+    "regex": "^Low contrast ratio \\(([\\d.]+):1\\)\\. Text may be hard to read\\.$",
+    "replacement": "对比度较低 ($1:1)。文本可能难以阅读。"
+  },
+  {
+    "regex": "^Your daily limit refreshes in ([^.\\r\\n]+)\\.$",
+    "replacement": "您的每日限额将在 $1 后刷新。"
+  },
+  {
+    "regex": "^You have hit your weekly limit, it refreshes in ([^.\\r\\n]+)\\. Contact your administrator for pay-as-you-go overages\\.$",
+    "replacement": "您已达到每周限额，将在 $1 后刷新。如需使用按量付费超额用量，请联系您的管理员。"
+  },
+  {
+    "regex": "^Your 5-hour usage limit has been reached\\. It will refresh on ([^.\\r\\n]+)\\.$",
+    "replacement": "您已达到 5 小时用量限额，将在 $1 刷新。"
+  },
+  {
+    "regex": "^Your quota for this model resets at ([^.\\r\\n]+)\\.$",
+    "replacement": "您使用此模型的配额将于 $1 重置。"
+  },
+  {
+    "regex": "^Your quota for this model resets on ([^.\\r\\n]+)\\.$",
+    "replacement": "您使用此模型的配额将于 $1 重置。"
+  },
+  {
+    "regex": "^Your quota for (.+?) resets at ([^.\\r\\n]+)\\.$",
+    "replacement": "您使用 $1 的配额将于 $2 重置。"
+  },
+  {
+    "regex": "^Your quota for (.+?) resets on ([^.\\r\\n]+)\\.$",
+    "replacement": "您使用 $1 的配额将于 $2 重置。"
+  },
+  {
+    "regex": "^Your quota for (.+?) will reset on ([^.\\r\\n]+)\\.$",
+    "replacement": "您使用 $1 的配额将于 $2 重置。"
+  },
+  {
+    "regex": "^Your quota for (.+?) has been reached\\.$",
+    "replacement": "您使用 $1 的配额已用完。"
+  },
+  {
+    "regex": "^Showing (\\d+) of (\\d+) instances$",
+    "replacement": "已显示 $1 个实例，共 $2 个"
+  },
+  {
+    "regex": "^Showing all (\\d+) instances$",
+    "replacement": "已显示全部 $1 个实例"
+  },
+  {
+    "regex": "^Show all \\((\\d+)\\)$",
+    "replacement": "显示全部 ($1)"
+  },
+  {
+    "regex": "^(\\d+) banked resets? available$",
+    "replacement": "有 $1 次储备重置可用"
+  },
+  {
+    "regex": "^Use banked reset \\((\\d+) left\\)$",
+    "replacement": "使用储备重置（剩余 $1 次）"
+  },
+  {
+    "regex": "^Error refreshing MCP servers: (.+)$",
+    "replacement": "刷新 MCP 服务器时出错：$1"
+  },
+  {
+    "regex": "^Revoke all: (.+)$",
+    "replacement": "全部撤销：$1"
+  },
+  {
+    "regex": "^Give each Best of N fork its own clone of your Git repository instead of a copy-on-write overlay\\. Each fork is then a real repository, so commits it makes are kept when you choose it as the winner\\. Forks take longer to create, and the wait grows with the size of your repository\\. See (.+)\\.$",
+    "replacement": "为每个 Best of N 分叉提供独立的 Git 仓库克隆，而不是写时复制叠加层。这样每个分叉都是真正的仓库，将其选为胜出方案时会保留其中的提交。创建分叉耗时更长，等待时间会随仓库体积增加而延长。请参阅 $1。"
   }
 ]

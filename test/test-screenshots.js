@@ -583,7 +583,7 @@ const goldenCases = [
   { input: "General work", expected: "通用办公" },
 
   // Screenshot: Permissions Picker Turbo & History Page Deprecation Banner (media_1791871554270_ee97639b.png & media_1791871725385_158c7378.png)
-  { input: "Agent permissions preset selector, current: Turbo", expected: "智能体权限预设选择器，当前：极速" },
+  { input: "Agent permissions preset selector, current: Turbo", expected: "智能体权限预设选择器，当前：完全权限" },
   { input: "This page is going away soon", expected: "此页面即将下线" },
   { input: "Search conversations with", expected: "可通过左上角的" },
   { input: "in the top left.", expected: "图标搜索会话。" },

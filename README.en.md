@@ -15,40 +15,45 @@
   <a href="README.md">简体中文</a> | <a href="README.en.md">English</a>
 </p>
 
-**v3.3.76** targets **Antigravity App 2.42.0 / VS Code extension 1.14.0**. It fixes a truncated localization script in the VS Code chat panel and translates the More Actions submenu, the telemetry deprecation notice and the language server argument description.
+**v3.3.77** targets **Antigravity App 2.43.0 / VS Code extension 1.14.0**. It adds incremental support for Workspace Trust and Restricted Mode, the enhanced file viewer (CSV/TSV, word wrap, HTML/SVG Preview/Raw toggles), theme apply controls, click-to-load external images in Markdown, split `Models` and `Usage` settings, Remote Control instances, model selector tooltips, voice picker updates, new official plugin descriptions and duplicate-project dialog prompts—while publishing the full repository layout.
 
-**If you applied v3.3.74 or v3.3.75 to VS Code**, run `node cli.js install:vscode` from the new release directory and reload the VS Code window. If you only use the desktop app and it already displays Chinese, you can skip this update. See the [VS Code fix](docs/maintenance/vscode-1.14.0.md), [desktop 2.42.0 verification notes](docs/maintenance/antigravity-2.42.0.md) and [macOS update test instructions](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤).
+- **Community-maintained & reversible**: Provides local Chinese patches, versioned backup and restore for the desktop app and VS Code extension, plus an optional Chinese interaction plugin.
+- **Human-reviewed in context**: Translations match each control while preserving brand names, technical terms, model names and author content. Catalog checks read original files without modifying them.
+- **Transparent scope**: The desktop patch backs up and repacks the local `app.asar`; the VS Code patch updates the local extension manifest and entry point and loads the Webview script through a local proxy. Review [Scope and terms of use](#scope-and-terms-of-use) before installing.
 
-This community project provides local Chinese patches, backup and restore for the desktop app and VS Code extension, plus an optional Chinese interaction plugin. Verified summaries from the Google and partner catalogs use the same translation in Featured, Marketplace, Installed, plugin details, and settings. Plugin names, publisher-authored command and skill instructions, custom content, and unmatched fields retain their original text. See the [2.35.0 maintenance record](docs/maintenance/antigravity-2.35.0.md) for UI and installation coverage and the [Linux portable installation record](docs/maintenance/linux-portable-install.md) for portable path support.
+> [!NOTE]
+> If the desktop app or VS Code extension reverts to English after an update, save your work, quit the client completely and rerun the installer (reload the VS Code window for the extension). See the [desktop 2.43.0 maintenance record](docs/maintenance/antigravity-2.43.0.md), [VS Code 1.14.0 fix](docs/maintenance/vscode-1.14.0.md) and [macOS update test instructions](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤).
 
-**Human review and installation scope.** Maintainers review translations in the context of each control and record why some text stays unchanged. The catalog audit reads the original files without changing them. The desktop patch backs up and repacks the local `app.asar` with changes to UI scripts. The VS Code patch changes the local extension manifest and entry point and uses a local proxy to load the Webview translation script. Read [Scope and terms of use](#scope-and-terms-of-use) before installing.
-
-If the desktop interface reverts to English after an update, save your work, quit the app completely and reinstall the desktop patch. After a VS Code extension update, rerun `node cli.js install:vscode` and reload the VS Code window.
-
-## Support and verification
+## 📊 Support & Verification
 
 | Surface | Implementation | Verified scope |
 | --- | --- | --- |
-| Antigravity App | ASAR preload, native menu/dialog text, versioned backup and restore | On Windows x64 with 2.42.0 we checked the original frontend, both language catalogs, installation, reinstallation and restore. See the portable installation record for Linux x64 2.33.0. |
-| VS Code extension | Manifest, native menu and notification translation, local Webview proxy, separate backup/restore | The chat panel and More Actions menu displayed Chinese in VS Code 1.151.1 with extension 1.14.0 on Windows x64. Installation, reinstallation, restore and proxy response checks passed on a copy. See [1.14.0 verification notes](docs/maintenance/vscode-1.14.0.md). |
+| Antigravity App | ASAR preload, native menu/dialog text, versioned backup and restore | On Windows x64 with 2.43.0, the original frontend and both language catalogs were checked, install/reinstall/restore and 378 unpacked files passed on an isolated copy, and live UI surfaces were verified (main UI, context window, model tooltips, plugin environment switcher, sidebar offline badge and voice picker; final minor wording tweaks for feedback labels and the duplicate-project prompt passed automated tests and copy verification; macOS / Linux 2.43.0 were not verified on hardware). See the [portable installation record](docs/maintenance/linux-portable-install.md) for Linux x64 2.33.0. |
+| VS Code extension | Manifest, native menu and notification translation, local Webview proxy, separate backup/restore | The chat panel and More Actions menu displayed Chinese in VS Code 1.151.1 with extension 1.14.0 on Windows x64. Install, reinstall, restore and proxy checks passed on a copy. See [1.14.0 verification notes](docs/maintenance/vscode-1.14.0.md). |
 | Community Chinese plugin | Chinese interaction rules and maintenance diagnostics | Optional, maintained by the antigravity-chinese community |
 | Standalone IDE and other IDE extensions | No dedicated localization installer | No adaptation claim |
 | Antigravity CLI | Preserves upstream behavior | CLI binaries and terminal UI are unchanged |
 
-Earlier verification notes cover [2.41.2](docs/maintenance/antigravity-2.41.2.md), [2.41.1](docs/maintenance/antigravity-2.41.1.md) and [2.40.0](docs/maintenance/antigravity-2.40.0.md). Gradually rolled-out features depend on account availability.
+Verified summaries from Google and partner catalogs reuse the same translation across Featured, Marketplace, Installed, plugin details and settings. Plugin names, publisher-authored command and skill instructions, custom content and unmatched fields remain verbatim. Earlier notes: [2.42.0](docs/maintenance/antigravity-2.42.0.md), [2.41.2](docs/maintenance/antigravity-2.41.2.md), [2.41.1](docs/maintenance/antigravity-2.41.1.md), [2.40.0](docs/maintenance/antigravity-2.40.0.md) and [2.35.0](docs/maintenance/antigravity-2.35.0.md). Gradually rolled-out features depend on account availability.
 
-## Installation and use
+## 🚀 Installation & Usage
 
-Requires Node.js **>=18** and npm/npx. Initial dependency or ASAR-tool installation may need network access. Save your work and exit the affected clients normally. The `--force` option skips the close confirmation and can cause loss of unsaved work. Run these commands from the repository.
+### Prerequisites & Quick Install
+
+- Requires **Node.js >= 18** and `npm` / `npx` (initial dependency or ASAR-tool installation may require network access).
+- Save your work and exit affected clients normally. `--force` skips the close confirmation and can cause loss of unsaved work.
 
 ```bash
 npm install
 node cli.js install
 ```
 
-`install` detects the desktop app and VS Code extension and handles installed components. Windows users can run `install.bat`. On macOS or Linux, run `bash install.sh`. Both wrappers pass `--with-plugin` to install the optional community plugin too. To install only the Chinese interaction rules and diagnostic skill without modifying client files, run `node cli.js install-plugin`.
+`install` detects the desktop app and VS Code extension and patches installed components only. Windows users can run [`install.bat`](install.bat); macOS / Linux users can run `bash install.sh`. Both wrappers pass `--with-plugin` to install the optional community plugin. To install only the Chinese interaction rules and diagnostic skill without modifying client files, run `node cli.js install-plugin`.
 
-**macOS desktop updates.** The desktop patch applies a local ad-hoc signature. Since v3.3.74, the installer warns about update verification failures before creating a backup. An Apple Silicon user reported signature verification failures during updates from [2.33.1 to 2.34.0](https://github.com/yiheng8023/antigravity-chinese/issues/12) and [2.41.1 to 2.42.0](https://github.com/yiheng8023/antigravity-chinese/issues/12#issuecomment-7900199611). If this happens, save your work, quit the app and reinstall the full Antigravity App from the [official DMG](https://antigravity.google/download). Launch it to confirm the version before reapplying a compatible patch. Restoring `app.asar` alone cannot restore Google's signature for the whole app.
+> [!WARNING]
+> **macOS desktop updates**: The desktop patch applies a local ad-hoc signature. Since v3.3.74, the installer warns about update verification failures before creating a backup. An Apple Silicon user reported signature failures during updates from [2.33.1 to 2.34.0](https://github.com/yiheng8023/antigravity-chinese/issues/12) and [2.41.1 to 2.42.0](https://github.com/yiheng8023/antigravity-chinese/issues/12#issuecomment-7900199611). If this occurs, save your work, quit the app and reinstall the full Antigravity App from the [official DMG](https://antigravity.google/download). Confirm the version before reapplying a matching patch. Restoring `app.asar` alone cannot restore Google's signature for the whole app.
+
+### Common Commands
 
 ```bash
 node cli.js check
@@ -62,11 +67,16 @@ node cli.js restore
 node cli.js help
 ```
 
-`check` checks Node.js, npx, the desktop installation path and running processes. `status` and `status:vscode` check for local patch markers. During desktop path detection, if `app.asar` is missing and `app.asar.swap-old` remains, the tool tries to move the old file back into place. The `launch` and `watch` commands can also reinstall the desktop patch. See `node cli.js help` for details. Open the relevant UI to verify the result.
+| Command | Description |
+| --- | --- |
+| `check` | Checks Node.js, npx, desktop installation path and running processes |
+| `status` / `status:vscode` | Checks local patch markers (during desktop detection, moves `app.asar.swap-old` back if `app.asar` is missing) |
+| `install:vscode` / `restore:vscode` | Installs or restores the VS Code extension patch independently |
+| `install-plugin` / `uninstall-plugin` | Installs or removes the optional community Chinese plugin |
+| `restore` | Restores desktop and patched VS Code extension from backups and removes the global plugin; `--path` restores only the specified target (may fail without a valid backup) |
+| `launch` / `watch` | Launches or watches the desktop app (may reinstall the desktop patch; see `node cli.js help`) |
 
-`restore` attempts to restore the desktop app and patched VS Code extension from backups and removes this project's global plugin. With `--path`, it restores only the specified target. Restoration can fail without a valid backup. The client determines the display language after restoration. Keep installer-generated backups and reassess compatibility after official updates.
-
-Custom targets:
+### Custom Targets, Portable Builds & Remote SSH
 
 ```bash
 node cli.js install --path "<installation directory or app.asar>"
@@ -74,20 +84,75 @@ node cli.js restore --path "<installation directory or app.asar>"
 node cli.js install:vscode --path "<extension directory>"
 ```
 
-On Linux, `install:vscode`, `status:vscode`, and `restore:vscode` also check `~/.vscode-server/extensions`. If both locations contain the extension, `~/.vscode/extensions` takes precedence. To select the remote copy explicitly, run the command in the remote terminal with `--path` set to its extension directory.
-
-On Linux, the detector also looks under `~/Applications/Portable`, under `~/Applications`, and beside the toolkit checkout. It accepts `Antigravity`, `antigravity`, and the official extracted directory for the current architecture (`Antigravity-x64` or `Antigravity-arm64`). Pass `--path` to select a specific copy when several are installed.
+- **Linux VS Code Server**: `install:vscode`, `status:vscode` and `restore:vscode` also check `~/.vscode-server/extensions`. When both locations exist, `~/.vscode/extensions` takes precedence; pass `--path` from the remote terminal to target the remote copy.
+- **Linux portable archives**: Auto-detects `Antigravity`, `antigravity`, `Antigravity-x64` or `Antigravity-arm64` under `~/Applications/Portable`, `~/Applications` and beside this checkout. Pass `--path` when multiple copies exist.
 
 ```bash
 bash install.sh --path "$HOME/Applications/Portable/Antigravity"
 bash uninstall.sh --path "$HOME/Applications/Portable/Antigravity"
 ```
 
-`install.sh` also installs the community plugin. To apply only the desktop patch to the selected copy, use `node cli.js install --path`. Restoration with `--path` applies only to the selected target.
+`install.sh` also installs the community plugin; use `node cli.js install --path` to patch only a specified desktop copy. The installer preserves unpacked flags and compares external file contents before replacement, aborting when a layout cannot be preserved safely. The desktop CLI uses ASAR; `core/cdp-client.js` is a standalone protocol module for development integration.
 
-The installer preserves unpacked flags and compares external file contents before replacement. It aborts when a layout cannot be preserved safely. The desktop CLI uses ASAR; `core/cdp-client.js` is a separate protocol module for development integration.
+## 📁 Project Structure
 
-## Development and maintenance
+The full repository layout is public and traceable through Git history:
+
+```text
+antigravity-chinese/
+├── cli.js                                 # Cross-platform lifecycle CLI (install, status, restore, plugins)
+├── package.json                           # Version metadata, dependencies and npm scripts
+├── install.bat / uninstall.bat            # Windows desktop + plugin install / uninstall wrappers
+├── install-vscode.bat / restore-vscode.bat# Windows VS Code extension install / restore wrappers
+├── launch.bat                             # Windows launch helper
+├── install.sh / uninstall.sh              # macOS / Linux install / uninstall wrappers
+├── core/                                  # Runtime and patching engine
+│   ├── i18n-runtime.js                    #   Shared translation engine, cache and content boundaries
+│   ├── vscode-patch.js                    #   VS Code manifest patch, backup/restore and Webview proxy
+│   ├── asar-unpack.js                     #   ASAR unpacked layout inspection and pre-swap verification
+│   ├── cdp-client.js                      #   Standalone CDP protocol module for development integration
+│   ├── official-plugin-description-source.js # Origin verification for official/partner plugin summaries
+│   ├── ui-source-checks.js                #   Quota window, local-machine and suggestion card verification
+│   ├── swarm-frame-patch.js               #   Loader for built-in Swarm and Apps iframe patches
+│   ├── swarm-i18n.js                      #   Scoped localization runtime for the Swarm pane
+│   └── apps-i18n.js                       #   Scoped localization runtime for Google Cloud Apps
+├── dict/                                  # Layered dictionary sources and generated outputs
+│   ├── src/                               #   Editable source files
+│   │   ├── core/common.json               #     General atomic UI entries
+│   │   ├── ctx/                           #     Context-grouped entries (desktop-remote / permissions / plugins / settings)
+│   │   └── rules/patterns.json            #     Anchored regex and dynamic template rules
+│   ├── scoped/                            #   Scoped dictionaries (not merged into global exact)
+│   │   ├── official-plugin-descriptions.json #   Verified official and partner plugin summaries
+│   │   ├── swarm.json                     #     Swarm pane dictionary
+│   │   └── google-cloud-apps.json         #     Google Cloud Apps dictionary
+│   └── zh-CN.json                         #   Generated backward-compatible dictionary
+├── dist/
+│   └── zh-CN.bundle.json                  # Generated release dictionary bundle
+├── plugins/chinese-toolkit/               # Optional community plugin (Chinese rules & diagnostic skill)
+├── tools/                                 # Build, comparison and consistency-audit utilities
+│   ├── build-dict.js                      #   Layered dictionary builder with duplicate-key and syntax gates
+│   ├── dict-source.js                     #   Source parser and regex deduplication helper
+│   ├── ui-inventory.js                    #   Component inventory and three-way catalog verifier
+│   ├── compare-ui-catalogs.js             #   English / Simplified Chinese / project comparison engine
+│   ├── compare-plugin-catalog.js          #   Offline public marketplace snapshot comparator
+│   ├── drift-detector.js                  #   Heuristic frontend string drift scanner
+│   ├── release-docs.js                    #   Bilingual README version, command and notice checker
+│   └── ultimate-consistency-audit.js      #   Static ecosystem consistency auditor
+├── test/                                  # Automated test suites and inventory fixtures
+│   ├── fixtures/                          #   Reviewed UI inventories (2.32.1–2.43.0) and perf baselines
+│   ├── helpers/                           #   Shared test helpers
+│   └── *.js                               #   15 suites covering lint, semantics, boundaries, ASAR, VS Code & perf
+├── docs/
+│   ├── assets/sponsoring/                 # Voluntary sponsorship QR assets
+│   └── maintenance/                       # Release adaptations, boundary records and bug fixes (indexed in README.md)
+├── .github/                               # CI workflow (Windows / macOS / Ubuntu × Node 18/20/22) & templates
+├── README.md / README.en.md               # Bilingual documentation
+├── CONTRIBUTING.md                        # Contribution guidelines and release workflow
+├── AGENTS.md / CODE_OF_CONDUCT.md         # Maintenance conventions and code of conduct
+└── SECURITY.md / LICENSE                  # Security policy and MIT license
+```
+
+## 🛠️ Development, Audits & Maintenance
 
 Edit dictionary sources under `dict/src/`. Both `dict/zh-CN.json` and `dist/zh-CN.bundle.json` are generated outputs.
 
@@ -101,23 +166,17 @@ npm run audit:ui -- --bundle "<official-main.js>" --catalog "<i18n/en.json>"
 npm run audit:ui -- --bundle "<official-main.js>" --catalog "<i18n/en.json>" --zh-catalog "<i18n/zh-CN.json>" --report "tools/ui-comparison.json"
 ```
 
-Tests cover DOM/code and user-content boundaries, golden translations, CDP, menus, ASAR, discovery, proofreading, VS Code and regression cases. Read current output for counts. CI covers Windows, macOS and Ubuntu with Node.js 18/20/22.
-
-Explicit content boundaries preserve message bodies, Markdown, file trees, path breadcrumbs, file references, project/conversation names and customization author content while fixed action buttons remain translated. See the [user-content boundary record](docs/maintenance/user-content-boundaries.md) and [customization content record](docs/maintenance/customization-content-boundaries.md) for evidence and validation scope.
-
-The frontends from 2.41.1 through 2.42.0 use message IDs. For inventory and drift checks, supply both `main.js` and `i18n/en.json` from the same installation. Omit `--catalog` for older bundles with inline strings.
-
-The three-way audit compares the English and Simplified Chinese catalogs from the same package with project translations by message ID. For readable inputs with unrecognized hashes, it produces an unverified preview and exits with a nonzero status. Detailed reports require a new file and contain upstream text. Keep them local. Reviewers decide which translations to add or remove. See [catalog comparison and mixed-language tests](docs/maintenance/native-zh-cn-2.41.2.md#三方对照和混合语言回归).
+- **Tests & CI**: Covers DOM/code and user-content boundaries, golden translations, CDP, menus, ASAR, discovery, proofreading, VS Code, Swarm, Apps and runtime performance (counts reflect current script output). CI covers Windows, macOS and Ubuntu with Node.js 18/20/22.
+- **Content boundaries**: Preserves message bodies, Markdown, file trees, path breadcrumbs, file references, project/conversation names, CSV cell data, workspace trust paths and customization author content while translating fixed controls and counters. See the [user-content boundary record](docs/maintenance/user-content-boundaries.md) and [customization content record](docs/maintenance/customization-content-boundaries.md).
+- **Three-way comparison & mixed-language checks**: Frontends from 2.41.1 through 2.43.0 use separate message IDs; pass both `main.js` and `i18n/en.json` from the same package (omit `--catalog` for older inline bundles). Readable inputs with unrecognized hashes produce an unverified preview and nonzero exit code. Keep detailed reports local because they contain upstream text. See [catalog comparison and mixed-language tests](docs/maintenance/native-zh-cn-2.41.2.md#三方对照和混合语言回归).
 
 ```bash
 npm run scan:drift -- "<frontend-bundle.js>" --catalog "<i18n/en.json>" --report "<report.json>"
 ```
 
-`scan:drift` samples text from the specified frontend and skips local skills and plugin manifests. A missing bundle fails the check. The match rate is unknown when there are no candidates. The drift report overwrites the specified output file and can include local paths. Keep it local. Check other entry points and dynamic UI states before removing unseen translations.
+`scan:drift` samples text from the specified frontend and skips local skills and plugin manifests. A missing bundle fails the check and zero candidates leaves the match rate unknown. Drift reports overwrite the target file and can include local paths—keep them local, and check other entry points and dynamic UI states before removing unseen entries.
 
-For every update, follow the [maintenance and release workflow](CONTRIBUTING.md#更新维护与发版): inspect official release notes, assess impact, fix as needed, align documentation, validate and read back the release. `AGENTS.md` and the community diagnostic skill point to that shared workflow.
-
-`cli.js` manages lifecycle, `core/` holds runtime/protocol/extension/ASAR support, `tools/` builds and checks, `test/` covers regressions, and `docs/maintenance/` records evidence. See [SECURITY.md](SECURITY.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+Every update follows the [maintenance and release workflow](CONTRIBUTING.md#更新维护与发版): inspect official release notes, assess impact, fix as needed, align docs, verify and read back published artifacts. See [SECURITY.md](SECURITY.md) for reporting issues.
 
 ---
 
