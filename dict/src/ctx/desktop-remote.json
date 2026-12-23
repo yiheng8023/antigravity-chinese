@@ -288,5 +288,20 @@
   "A password or secure field is on screen": "屏幕上显示着密码或其他受保护的字段",
   "This app is excluded from computer view": "计算机画面不显示此应用",
   "This page is excluded from computer view": "计算机画面不显示此网页",
-  "Window title matches a privacy rule": "窗口标题命中了隐私规则"
+  "Window title matches a privacy rule": "窗口标题命中了隐私规则",
+  "Remote Control Instances": "远程控制实例",
+  "Paired devices": "已配对设备",
+  "Get started with Remote Control": "开始使用远程控制",
+  "Open Remote Control": "打开远程控制",
+  "Best of N is not supported on Remote Control conversations.": "远程控制对话不支持 Best of N。",
+  "No instances yet.": "暂无实例。",
+  "Loading instances...": "正在加载实例…",
+  "This conversation is not on disk. Delete it to remove it from your sidebar.": "此会话不在磁盘上。请将其删除以从侧边栏中移除。",
+  "This conversation isn't available here right now.": "此会话目前在此处不可用。",
+  "This workspace isn't available here right now.": "此工作区目前在此处不可用。",
+  "This project isn't available here right now.": "此项目目前在此处不可用。",
+  "You can open its conversations when it reconnects.": "待其重新连接后，您即可打开其中的会话。",
+  "Its conversations appear when it reconnects.": "其会话会在重新连接后显示。",
+  "Its projects appear when it reconnects.": "其项目会在重新连接后显示。",
+  "Its workspaces appear when it reconnects.": "其工作区会在重新连接后显示。"
 }

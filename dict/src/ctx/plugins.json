@@ -707,5 +707,20 @@
   "Search tool for modern web development best practices. MANDATORY: Execute FIRST for all HTML/CSS and clientside JS tasks. Do NOT skip — web APIs evolve rapidly and training weights contain obsolete patterns.": "现代 Web 开发最佳实践搜索工具。强制要求：针对所有 HTML/CSS 及客户端 JS 任务必须首先执行此工具。请勿跳过 —— Web API 演进迅速，训练权重可能包含已过时的模式。",
   "Sign in required": "需要登录",
   "Starting": "正在启动",
-  "Restart": "重启"
+  "Restart": "重启",
+  "Marketplaces": "插件市场",
+  "Every marketplace you can browse. Removing one leaves anything you installed from it installed.": "您可以浏览的所有插件市场。移除插件市场后，您从中安装的所有内容仍会保持已安装状态。",
+  "Added by you": "由您添加",
+  "Not synced yet": "尚未同步",
+  "Loading marketplaces…": "正在加载插件市场…",
+  "Plugin removal is not available.": "插件移除功能不可用。",
+  "Add secret": "添加密钥",
+  "Add env secret": "添加环境变量密钥",
+  "Manage hooks": "管理钩子",
+  "Robotics & Hardware Engineering": "机器人与硬件工程",
+  "Robot simulation, planning and control, human-robot interaction, and hardware engineering.": "机器人仿真、规划与控制、人机交互及硬件工程。",
+  "See more in Robotics & Hardware Engineering": "在机器人与硬件工程中查看更多",
+  "See less in Robotics & Hardware Engineering": "在机器人与硬件工程中收起",
+  "No plugin loads from this folder.": "此文件夹未加载任何插件。",
+  "Add your API key or configuration to use this plugin.": "请添加您的 API 密钥或配置以使用此插件。"
 }

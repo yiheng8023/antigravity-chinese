@@ -4282,4 +4282,348 @@ for (const [host, options] of [
       verify(next);
     });
   }
+
+  test('2.43 workspace trust scopes controls, tooltip and modal while protecting paths on ' + host, async t => {
+    const { document, window } = await fixture(t, `
+      <div data-testid="folder-trust-control">
+        <span data-testid="folder-trust-badge" data-tooltip-id=":r1:">Trusted (inherited)</span>
+        <button data-testid="folder-untrust-btn" aria-label="Untrust C:\\Projects\\Settings">Untrust</button>
+      </div>
+      <div role="tooltip" id=":r1:"><div class="whitespace-pre-line">Trusted through C:\\Projects\\Settings</div></div>
+      <div data-testid="workspace-trust-restricted-banner">
+        <span data-testid="workspace-trust-banner-text">This project is in Restricted Mode</span>
+        <button data-testid="workspace-trust-banner-trust-btn">Trust</button>
+      </div>
+      <div class="agy-dialog" role="dialog">
+        <h2 id="dlg-title">Trust folders in Settings?</h2>
+        <div data-testid="workspace-trust-modal">
+          <ul data-testid="workspace-trust-folder-list" aria-label="Untrusted folders">
+            <li data-testid="workspace-trust-folder" title="C:\\Projects\\Settings">C:\\Projects\\Settings</li>
+          </ul>
+          <button data-testid="workspace-trust-stay-restricted-btn">Stay restricted</button>
+          <button data-testid="workspace-trust-confirm-btn">Trust</button>
+        </div>
+      </div>
+      <aside id="outside">Trust</aside>
+      <div data-testid="user-input-step"><button data-testid="folder-trust-btn" aria-label="Trust Settings">Trust</button></div>`, options);
+    const get = selector => document.querySelector(selector);
+    assert.equal(get('[data-testid="folder-trust-badge"]').textContent, '受信任（继承）');
+    assert.equal(get('[data-testid="folder-untrust-btn"]').textContent, '取消信任');
+    assert.equal(get('[data-testid="folder-untrust-btn"]').getAttribute('aria-label'), '取消信任 C:\\Projects\\Settings');
+    assert.equal(get('[role="tooltip"] div').textContent, '通过 C:\\Projects\\Settings 获得信任');
+    assert.equal(get('[data-testid="workspace-trust-banner-text"]').textContent, '此项目正处于受限模式');
+    assert.equal(get('[data-testid="workspace-trust-banner-trust-btn"]').textContent, '信任');
+    assert.equal(get('#dlg-title').textContent, '要信任“Settings”中的文件夹吗？');
+    assert.equal(get('[data-testid="workspace-trust-folder-list"]').getAttribute('aria-label'), '不受信任的文件夹');
+    assert.equal(get('[data-testid="workspace-trust-folder"]').textContent, 'C:\\Projects\\Settings');
+    assert.equal(get('[data-testid="workspace-trust-folder"]').title, 'C:\\Projects\\Settings');
+    assert.equal(get('[data-testid="workspace-trust-stay-restricted-btn"]').textContent, '保持受限状态');
+    assert.equal(get('[data-testid="workspace-trust-confirm-btn"]').textContent, '信任');
+    assert.equal(get('#outside').textContent, 'Trust');
+    assert.equal(get('[data-testid="user-input-step"] button').textContent, 'Trust');
+    assert.equal(get('[data-testid="user-input-step"] button').getAttribute('aria-label'), 'Trust Settings');
+    // Toggle reused badge and button between trusted and untrusted states.
+    get('[data-testid="folder-trust-badge"]').firstChild.data = 'Not trusted';
+    get('[data-testid="folder-untrust-btn"]').setAttribute('data-testid', 'folder-trust-btn');
+    get('[data-testid="folder-trust-btn"]').setAttribute('aria-label', 'Trust C:\\Projects\\Open');
+    get('[data-testid="folder-trust-btn"]').firstChild.data = 'Trust';
+    await settle(window);
+    assert.equal(get('[data-testid="folder-trust-badge"]').textContent, '不受信任');
+    assert.equal(get('[data-testid="folder-trust-btn"]').textContent, '信任');
+    assert.equal(get('[data-testid="folder-trust-btn"]').getAttribute('aria-label'), '信任 C:\\Projects\\Open');
+  });
+
+  test('2.43 csv viewer translates controls and row counts while protecting table cells on ' + host, async t => {
+    const { document, window } = await fixture(t, `
+      <div data-testid="csv-file-viewer">
+        <input data-testid="csv-filter-input" placeholder="Filter rows..." aria-label="Filter rows">
+        <span data-testid="csv-row-count">12 / 1,000 rows</span>
+        <div data-testid="csv-scroll-viewport"><table><thead><tr><th>Settings</th><th>Open</th></tr></thead><tbody><tr><td>1 rows</td><td>Disable Word Wrap</td></tr></tbody></table></div>
+      </div>
+      <span id="outside-rows">12 / 1,000 rows</span>`, options);
+    const get = selector => document.querySelector(selector);
+    assert.equal(get('[data-testid="csv-filter-input"]').placeholder, '筛选行...');
+    assert.equal(get('[data-testid="csv-filter-input"]').getAttribute('aria-label'), '筛选行');
+    assert.equal(get('[data-testid="csv-row-count"]').textContent, '12 / 1,000 行');
+    assert.deepEqual([...get('[data-testid="csv-scroll-viewport"]').querySelectorAll('th, td')].map(el => el.textContent),
+      ['Settings', 'Open', '1 rows', 'Disable Word Wrap']);
+    assert.equal(get('#outside-rows').textContent, '12 / 1,000 rows');
+    get('[data-testid="csv-row-count"]').firstChild.data = '1,000 rows';
+    await settle(window);
+    assert.equal(get('[data-testid="csv-row-count"]').textContent, '1,000 行');
+  });
+
+  test('2.43 theme apply and Devices navigation preserve theme names and avoid global drift on ' + host, async t => {
+    const { document, window } = await fixture(t, `
+      <section class="settings-modal-container">
+        <button data-testid="settings-nav-item-Devices"><span>Devices</span></button>
+        <h2 class="font-medium truncate text-foreground flex-1">Devices</h2>
+      </section>
+      <button data-testid="plugin-theme-apply" aria-label="Applied Settings">Applied</button>
+      <aside id="outside-dev">Devices</aside>
+      <span id="outside-applied">Applied</span>
+      <div data-testid="user-input-step"><button data-testid="plugin-theme-apply" aria-label="Apply Update">Apply</button></div>`, options);
+    const get = selector => document.querySelector(selector);
+    assert.equal(get('button[data-testid="settings-nav-item-Devices"]').textContent, '设备');
+    assert.equal(get('section h2').textContent, '设备');
+    const applyBtn = get('body > button[data-testid="plugin-theme-apply"]');
+    assert.equal(applyBtn.textContent, '已应用');
+    assert.equal(applyBtn.getAttribute('aria-label'), '已应用 Settings');
+    assert.equal(get('#outside-dev').textContent, 'Devices');
+    assert.equal(get('#outside-applied').textContent, 'Applied');
+    assert.equal(get('[data-testid="user-input-step"] button').textContent, 'Apply');
+    assert.equal(get('[data-testid="user-input-step"] button').getAttribute('aria-label'), 'Apply Update');
+    applyBtn.setAttribute('aria-label', 'Add & apply Update');
+    applyBtn.firstChild.data = 'Add & apply';
+    await settle(window);
+    assert.equal(applyBtn.textContent, '添加并应用');
+    assert.equal(applyBtn.getAttribute('aria-label'), '添加并应用 Update');
+  });
+
+  test('2.43 external media, markdown table modal and code preview toggle respect planner boundaries on ' + host, async t => {
+    const { document, window } = await fixture(t, `
+      <div data-testid="planner-response-text">
+        <div data-markdown-root class="prose">
+          <div data-testid="code-block-preview-toggle" aria-label="Markdown view mode">
+            <button data-testid="code-block-preview-button">Preview</button>
+            <button data-testid="code-block-raw-button">Raw</button>
+          </div>
+          <button type="button" id="ext-inline" data-testid="external-image-placeholder" data-inline="true"
+            title="https://example.com/pic.png" aria-label="Click to load from example.com — &quot;Settings&quot;">
+            <bdi dir="ltr">example.com</bdi><span>·</span><span dir="auto">"Settings"</span>
+          </button>
+          <button type="button" id="ext-block" data-testid="external-image-placeholder"
+            title="https://cdn.example.org/video.mp4" aria-label="Click to load video from cdn.example.org">
+            <bdi dir="ltr">cdn.example.org</bdi><bdi dir="ltr">/video.mp4</bdi><span>Click to load video</span><span dir="auto">Video: "Open"</span>
+          </button>
+        </div>
+      </div>
+      <div data-testid="markdown-table-modal" data-markdown-root="">
+        <div class="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-2">
+          <span class="select-none text-sm font-medium text-muted-foreground">Table</span>
+          <div>
+            <button data-testid="markdown-table-modal-copy" aria-label="Copy as Markdown"></button>
+            <button data-testid="markdown-table-modal-close" aria-label="Close (Esc)"></button>
+          </div>
+        </div>
+        <div data-testid="markdown-table-modal-scroll"><table><tbody><tr><td>Table</td><td>Preview</td></tr></tbody></table></div>
+      </div>
+      <div data-testid="user-input-step">
+        <div data-markdown-root class="prose">
+          <button type="button" id="ext-user" data-testid="external-image-placeholder"
+            title="https://example.com/user.png" aria-label="Click to load from example.com">
+            <span>Click to load image</span>
+          </button>
+        </div>
+      </div>`, options);
+    const get = selector => document.querySelector(selector);
+    assert.equal(get('[data-testid="code-block-preview-toggle"]').getAttribute('aria-label'), 'Markdown 视图模式');
+    assert.equal(get('[data-testid="code-block-preview-button"]').textContent, '预览');
+    assert.equal(get('[data-testid="code-block-raw-button"]').textContent, '原始内容');
+    assert.equal(get('#ext-inline').getAttribute('aria-label'), '点击从 example.com 加载 — "Settings"');
+    assert.equal(get('#ext-inline').title, 'https://example.com/pic.png');
+    assert.equal(get('#ext-inline bdi').textContent, 'example.com');
+    assert.equal(get('#ext-inline span[dir="auto"]').textContent, '"Settings"');
+    assert.equal(get('#ext-block').getAttribute('aria-label'), '点击从 cdn.example.org 加载视频');
+    assert.equal(get('#ext-block span:not([dir])').textContent, '点击加载视频');
+    assert.equal(get('#ext-block span[dir="auto"]').textContent, 'Video: "Open"');
+    assert.equal(get('[data-testid="markdown-table-modal"] > div.border-b > span').textContent, '表格');
+    assert.equal(get('[data-testid="markdown-table-modal-copy"]').getAttribute('aria-label'), '复制为 Markdown');
+    assert.equal(get('[data-testid="markdown-table-modal-close"]').getAttribute('aria-label'), '关闭 (Esc)');
+    assert.deepEqual([...get('[data-testid="markdown-table-modal-scroll"]').querySelectorAll('td')].map(el => el.textContent),
+      ['Table', 'Preview']);
+    assert.equal(get('#ext-user').getAttribute('aria-label'), 'Click to load from example.com');
+    assert.equal(get('#ext-user span').textContent, 'Click to load image');
+    // Verify copy button updates aria-label dynamically and reparenting restores protection.
+    get('[data-testid="markdown-table-modal-copy"]').setAttribute('aria-label', 'Copied to clipboard');
+    get('[data-testid="user-input-step"]').append(get('#ext-block'));
+    await settle(window);
+    assert.equal(get('[data-testid="markdown-table-modal-copy"]').getAttribute('aria-label'), '已复制到剪贴板');
+    assert.equal(get('#ext-block').getAttribute('aria-label'), 'Click to load video from cdn.example.org');
+    assert.equal(get('#ext-block span:not([dir])').textContent, 'Click to load video');
+  });
+
+  test('2.43 official plugin descriptions include new cad, deep-review, github and stitch entries on ' + host, async t => {
+    const entries = [
+      ['cad', 'antigravity-plugins-official', "Build 3D CAD models, PCBs & physics sims with a live 3D viewer — parametric parts, 2D DXF/DWG, schematics, FEA/CFD/SPICE, 3D printing & renders. Runs free local open-source tools or connects to licensed workstation & cloud CAD/ECAD/CAE/BIM."],
+      ['deep-review', 'antigravity-plugins-official', "Interactive Deep Review manuscript and margin-comments viewer inside Antigravity with PDF bounding-box highlights, citation repair, live chat follow-up, and safe manuscript revisions."],
+      ['github', 'antigravity-plugins-official', "Review pull requests, triage issues, debug GitHub Actions runs, and call the GitHub API from your AI tools. Sets up the official gh CLI for you."],
+      ['stitch', 'antigravity-plugins-official', "Explore designs on a live canvas from a prompt or running app, iterate visually, and build into code."],
+      ['gemini-api', 'antigravity-plugins-official', "Build applications and shell workflows with the Gemini Interactions API, Decisions API, Live API, Embeddings and File Search RAG, Genie 4 interactive worlds, and Gemini API CLI, including text, image, video, speech, and music generation, managed agents, and real-time multimodal streaming."]
+    ];
+    for (const [plugin, marketplace, source] of entries) {
+      assert.equal(officialPluginDescriptions[source]?.plugin, plugin);
+      assert.ok(officialPluginDescriptions[source]?.translation);
+      assert.equal(officialPluginDescriptions[source].marketplace ?? 'antigravity-plugins-official', marketplace);
+    }
+    const [, , githubSource] = entries[2];
+    const { document } = await fixture(t, `
+      <div data-testid="customizations-marketplace">
+        <div id="ok-card" data-testid="customization-card" data-card-name="GitHub">
+          <div id="ok-desc" class="text-sm text-muted-foreground truncate"><span class="font-semibold text-foreground">${githubSource}</span></div>
+        </div>
+        <div id="bad-card" data-testid="customization-card" data-card-name="GitHub">
+          <div id="bad-desc" class="text-sm text-muted-foreground truncate"><span class="font-semibold text-foreground">${githubSource}</span></div>
+        </div>
+      </div>`, {
+      ...options,
+      pluginDescriptions: true,
+      beforeStart(doc) {
+        const makeFiber = (el, card, mp, id) => {
+          const root = { tag: 3 };
+          root.stateNode = { current: root };
+          const owner = { memoizedProps: { description: githubSource, name: 'GitHub', to: '/customizations/plugins/$pluginId', search: { marketplace: mp, id: mp + '/plugin/' + id } }, return: root };
+          const cardFiber = { stateNode: card, return: owner };
+          el.__reactFiber$fixture = { stateNode: el, memoizedProps: { children: { props: { text: githubSource } } }, return: cardFiber };
+        };
+        makeFiber(doc.getElementById('ok-desc'), doc.getElementById('ok-card'), 'antigravity-plugins-official', 'github');
+        makeFiber(doc.getElementById('bad-desc'), doc.getElementById('bad-card'), 'antigravity-plugins-partners', 'github');
+      }
+    });
+    assert.equal(
+      document.getElementById('ok-desc').textContent,
+      host === 'desktop' ? officialPluginDescriptions[githubSource].translation : githubSource
+    );
+    assert.equal(document.getElementById('bad-desc').textContent, githubSource);
+  });
+
+  test('2.43 mixed language controls survive repeated locale changes on ' + host, async t => {
+    const samples = require('./fixtures/app-2.43.0-ui.json').mixedSamples;
+    const render = (doc, locale) => {
+      doc.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en';
+      for (const [id, sample] of Object.entries(samples)) {
+        const el = doc.getElementById(id);
+        if (!el) continue;
+        const val = sample[locale];
+        if (el.firstChild) el.firstChild.data = val;
+        else el.textContent = val;
+      }
+    };
+    const { document, window } = await fixture(t, `
+      <section class="settings-modal-container">
+        <button data-testid="settings-nav-item-Devices"><span id="devices"></span></button>
+        <span id="models"></span><span id="usage"></span>
+      </section>
+      <div data-testid="workspace-trust-restricted-banner">
+        <span data-testid="workspace-trust-banner-text" id="restricted"></span>
+        <button data-testid="workspace-trust-banner-trust-btn" id="trustBtn"></button>
+      </div>
+      <span id="wordWrap"></span>
+      <button data-testid="plugin-theme-apply" id="applied"></button>
+      <div data-testid="markdown-table-modal" data-markdown-root="">
+        <div class="border-b"><span id="table"></span></div>
+      </div>
+      <div data-testid="planner-response-text"><div data-markdown-root class="prose">
+        <button data-testid="external-image-placeholder"><span id="extImg"></span></button>
+      </div></div>
+      <span id="rcInstances"></span>`,
+    { ...options, beforeStart: doc => render(doc, 'en') });
+    for (const locale of ['en', 'zh', 'en']) {
+      render(document, locale);
+      await settle(window);
+      assert.equal(document.getElementById('devices').textContent, '设备');
+      assert.equal(document.getElementById('models').textContent, locale === 'zh' ? '模型' : '模型配置');
+      assert.equal(document.getElementById('usage').textContent, '用量');
+      assert.equal(document.getElementById('restricted').textContent, '此项目正处于受限模式');
+      assert.equal(document.getElementById('trustBtn').textContent, '信任');
+      assert.equal(document.getElementById('wordWrap').textContent, '启用自动换行');
+      assert.equal(document.getElementById('applied').textContent, '已应用');
+      assert.equal(document.getElementById('table').textContent, '表格');
+      assert.equal(document.getElementById('extImg').textContent, '点击加载图片');
+      assert.equal(document.getElementById('rcInstances').textContent, '远程控制实例');
+    }
+  });
+
+  test('2.43 screenshot fixes localize context panel, model info tooltips, local env switcher and sidebar offline badge on ' + host, async t => {
+    const { document, window } = await fixture(t, `
+      <div data-testid="context-usage-panel">
+        <span id="used-single">96% used</span>
+        <span id="used-split">87<!-- -->% used</span>
+        <span id="used-comment">87<!-- -->% used</span>
+      </div>
+      <span id="outside-used">96% used</span>
+      <div data-testid="model-selector-item">
+        <span>Gemini Neon</span>
+        <div data-tooltip-id="tip-neon"><span id="new-tag">New</span></div>
+      </div>
+      <div id="tip-deep" role="tooltip" class="compact-tooltip"><div class="max-w-[200px]">For most deep reasoning and complex problems</div></div>
+      <div id="tip-carbon" role="tooltip" class="compact-tooltip"><div class="max-w-[200px]">For your hardest, long-horizon tasks</div></div>
+      <div id="tip-helium" role="tooltip" class="compact-tooltip"><div class="max-w-[200px]">For speed and efficiency in execution tasks</div></div>
+      <div id="tip-hydrogen" role="tooltip" class="compact-tooltip"><div class="max-w-[200px]">The precursor to Helium for speed and efficiency</div></div>
+      <div id="tip-orch" role="tooltip" class="compact-tooltip"><div class="max-w-[200px]">Offloads routine steps to a faster executor. Same quality, fewer tokens used.</div></div>
+      <button id="env-local-btn" data-testid="customizations-environment-switcher" aria-label="Plugins environment: This computer"><span class="truncate">This computer</span></button>
+      <button id="env-offline-btn" data-testid="customizations-environment-switcher" aria-label="Plugins environment: This computer (Offline)"><span class="truncate">This computer</span><span>Offline</span></button>
+      <div id="env-local-opt" data-testid="customizations-environment-option-local"><span class="truncate">This computer</span></div>
+      <div id="env-remote-opt" data-testid="customizations-environment-option-remote-1"><span class="truncate">This computer</span></div>
+      <div id="env-remote-settings" data-testid="customizations-environment-option-remote-2"><span class="truncate">Settings</span></div>
+      <div data-testid="conversation-row-sidebar">
+        <span id="row-title" class="truncate">Offline</span>
+        <span id="row-offline" class="text-sm text-foreground opacity-60 shrink-0">Offline</span>
+        <a href="#conv"><span id="row-link-offline" class="text-sm text-foreground opacity-60 shrink-0">Offline</span></a>
+      </div>
+      <div data-markdown-root><div data-testid="conversation-row-sidebar"><span id="md-offline" class="text-sm text-foreground opacity-60 shrink-0">Offline</span></div></div>
+      <section data-testid="voice-picker">
+        <div id="vp-sub">Powered by Gemini Live · You can change this in <button data-testid="voice-picker-settings-link">Settings</button> later.</div>
+        <button id="vp-use" data-testid="voice-picker-use">Use Fola</button>
+      </section>
+      <button id="vp-use-outside">Use Fola</button>
+      <div id="dup-single" class="text-foreground">Project <span class="font-semibold">claude-chinese</span> already exists for this folder. Would you like to continue using it or make a new one?</div>
+      <div id="dup-multi" class="text-foreground">Project <span class="font-semibold">claude-chinese</span> already exists for this combination of folders. Would you like to continue using it or make a new one?</div>
+      <button id="fb-good" aria-label="Good response"></button>
+      <button id="fb-bad" aria-label="Bad response"></button>
+    `, {
+      ...options,
+      beforeStart(doc) {
+        const split = doc.getElementById('used-split');
+        for (const child of [...split.childNodes]) {
+          if (child.nodeType === 8) child.remove();
+        }
+      }
+    });
+    const get = id => document.getElementById(id);
+    assert.equal(get('used-single').textContent, '已用 96%');
+    assert.equal(get('used-split').textContent, '已用 87%');
+    assert.equal(get('used-comment').textContent, '87% 已使用');
+    assert.equal(get('outside-used').textContent, '96% used');
+    assert.equal(get('new-tag').textContent, 'New');
+    assert.equal(get('tip-deep').textContent, '适用于绝大多数深度推理与复杂问题');
+    assert.equal(get('tip-carbon').textContent, '适用于最具挑战性的长周期任务');
+    assert.equal(get('tip-helium').textContent, '适用于注重速度与效率的执行任务');
+    assert.equal(get('tip-hydrogen').textContent, 'Helium 的前代版本，兼顾速度与效率');
+    assert.equal(get('tip-orch').textContent, '将常规步骤交给更快的执行模型，在保持质量的同时减少 Token 消耗。');
+    assert.equal(get('env-local-btn').textContent, '此电脑');
+    assert.equal(get('env-local-btn').getAttribute('aria-label'), '插件环境：此电脑');
+    assert.equal(get('env-offline-btn').querySelector('.truncate').textContent, 'This computer');
+    assert.equal(get('env-offline-btn').getAttribute('aria-label'), '插件环境：This computer（离线）');
+    assert.equal(get('env-local-opt').textContent, '此电脑');
+    assert.equal(get('env-remote-opt').textContent, 'This computer');
+    assert.equal(get('env-remote-settings').textContent, 'Settings');
+    assert.equal(get('row-offline').textContent, '离线');
+    assert.equal(get('row-title').textContent, 'Offline');
+    assert.equal(get('row-link-offline').textContent, 'Offline');
+    assert.equal(get('md-offline').textContent, 'Offline');
+    assert.equal(get('vp-sub').textContent, '由 Gemini Live 提供支持 · 稍后可在 设置 中更改。');
+    assert.equal(get('vp-use').textContent, '使用 Fola');
+    assert.equal(get('vp-use-outside').textContent, 'Use Fola');
+    get('vp-use').textContent = 'Use Settings';
+    await settle(window);
+    assert.equal(get('vp-use').textContent, '使用 Settings');
+    get('vp-use').textContent = 'Use Arlo';
+    await settle(window);
+    assert.equal(get('vp-use').textContent, '使用 Arlo');
+    assert.equal(get('dup-single').textContent, '项目 claude-chinese 已关联此文件夹。您希望继续使用该项目，还是新建一个？');
+    assert.equal(get('dup-multi').textContent, '项目 claude-chinese 已关联这组文件夹。您希望继续使用该项目，还是新建一个？');
+    assert.equal(get('fb-good').getAttribute('aria-label'), '点赞');
+    assert.equal(get('fb-bad').getAttribute('aria-label'), '点踩');
+    // Verify reparenting local option into a remote option restores original device label.
+    const dynamicTip = document.createElement('div');
+    dynamicTip.setAttribute('role', 'tooltip');
+    dynamicTip.className = 'compact-tooltip';
+    dynamicTip.innerHTML = '<div class="max-w-[200px]">For most deep reasoning and complex problems</div>';
+    document.body.append(dynamicTip);
+    get('env-remote-opt').replaceChildren(get('env-local-opt').firstElementChild);
+    await settle(window);
+    assert.equal(dynamicTip.textContent, '适用于绝大多数深度推理与复杂问题');
+    assert.equal(get('env-remote-opt').textContent, 'This computer');
+  });
 }

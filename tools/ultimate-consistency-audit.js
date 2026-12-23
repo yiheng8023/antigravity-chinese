@@ -255,6 +255,30 @@ check('所有级联正则语法有效且捕获组数量守恒', () => {
   return true;
 });
 
+check('全局锚定正则未越界覆盖已知 runtime 作用域规则', () => {
+  const scopedSamples = [
+    'You have hit your weekly limit, it refreshes in 4 天 23 小时. If on a supported paid plan, you can use AI credits in the interim or upgrade to a higher tier.',
+    'You have hit your weekly limit, the 5-hour limit does not currently apply. Your weekly limit will fully refresh in 4 天 23 小时.',
+    'Available AI credits: 500',
+    '96% used'
+  ];
+  const violations = [];
+  for (const p of patterns) {
+    // 仅拦截锚定整句的全局正则，避免误报用于级联二次替换的非锚定单位子规则
+    if (!p.regex.startsWith('^')) continue;
+    const reg = new RegExp(p.regex);
+    for (const sample of scopedSamples) {
+      if (reg.test(sample)) {
+        violations.push(`/${p.regex}/ 命中受作用域保护样本 "${sample}"`);
+      }
+    }
+  }
+  if (violations.length > 0) {
+    return { ok: false, message: violations.join('; ') };
+  }
+  return true;
+});
+
 // ==========================================================================
 // 维度 6: 多端生态组件对齐与文件存在性
 // ==========================================================================

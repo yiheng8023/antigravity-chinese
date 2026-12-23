@@ -506,8 +506,9 @@
       var disconnect = el.parentElement.nextElementSibling?.querySelector(':scope.flex-shrink-0 > button:last-child');
       if (disconnect && readOriginalAriaLabel(disconnect) === 'Disconnect ' + readOriginalText(el.firstChild)) return true;
     }
+    if (testId === 'workspace-trust-folder' || testId === 'csv-scroll-viewport') return true;
     var allowMarkdown = embeddedUi === 'resolver' || embeddedUi === 'suggestion' || embeddedUi === 'automation' ||
-      embeddedUi === 'media';
+      embeddedUi === 'media' || embeddedUi === 'external-media';
     if (testId === 'chat-automation-card' && embeddedUi !== 'automation') return true;
     if (embeddedUi !== 'suggestion' && (testId === 'plugin-suggestion-card' ||
         testId === 'plugin-card-fallback' || testId === 'plugin-suggestion-card-unavailable')) return true;
@@ -757,9 +758,15 @@
       return '组织策略已阻止使用 ' + text.slice(0, -' blocked by organization policy'.length);
     }
     if (testId === 'customizations-environment-switcher' && text.startsWith('Plugins environment: ')) {
-      var location = el.querySelector('span.truncate')?.textContent;
-      if (location && text === 'Plugins environment: ' + location) return '插件环境：' + location;
-      if (location && text === 'Plugins environment: ' + location + ' (Offline)') return '插件环境：' + location + '（离线）';
+      var labelSpan = el.querySelector('span.truncate');
+      var rawLocation = readOriginalText(labelSpan?.firstChild) ?? labelSpan?.textContent;
+      if (rawLocation && text === 'Plugins environment: ' + rawLocation) {
+        var isOnlineLocal = rawLocation === 'This computer' && !el.querySelector(':scope > span:not(.truncate)');
+        return '插件环境：' + (isOnlineLocal ? (exactDict['This computer'] || '此电脑') : rawLocation);
+      }
+      if (rawLocation && text === 'Plugins environment: ' + rawLocation + ' (Offline)') {
+        return '插件环境：' + rawLocation + '（离线）';
+      }
     }
     if (testId === 'model-selector-mode-back' && text.startsWith('Back to modes, choose model for ')) {
       return '返回模式列表，为以下模式选择模型：' + text.slice('Back to modes, choose model for '.length);
@@ -952,6 +959,7 @@
     'Deep and velvety': '低沉柔滑',
     'Light and precise': '轻盈精准',
     'Powered by Gemini Live ·': '由 Gemini Live 提供支持 ·',
+    'Powered by Gemini Live · You can change this in': '由 Gemini Live 提供支持 · 稍后可在',
     'You can change this in': '稍后可在',
     'later.': '中更改。',
     'Previous voice': '上一个语音',
@@ -1203,6 +1211,37 @@
         (el.closest('.settings-modal-container') || el.parentElement.nextElementSibling?.matches('button[data-testid^="settings-nav-item-"]'))) return '系统';
     if (text === 'Import' && (el?.closest('button[data-testid="settings-nav-item-Import"]') ||
         el?.matches('.settings-modal-container h2.font-medium.truncate.text-foreground.flex-1'))) return '导入';
+    if (text === 'Devices' && (el?.closest('button[data-testid="settings-nav-item-Devices"]') ||
+        el?.matches('.settings-modal-container h2.font-medium.truncate.text-foreground.flex-1'))) return '设备';
+    if (text === 'Applied' && el?.closest('button[data-testid="plugin-theme-apply"]')) return '已应用';
+    var trustBadge = el?.closest('[data-testid="folder-trust-badge"]');
+    if (trustBadge && trustBadge.closest('[data-testid="folder-trust-control"]')) {
+      if (text === 'Trusted (inherited)') return '受信任（继承）';
+      if (text === 'Trusted') return '受信任';
+      if (text === 'Not trusted') return '不受信任';
+    }
+    if (text === 'Trust' && el?.closest('button[data-testid="folder-trust-btn"], button[data-testid="workspace-trust-confirm-btn"], button[data-testid="workspace-trust-banner-trust-btn"]')) return '信任';
+    if (text === 'Untrust' && el?.closest('button[data-testid="folder-untrust-btn"]')) return '取消信任';
+    if (text.startsWith('Trust folders in ') && text.endsWith('?') &&
+        el?.closest('.agy-dialog, [role="dialog"]')?.querySelector('[data-testid="workspace-trust-modal"]')) {
+      return '要信任“' + text.slice('Trust folders in '.length, -1) + '”中的文件夹吗？';
+    }
+    if (text.startsWith('Trusted through ')) {
+      var trustTip = el?.closest('[id]');
+      var trustTipId = trustTip?.id;
+      if (trustTipId && Array.prototype.some.call(
+        doc.querySelectorAll('[data-testid="folder-trust-badge"][data-tooltip-id]'),
+        function (badge) { return badge.getAttribute('data-tooltip-id') === trustTipId; }
+      )) {
+        return '通过 ' + text.slice('Trusted through '.length) + ' 获得信任';
+      }
+    }
+    if (el?.getAttribute('data-testid') === 'csv-row-count' && el.closest('[data-testid="csv-file-viewer"]')) {
+      var csvRows = text.match(/^([\d,]+) \/ ([\d,]+) rows?$/);
+      if (csvRows) return csvRows[1] + ' / ' + csvRows[2] + ' 行';
+      csvRows = text.match(/^([\d,]+) rows?$/);
+      if (csvRows) return csvRows[1] + ' 行';
+    }
     if (text === 'Copy code' && el?.closest('[data-testid="rc-pairing-copy-code-button"]')) return '复制配对码';
     if (text.startsWith('Expires in ') && el?.getAttribute('data-testid') === 'rc-pairing-code-expiry') {
       return text.replace(/^Expires in (\d+:\d{2})$/, '$1 后过期');
@@ -1337,6 +1376,9 @@
     if (Object.hasOwn(voicePickerLabels, text) && el?.closest('[data-testid="voice-picker"]')) {
       return voicePickerLabels[text];
     }
+    if (el?.closest('button[data-testid="voice-picker-use"]') && text.startsWith('Use ') && text.length > 4) {
+      return '使用 ' + text.slice(4);
+    }
     if (text === 'Rate call' && el?.closest('[data-testid="voice-call-feedback"]')) return '评价通话';
     if (testId?.startsWith('voice-call-feedback-chip-') && Object.hasOwn(voiceFeedbackChoices, text) &&
         el.closest('[data-testid="voice-call-feedback-details"]')) {
@@ -1398,9 +1440,12 @@
     if (/^\d+ cookies?$/.test(text) && el?.closest('[data-testid="browser-site-data-site"][data-site]')) {
       return text.split(' ')[0] + ' 个 Cookie';
     }
-    if ((text === '% used' || text === 'Free' || text === 'Context Window') && el?.closest('[data-testid="context-usage-panel"]')) {
+    if (el?.closest('[data-testid="context-usage-panel"]')) {
       if (text === '% used') return '% 已使用';
-      return text === 'Free' ? '可用' : '上下文窗口';
+      if (text === 'Free') return '可用';
+      if (text === 'Context Window') return '上下文窗口';
+      var contextUsed = text.match(/^(\d+(?:\.\d+)?)% used$/);
+      if (contextUsed) return '已用 ' + contextUsed[1] + '%';
     }
     var floatingStatus = el?.closest('[data-testid="aux-pane-floating-composer-status"]');
     if (floatingStatus) return translateFloatingComposerStatus(text, floatingStatus.getAttribute('data-status-kind'));
@@ -2033,6 +2078,18 @@
       return true;
     }
     if (edit?.scope === 'snooze') restoreLocalizedText(node);
+    if (el.tagName === 'SPAN' && el.childNodes.length === 1 &&
+        el.classList.contains('text-sm') && el.classList.contains('text-foreground') &&
+        el.classList.contains('opacity-60') && el.classList.contains('shrink-0')) {
+      var offlineRow = el.closest('[data-testid="conversation-row-sidebar"]');
+      if (offlineRow && getElementTranslationMode(offlineRow.parentElement) === 2 &&
+          !el.closest('a, [contenteditable], [data-markdown-root], .prose, [data-testid="user-input-step"]') &&
+          readOriginalText(node) === 'Offline') {
+        writeLocalizedText(node, '离线', 'sidebar-offline');
+        return true;
+      }
+    }
+    if (edit?.scope === 'sidebar-offline') restoreLocalizedText(node);
     if (!appsTitle) return false;
     var source = edit?.scope === 'navigation' ? readOriginalText(node) : node.nodeValue;
     var value;
@@ -2130,8 +2187,29 @@
   function translateScopedActionLabel(el) {
     if (el.tagName !== 'BUTTON' && el.tagName !== 'NAV') return false;
     var label = readOriginalAriaLabel(el);
+    var testId = el.getAttribute('data-testid');
     var translated;
-    if (el.tagName === 'BUTTON' && label === 'Pinned Actions') {
+    if (testId === 'folder-trust-btn' && el.tagName === 'BUTTON' && label?.startsWith('Trust ')) {
+      translated = '信任 ' + label.slice('Trust '.length);
+    } else if (testId === 'folder-untrust-btn' && el.tagName === 'BUTTON' && label?.startsWith('Untrust ')) {
+      translated = '取消信任 ' + label.slice('Untrust '.length);
+    } else if (testId === 'plugin-theme-apply' && el.tagName === 'BUTTON' && label) {
+      var themePrefixes = [
+        ['Add & apply ', '添加并应用 '],
+        ['Enable & apply ', '启用并应用 '],
+        ['Applied ', '已应用 '],
+        ['Apply ', '应用 '],
+        ['Adding ', '正在添加 '],
+        ['Enabling ', '正在启用 ']
+      ];
+      for (var ti = 0; ti < themePrefixes.length; ti++) {
+        if (label.startsWith(themePrefixes[ti][0])) {
+          translated = themePrefixes[ti][1] + label.slice(themePrefixes[ti][0].length);
+          break;
+        }
+      }
+      if (!translated) return false;
+    } else if (el.tagName === 'BUTTON' && label === 'Pinned Actions') {
       if (el.closest('[data-testid="pinned-section-header"]')) translated = '置顶会话操作';
     } else if (el.tagName === 'BUTTON' && label?.startsWith('Install ')) {
       var card = el.closest('[data-testid="customization-card"][data-card-name]');
@@ -2149,6 +2227,89 @@
     return true;
   }
 
+  var externalMediaActionLabels = {
+    'Click to load image': '点击加载图片',
+    'Click to load video': '点击加载视频',
+    'Click to load audio': '点击加载音频',
+    'Click to load': '点击加载'
+  };
+
+  function isPlannerMarkdownUi(el) {
+    return !!el?.closest('[data-testid="planner-response-text"]') &&
+      !!el.closest('[data-markdown-root]') &&
+      canTranslateEmbeddedUi(el, 'external-media');
+  }
+
+  function isMarkdownTableModalHeader(el) {
+    var modal = el?.closest('[data-testid="markdown-table-modal"]');
+    if (!modal || el.closest('[data-testid="markdown-table-modal-scroll"]')) return false;
+    return !!el.closest('[data-testid="markdown-table-modal"] > div.border-b') &&
+      canTranslateEmbeddedUi(el, 'external-media');
+  }
+
+  function translateExternalMediaLabel(label) {
+    if (!label) return null;
+    var match = label.match(/^Click to load (video |audio )?from (.+?)( — "[\s\S]*")?$/);
+    if (!match) return null;
+    var kind = match[1] === 'video ' ? '视频' : match[1] === 'audio ' ? '音频' : '';
+    return '点击从 ' + match[2] + ' 加载' + kind + (match[3] || '');
+  }
+
+  function translateEmbeddedMediaControl(el, testId) {
+    if (testId === 'external-image-placeholder' && el.tagName === 'BUTTON' && isPlannerMarkdownUi(el)) {
+      var extLabel = translateExternalMediaLabel(readOriginalAriaLabel(el));
+      if (extLabel) {
+        writeLocalizedAttribute(el, 'aria-label', extLabel);
+        return true;
+      }
+      return false;
+    }
+    if (testId === 'code-block-preview-toggle' && isPlannerMarkdownUi(el)) {
+      if (readOriginalAriaLabel(el) === 'Markdown view mode') {
+        writeLocalizedAttribute(el, 'aria-label', exactDict['Markdown view mode'] || 'Markdown 视图模式');
+        return true;
+      }
+      return false;
+    }
+    if ((testId === 'markdown-table-modal-copy' || testId === 'markdown-table-modal-close') &&
+        isMarkdownTableModalHeader(el)) {
+      var modalLabel = readOriginalAriaLabel(el);
+      var modalTrans = exactDict[modalLabel];
+      if (modalTrans) {
+        writeLocalizedAttribute(el, 'aria-label', modalTrans);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function translateEmbeddedMediaText(node) {
+    var el = node.parentElement;
+    if (!el) return false;
+    var source = readOriginalText(node);
+    var button = el.closest('button[data-testid="external-image-placeholder"]');
+    if (button && Object.hasOwn(externalMediaActionLabels, source) &&
+        !el.matches('bdi, [dir="auto"]') && isPlannerMarkdownUi(el)) {
+      writeLocalizedText(node, externalMediaActionLabels[source], 'external-media');
+      return true;
+    }
+    if ((source === 'Preview' && el.closest('[data-testid="code-block-preview-button"]')) ||
+        (source === 'Raw' && el.closest('[data-testid="code-block-raw-button"]'))) {
+      if (isPlannerMarkdownUi(el)) {
+        writeLocalizedText(node, exactDict[source], 'external-media');
+        return true;
+      }
+      return false;
+    }
+    if (source === 'Table' && el.tagName === 'SPAN' &&
+        el.parentElement?.matches('[data-testid="markdown-table-modal"] > div.border-b') &&
+        isMarkdownTableModalHeader(el)) {
+      writeLocalizedText(node, '表格', 'external-media');
+      return true;
+    }
+    return false;
+  }
+
   // The Lexical composer and its screen-reader description are siblings.
   // Localize only their labels, keeping the editable subtree protected.
   function isMessageInput(el) {
@@ -2163,6 +2324,8 @@
     if (testId === 'image-strip-tile' || testId === 'media-link-preview-tile') {
       return translateMediaTile(el, testId === 'media-link-preview-tile');
     }
+    if (testId === 'external-image-placeholder') sourceContainers.add(el);
+    if (translateEmbeddedMediaControl(el, testId)) return true;
     if (translateDashboardControl(el, testId)) return true;
     if (testId === 'plugin-suggestion-card' || testId === 'plugin-suggestion-card-unavailable' ||
         testId === 'chat-automation-card') sourceContainers.add(el);
@@ -2193,9 +2356,35 @@
     return true;
   }
 
+  function translateLocalEnvironmentLabel(node) {
+    var el = node.parentElement;
+    var edit = textEdits.get(node);
+    if (el?.tagName === 'SPAN' && el.classList.contains('truncate') && el.childNodes.length === 1) {
+      var source = readOriginalText(node);
+      if (source === 'This computer') {
+        var isLocalOption = !!el.closest('[data-testid="customizations-environment-option-local"]');
+        var switcherBtn = el.parentElement?.matches('[data-testid="customizations-environment-switcher"]')
+          ? el.parentElement : null;
+        var isOnlineLocalBtn = switcherBtn &&
+          !switcherBtn.querySelector(':scope > span:not(.truncate)') &&
+          !(readOriginalAriaLabel(switcherBtn) || '').endsWith(' (Offline)');
+        if (isLocalOption || isOnlineLocalBtn) {
+          writeLocalizedText(node, exactDict['This computer'] || '此电脑', 'env-switcher');
+          return true;
+        }
+      }
+    }
+    if (edit?.scope === 'env-switcher') {
+      restoreLocalizedText(node);
+      return true;
+    }
+    return false;
+  }
+
   function translateProtectedText(node) {
     if (!translateUserMessageClock(node) && !translateResolvingLink(node) && !translateModelQuotaField(node) &&
         !translateSuggestionText(node) && !translateAutomationText(node) && !translateMoreMedia(node) &&
+        !translateEmbeddedMediaText(node) && !translateLocalEnvironmentLabel(node) &&
         !translateOfficialPluginDescription(node.parentElement)) restoreLocalizedText(node);
   }
 
@@ -2664,7 +2853,7 @@
   var foregroundSelector = '.settings-modal-container, [data-testid="model-selector-panel"], ' +
     '[data-testid="model-quota-panel"], [data-select-popup], [data-popover-popup], ' +
     '.agy-overlay[role="menu"], .agy-dialog[role="dialog"], [data-testid="voice-picker"], ' +
-    '[data-testid="fast-pick-viewport"]';
+    '[data-testid="fast-pick-viewport"], [role="tooltip"].compact-tooltip';
   var pendingForeground = new Set();
   var foregroundJobs = [];
   var rafScheduled = false;

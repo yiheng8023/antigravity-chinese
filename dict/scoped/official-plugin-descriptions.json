@@ -33,6 +33,10 @@
     "marketplace": "antigravity-plugins-partners",
     "translation": "为智能体提供本地或 Browserbase 云端浏览器，支持浏览、点击、输入、截图和提取网页数据。"
   },
+  "Build 3D CAD models, PCBs & physics sims with a live 3D viewer — parametric parts, 2D DXF/DWG, schematics, FEA/CFD/SPICE, 3D printing & renders. Runs free local open-source tools or connects to licensed workstation & cloud CAD/ECAD/CAE/BIM.": {
+    "plugin": "cad",
+    "translation": "使用实时 3D 查看器构建三维 CAD 模型、PCB 和物理仿真，涵盖参数化零件、2D DXF/DWG、原理图、FEA/CFD/SPICE、3D 打印与渲染。可运行免费本地开源工具，也可连接已授权的工作站及云端 CAD/ECAD/CAE/BIM。"
+  },
   "Create, edit, review, resize, and brand-check Canva designs with the Canva MCP server.": {
     "plugin": "canva",
     "marketplace": "antigravity-plugins-partners",
@@ -95,6 +99,10 @@
     "marketplace": "antigravity-plugins-partners",
     "translation": "通过预配置的 Datadog MCP 服务器在 Antigravity 中查询日志、指标、链路追踪与仪表板。此插件处于预览阶段。"
   },
+  "Interactive Deep Review manuscript and margin-comments viewer inside Antigravity with PDF bounding-box highlights, citation repair, live chat follow-up, and safe manuscript revisions.": {
+    "plugin": "deep-review",
+    "translation": "在 Antigravity 内提供交互式 Deep Review 稿件与页边批注查看器，支持 PDF 边框高亮、引用修复、实时对话跟进与安全修订稿件。"
+  },
   "Build, test, and debug Docusign integrations with developer skills for authentication, template-based signing, envelope status, and troubleshooting.": {
     "plugin": "docusign",
     "marketplace": "antigravity-plugins-partners",
@@ -148,6 +156,10 @@
     "plugin": "gemini-api",
     "translation": "使用 Gemini Interactions API、Decisions API、Live API 和 Gemini API CLI 构建应用及 Shell 工作流，支持文本、图像、视频和语音生成、托管智能体与实时多模态流式传输。"
   },
+  "Build applications and shell workflows with the Gemini Interactions API, Decisions API, Live API, Embeddings and File Search RAG, Genie 4 interactive worlds, and Gemini API CLI, including text, image, video, speech, and music generation, managed agents, and real-time multimodal streaming.": {
+    "plugin": "gemini-api",
+    "translation": "使用 Gemini Interactions API、Decisions API、Live API、嵌入与文件搜索 RAG、Genie 4 交互世界和 Gemini API CLI 构建应用及 Shell 工作流，支持文本、图像、视频、语音和音乐生成、托管智能体与实时多模态流式传输。"
+  },
   "Build applications and shell workflows with the Gemini Interactions API, Decisions API, Live API, Genie 4 interactive worlds, and Gemini API CLI, including text, image, video, speech, and music generation, managed agents, and real-time multimodal streaming.": {
     "plugin": "gemini-api",
     "translation": "使用 Gemini Interactions API、Decisions API、Live API、Genie 4 交互世界和 Gemini API CLI 构建应用及 Shell 工作流，支持文本、图像、视频、语音和音乐生成、托管智能体与实时多模态流式传输。"
@@ -155,6 +167,10 @@
   "AlphaGenome and major genetics databases to analyze DNA variants, gene regulation, and links between genes and disease.": {
     "plugin": "genomics",
     "translation": "通过 AlphaGenome 和主要遗传学数据库分析 DNA 变异、基因调控以及基因与疾病的关联。"
+  },
+  "Review pull requests, triage issues, debug GitHub Actions runs, and call the GitHub API from your AI tools. Sets up the official gh CLI for you.": {
+    "plugin": "github",
+    "translation": "在 AI 工具中审查拉取请求、分类处理 Issue、调试 GitHub Actions 运行并调用 GitHub API，并为您配置官方 gh CLI。"
   },
   "Search, read, draft, and send emails in Gmail.": {
     "plugin": "gmail",
@@ -376,6 +392,10 @@
     "plugin": "spacefast",
     "marketplace": "antigravity-plugins-partners",
     "translation": "将想法变成可分享的网站、仪表板、报告或小型 Web 工具。可在对话中构建，也可导入已有成果，再通过 Spacefast 发布。"
+  },
+  "Explore designs on a live canvas from a prompt or running app, iterate visually, and build into code.": {
+    "plugin": "stitch",
+    "translation": "通过提示词或运行中的应用在实时画布上探索设计，进行可视化迭代并转化为代码。"
   },
   "Accept payments and grow your business. Stripe's official MCP server enables AI agents to manage customers, products, prices, payment links, invoices, subscriptions, and refunds, as well as search Stripe documentation.": {
     "plugin": "stripe",
