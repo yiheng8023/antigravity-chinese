@@ -153,6 +153,7 @@ if (require.main === module) {
       require('../test/fixtures/app-2.41.1-ui.json'),
       require('../test/fixtures/app-2.42.0-ui.json'),
       require('../test/fixtures/app-2.43.0-ui.json'),
+      require('../test/fixtures/app-2.43.1-ui.json'),
     ];
     const hash = source && sha256(source);
     const selected = hash ? inventories.filter(i => i.source.sha256 === hash) : inventories;

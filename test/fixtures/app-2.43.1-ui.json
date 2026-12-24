@@ -1,0 +1,1046 @@
+{
+  "source": {
+    "version": "Antigravity App 2.43.1",
+    "platform": "Windows x64",
+    "sha256": "ab5ba7914f0df9f9b6ebbb4e85154c623f3ede8466c0f22f22c6d2c70644e55d",
+    "catalogSha256": "1526c5bae6c99a966d43830268b3e027dc7a7fa272ea8694f429a99642326979",
+    "zhCatalogSha256": "6e93924c8d7f76fe6090190c38b84b057be704261faa3fc6a1eb369c0793b226",
+    "scope": "2.43.1 hotfix surfaces: carries forward all 2.43.0 reviewed surfaces (Workspace Trust, Enhanced File Viewer, Theme Apply, External Image Click-to-Load, Models & Usage split, AI credits & banked resets, Remote Control instances and Marketplaces) plus the 2.43.1 Settings > Appearance > Language menu (#appearance-language) and auto-locale butter bar (auto-locale-butter-bar). Includes gated surfaces, not a runtime coverage claim."
+  },
+  "mixedSamples": {
+    "restricted": {
+      "id": "9200283974277709565",
+      "en": "This project is in Restricted Mode",
+      "zh": "此项目正处于受限模式"
+    },
+    "trustBtn": {
+      "id": "8308189459409535560",
+      "en": "Trust",
+      "zh": "信任"
+    },
+    "devices": {
+      "id": "4165698511149899462",
+      "en": "Devices",
+      "zh": "设备"
+    },
+    "usage": {
+      "id": "1190629786026221023",
+      "en": "Usage",
+      "zh": "用量"
+    },
+    "models": {
+      "id": "3645601293856281310",
+      "en": "Models",
+      "zh": "模型"
+    },
+    "wordWrap": {
+      "id": "9082145617695577650",
+      "en": "Enable Word Wrap",
+      "zh": "启用自动换行"
+    },
+    "applied": {
+      "id": "5607723389299030444",
+      "en": "Applied",
+      "zh": "已应用"
+    },
+    "table": {
+      "id": "6511784643410868398",
+      "en": "Table",
+      "zh": "表格"
+    },
+    "extImg": {
+      "id": "305707779475208711",
+      "en": "Click to load image",
+      "zh": "点击加载图片"
+    },
+    "rcInstances": {
+      "id": "3670494678736230199",
+      "en": "Remote Control Instances",
+      "zh": "远程控制实例"
+    },
+    "csvRows": {
+      "id": "4232826659189682995",
+      "en": "{COUNT, plural, =1 {# rows} other {# rows}}",
+      "zh": "{COUNT, plural, =1 {# 行} other {# 行}}"
+    },
+    "languageLabel": {
+      "id": "5561044118081821131",
+      "en": "Language",
+      "zh": "语言"
+    },
+    "languageDesc": {
+      "id": "4056908190948537012",
+      "en": "Display language for the application interface",
+      "zh": "应用界面的显示语言"
+    }
+  },
+  "ui": [
+    "Workspace Trust is not available",
+    "Couldn't trust this folder.",
+    "Couldn't untrust this folder.",
+    "This project is in Restricted Mode because it contains an untrusted folder. Customizations from this project (MCP servers, hooks, agents, plugins, environment variables) are blocked until all of its folders are trusted.",
+    "Trust folders in this project?",
+    "Trusting applies from your next message.",
+    "Untrusted folders",
+    "Stay restricted",
+    "Trusting a folder also allows customizations in its parent folders, up to the root of its repository.",
+    "Couldn't trust these folders. Try again.",
+    "This project is in Restricted Mode",
+    "Couldn't trust this project. Try again.",
+    "Untrusted sidecar",
+    "Disable Word Wrap",
+    "Enable Word Wrap",
+    "Toggle Word Wrap",
+    "Collapse Diffs",
+    "Expand Diffs",
+    "File exceeds 512 KB table preview limit.",
+    "Table exceeds 100 columns.",
+    "Empty table",
+    "Filter rows...",
+    "Filter rows",
+    "Clear row filter",
+    "Expanded table",
+    "Copy as Markdown",
+    "Copied to clipboard",
+    "Close (Esc)",
+    "Filter files...",
+    "Filter files",
+    "Open File",
+    "File Tree Component is not loaded.",
+    "Markdown view mode",
+    "Image rendering blocked (strict mode enabled)",
+    "Alt text:",
+    "Image URL:",
+    "Add & apply",
+    "Enable & apply",
+    "Unnamed Theme",
+    "From a plugin",
+    "Configure model selection, orchestrator routing, and API keys.",
+    "Configure model selection and orchestrator routing.",
+    "Guided model selection",
+    "Use each model's recommended thinking level. Turn off to choose thinking levels manually.",
+    "Manage your plan, model quota, and credits.",
+    "Response Language",
+    "Choose the preferred language for agent responses. Code, identifiers, and commands stay in their project language.",
+    "Notification badge",
+    "Color of unread count badges in the sidebar",
+    "This setting is turned off for your account.",
+    "Daily Limit Remaining",
+    "Covered by Banked Resets",
+    "Banked Resets",
+    "Use reset",
+    "Gemini quota reset",
+    "Resetting Gemini usage",
+    "Third-Party Models",
+    "Gemini Enterprise Quota",
+    "Pay-as-you-go",
+    "Out of quota",
+    "AI Credits are used when you've exceeded your model quota.",
+    "Your Gemini usage draws from your quota, with optional pay-as-you-go overages managed by your administrator. Contact your administrator for usage details.",
+    "Your usage is billed through your organization's pay-as-you-go AI credits managed by your administrator. Contact your administrator for usage and billing details.",
+    "Not included in base quota. Usage is billed pay-as-you-go. Contact your administrator for access.",
+    "Third-party models use pay-as-you-go billing. Contact your administrator for access.",
+    "Your project's weekly Gemini Enterprise base quota.",
+    "Pay-as-you-go selection is not configured.",
+    "Plan selection is not configured.",
+    "Loading plans...",
+    "Remember your preferences across local chats. Uses your quota.",
+    "Your 5-hour usage limit has been reached.",
+    "You still have at least 20% quota remaining. Unused quota won't carry over.",
+    "Could not reset quota right now. Please try again in a moment.",
+    "Your Gemini usage does not need a reset right now (all covered limits are already at 100%).",
+    "Only your Google One family plan manager can redeem banked resets.",
+    "Banked resets cannot be used right now.",
+    "Refill your Gemini limits to 100%. The soonest-expiring reset is used first.",
+    "Gemini quota restored to 100%!",
+    "Your banked reset was applied. You can continue your conversation immediately.",
+    "Gemini quota restored to 100%! Your banked reset was applied.",
+    "You have a banked reset — use it now to restore 100%.",
+    "Revoke all",
+    "Remote Control Instances",
+    "Paired devices",
+    "Get started with Remote Control",
+    "Open Remote Control",
+    "Best of N is not supported on Remote Control conversations.",
+    "No instances yet.",
+    "Loading instances...",
+    "Marketplaces",
+    "Every marketplace you can browse. Removing one leaves anything you installed from it installed.",
+    "Added by you",
+    "Not synced yet",
+    "Loading marketplaces…",
+    "Plugin removal is not available.",
+    "Add secret",
+    "Add env secret",
+    "Manage hooks",
+    "Models",
+    "Usage",
+    "Language",
+    "Display language for the application interface",
+    "System default"
+  ],
+  "expected": {
+    "Workspace Trust is not available": "工作区信任不可用",
+    "Couldn't trust this folder.": "无法信任此文件夹。",
+    "Couldn't untrust this folder.": "无法取消信任此文件夹。",
+    "This project is in Restricted Mode because it contains an untrusted folder. Customizations from this project (MCP servers, hooks, agents, plugins, environment variables) are blocked until all of its folders are trusted.": "由于此项目包含不受信任的文件夹，因此正处于受限模式。在信任其所有文件夹之前，此项目中的自定义项（MCP 服务器、钩子、智能体、插件、环境变量）将被阻止。",
+    "Trust folders in this project?": "要信任此项目中的文件夹吗？",
+    "Trusting applies from your next message.": "信任设置将从您的下一条消息起生效。",
+    "Untrusted folders": "不受信任的文件夹",
+    "Stay restricted": "保持受限状态",
+    "Trusting a folder also allows customizations in its parent folders, up to the root of its repository.": "信任文件夹还会允许其父文件夹中的自定义项，直至代码库根目录。",
+    "Couldn't trust these folders. Try again.": "无法信任这些文件夹。请重试。",
+    "This project is in Restricted Mode": "此项目正处于受限模式",
+    "Couldn't trust this project. Try again.": "无法信任此项目。请重试。",
+    "Untrusted sidecar": "不受信任的 Sidecar",
+    "Disable Word Wrap": "停用自动换行",
+    "Enable Word Wrap": "启用自动换行",
+    "Toggle Word Wrap": "切换自动换行",
+    "Collapse Diffs": "折叠差异",
+    "Expand Diffs": "展开差异",
+    "File exceeds 512 KB table preview limit.": "文件大小超过 512 KB 的表格预览上限。",
+    "Table exceeds 100 columns.": "表格超过 100 列。",
+    "Empty table": "空表格",
+    "Filter rows...": "筛选行...",
+    "Filter rows": "筛选行",
+    "Clear row filter": "清除行筛选",
+    "Expanded table": "展开的表格",
+    "Copy as Markdown": "复制为 Markdown",
+    "Copied to clipboard": "已复制到剪贴板",
+    "Close (Esc)": "关闭 (Esc)",
+    "Filter files...": "筛选文件...",
+    "Filter files": "筛选文件",
+    "Open File": "打开文件",
+    "File Tree Component is not loaded.": "文件树组件未加载。",
+    "Markdown view mode": "Markdown 视图模式",
+    "Image rendering blocked (strict mode enabled)": "图片渲染已阻止（已启用严格模式）",
+    "Alt text:": "替代文本：",
+    "Image URL:": "图片 URL：",
+    "Add & apply": "添加并应用",
+    "Enable & apply": "启用并应用",
+    "Unnamed Theme": "未命名主题",
+    "From a plugin": "来自插件",
+    "Configure model selection, orchestrator routing, and API keys.": "配置模型选择、编排器路由和 API 密钥。",
+    "Configure model selection and orchestrator routing.": "配置模型选择和编排器路由。",
+    "Guided model selection": "引导式模型选择",
+    "Use each model's recommended thinking level. Turn off to choose thinking levels manually.": "使用各模型推荐的思考级别。关闭此选项即可手动选择思考级别。",
+    "Manage your plan, model quota, and credits.": "管理您的方案、模型配额和积分。",
+    "Response Language": "回复语言",
+    "Choose the preferred language for agent responses. Code, identifiers, and commands stay in their project language.": "选择智能体回复的首选语言。代码、标识符和命令将保持其项目语言。",
+    "Notification badge": "通知徽章",
+    "Color of unread count badges in the sidebar": "侧边栏中未读计数徽章的颜色",
+    "This setting is turned off for your account.": "您的账号已关闭此设置。",
+    "Daily Limit Remaining": "每日剩余限额",
+    "Covered by Banked Resets": "适用储备重置",
+    "Banked Resets": "储备重置",
+    "Use reset": "使用重置",
+    "Gemini quota reset": "Gemini 配额重置",
+    "Resetting Gemini usage": "正在重置 Gemini 用量",
+    "Third-Party Models": "第三方模型",
+    "Gemini Enterprise Quota": "Gemini Enterprise 配额",
+    "Pay-as-you-go": "按量付费",
+    "Out of quota": "配额已用完",
+    "AI Credits are used when you've exceeded your model quota.": "超出模型配额时，系统将使用 AI 积分。",
+    "Your Gemini usage draws from your quota, with optional pay-as-you-go overages managed by your administrator. Contact your administrator for usage details.": "您的 Gemini 用量将从配额中扣除，并可选用由管理员管理的按量付费超额用量。如需了解用量详情，请联系您的管理员。",
+    "Your usage is billed through your organization's pay-as-you-go AI credits managed by your administrator. Contact your administrator for usage and billing details.": "您的用量将通过由管理员管理的组织按量付费 AI 积分结算。如需了解用量和结算详情，请联系您的管理员。",
+    "Not included in base quota. Usage is billed pay-as-you-go. Contact your administrator for access.": "不包含在基础配额中，用量按量付费。如需获取访问权限，请联系您的管理员。",
+    "Third-party models use pay-as-you-go billing. Contact your administrator for access.": "第三方模型采用按量付费结算方式。如需获取访问权限，请联系您的管理员。",
+    "Your project's weekly Gemini Enterprise base quota.": "您的项目每周的 Gemini Enterprise 基础配额。",
+    "Pay-as-you-go selection is not configured.": "未配置按量付费选择功能。",
+    "Plan selection is not configured.": "未配置方案选择功能。",
+    "Loading plans...": "正在加载方案…",
+    "Remember your preferences across local chats. Uses your quota.": "跨本地对话记住您的偏好设置。会消耗您的配额。",
+    "Your 5-hour usage limit has been reached.": "您已达到 5 小时用量限额。",
+    "You still have at least 20% quota remaining. Unused quota won't carry over.": "您至少还剩 20% 的配额。未使用的配额不会结转。",
+    "Could not reset quota right now. Please try again in a moment.": "当前无法重置配额，请稍后重试。",
+    "Your Gemini usage does not need a reset right now (all covered limits are already at 100%).": "您的 Gemini 用量目前无需重置（所有适用限额均已达到 100%）。",
+    "Only your Google One family plan manager can redeem banked resets.": "仅 Google One 家庭方案管理员可以兑换储备重置。",
+    "Banked resets cannot be used right now.": "当前无法使用储备重置。",
+    "Refill your Gemini limits to 100%. The soonest-expiring reset is used first.": "将您的 Gemini 用量限额恢复至 100%。系统会优先使用最快过期的重置。",
+    "Gemini quota restored to 100%!": "Gemini 配额已恢复至 100%！",
+    "Your banked reset was applied. You can continue your conversation immediately.": "您的储备重置已应用，您可以立即继续对话。",
+    "Gemini quota restored to 100%! Your banked reset was applied.": "Gemini 配额已恢复至 100%！您的储备重置已应用。",
+    "You have a banked reset — use it now to restore 100%.": "您有储备重置，立即使用即可恢复至 100%。",
+    "Revoke all": "全部撤销",
+    "Remote Control Instances": "远程控制实例",
+    "Paired devices": "已配对设备",
+    "Get started with Remote Control": "开始使用远程控制",
+    "Open Remote Control": "打开远程控制",
+    "Best of N is not supported on Remote Control conversations.": "远程控制对话不支持 Best of N。",
+    "No instances yet.": "暂无实例。",
+    "Loading instances...": "正在加载实例…",
+    "Marketplaces": "插件市场",
+    "Every marketplace you can browse. Removing one leaves anything you installed from it installed.": "您可以浏览的所有插件市场。移除插件市场后，您从中安装的所有内容仍会保持已安装状态。",
+    "Added by you": "由您添加",
+    "Not synced yet": "尚未同步",
+    "Loading marketplaces…": "正在加载插件市场…",
+    "Plugin removal is not available.": "插件移除功能不可用。",
+    "Add secret": "添加密钥",
+    "Add env secret": "添加环境变量密钥",
+    "Manage hooks": "管理钩子",
+    "Models": "模型配置",
+    "Usage": "用量",
+    "Language": "语言",
+    "Display language for the application interface": "应用界面的显示语言",
+    "System default": "系统默认"
+  },
+  "preserve": [
+    {
+      "text": "Trust",
+      "kind": "composed",
+      "reason": "Workspace Trust button only; avoid translating arbitrary labels or project names."
+    },
+    {
+      "text": "Untrust",
+      "kind": "composed",
+      "reason": "Workspace Trust button only; avoid translating arbitrary labels or project names."
+    },
+    {
+      "text": "Trusted",
+      "kind": "composed",
+      "reason": "Workspace Trust badge only."
+    },
+    {
+      "text": "Trusted (inherited)",
+      "kind": "composed",
+      "reason": "Workspace Trust badge only."
+    },
+    {
+      "text": "Not trusted",
+      "kind": "composed",
+      "reason": "Workspace Trust badge only."
+    },
+    {
+      "text": "Trust $FOLDER_PATH$",
+      "kind": "composed",
+      "reason": "Workspace Trust button aria-label prefix only; preserve folder path."
+    },
+    {
+      "text": "Untrust $FOLDER_PATH$",
+      "kind": "composed",
+      "reason": "Workspace Trust button aria-label prefix only; preserve folder path."
+    },
+    {
+      "text": "Trusted through $PATHS$",
+      "kind": "composed",
+      "reason": "Workspace Trust tooltip prefix only; preserve repository paths."
+    },
+    {
+      "text": "Trust folders in $PROJECT_NAME$?",
+      "kind": "composed",
+      "reason": "Workspace Trust dialog title only; preserve project name."
+    },
+    {
+      "text": "Devices",
+      "kind": "composed",
+      "reason": "Settings navigation or header only."
+    },
+    {
+      "text": "Table",
+      "kind": "composed",
+      "reason": "Markdown table modal header only; keep table cell data untouched."
+    },
+    {
+      "text": "Preview",
+      "kind": "composed",
+      "reason": "Code block preview toggle inside planner markdown only."
+    },
+    {
+      "text": "Raw",
+      "kind": "composed",
+      "reason": "Code block raw toggle inside planner markdown only."
+    },
+    {
+      "text": "Applied",
+      "kind": "composed",
+      "reason": "Theme apply button only."
+    },
+    {
+      "text": "Applied $THEME_NAME$",
+      "kind": "composed",
+      "reason": "Theme apply aria-label prefix only; preserve theme name."
+    },
+    {
+      "text": "Apply $THEME_NAME$",
+      "kind": "composed",
+      "reason": "Theme apply aria-label prefix only; preserve theme name."
+    },
+    {
+      "text": "Add & apply $THEME_NAME$",
+      "kind": "composed",
+      "reason": "Theme apply aria-label prefix only; preserve theme name."
+    },
+    {
+      "text": "Enable & apply $THEME_NAME$",
+      "kind": "composed",
+      "reason": "Theme apply aria-label prefix only; preserve theme name."
+    },
+    {
+      "text": "Adding $THEME_NAME$",
+      "kind": "composed",
+      "reason": "Theme apply aria-label prefix only; preserve theme name."
+    },
+    {
+      "text": "Enabling $THEME_NAME$",
+      "kind": "composed",
+      "reason": "Theme apply aria-label prefix only; preserve theme name."
+    },
+    {
+      "text": "Click to load",
+      "kind": "composed",
+      "reason": "External image placeholder inside planner markdown only."
+    },
+    {
+      "text": "Click to load image",
+      "kind": "composed",
+      "reason": "External image placeholder inside planner markdown only."
+    },
+    {
+      "text": "Click to load video",
+      "kind": "composed",
+      "reason": "External image placeholder inside planner markdown only."
+    },
+    {
+      "text": "Click to load audio",
+      "kind": "composed",
+      "reason": "External image placeholder inside planner markdown only."
+    },
+    {
+      "text": "Click to load from $HOST$",
+      "kind": "composed",
+      "reason": "External image placeholder aria-label prefix only; preserve host."
+    },
+    {
+      "text": "Click to load video from $HOST$",
+      "kind": "composed",
+      "reason": "External image placeholder aria-label prefix only; preserve host."
+    },
+    {
+      "text": "Click to load audio from $HOST$",
+      "kind": "composed",
+      "reason": "External image placeholder aria-label prefix only; preserve host."
+    },
+    {
+      "text": "{COUNT, plural, =1 {{visibleCount} / # rows} other {{visibleCount} / # rows}}",
+      "kind": "composed",
+      "reason": "CSV viewer row counter only; keep CSV cell values protected."
+    },
+    {
+      "text": "{COUNT, plural, =1 {# rows} other {# rows}}",
+      "kind": "composed",
+      "reason": "CSV viewer row counter only; keep CSV cell values protected."
+    },
+    {
+      "text": "Disable Word Wrap ($SHORTCUT$)",
+      "kind": "composed",
+      "reason": "Rendered shortcut template matched by rule."
+    },
+    {
+      "text": "Enable Word Wrap ($SHORTCUT$)",
+      "kind": "composed",
+      "reason": "Rendered shortcut template matched by rule."
+    },
+    {
+      "text": "Toggle Word Wrap ($SHORTCUT$)",
+      "kind": "composed",
+      "reason": "Rendered shortcut template matched by rule."
+    },
+    {
+      "text": "Low contrast ratio ($CONTRAST_VALUE$:1). Text may be hard to read.",
+      "kind": "composed",
+      "reason": "Rendered contrast ratio template matched by rule."
+    },
+    {
+      "text": "Available AI credits: $CREDIT_BALANCE$",
+      "kind": "composed",
+      "reason": "Rendered credit balance template matched by rule."
+    },
+    {
+      "text": "Showing $VISIBLE$ of $TOTAL$ instances",
+      "kind": "composed",
+      "reason": "Rendered instance counter template matched by rule."
+    },
+    {
+      "text": "Showing all $TOTAL$ instances",
+      "kind": "composed",
+      "reason": "Rendered instance counter template matched by rule."
+    },
+    {
+      "text": "Show all ($COUNT$)",
+      "kind": "composed",
+      "reason": "Rendered show-all template matched by rule."
+    },
+    {
+      "text": "$MACHINE_NAME$ is read-only.",
+      "kind": "composed",
+      "reason": "Includes user machine name; keep full field when owner is ambiguous."
+    },
+    {
+      "text": "$MACHINE_NAME$ is offline.",
+      "kind": "composed",
+      "reason": "Includes user machine name; keep full field when owner is ambiguous."
+    },
+    {
+      "text": "$MACHINE_NAME$ is not responding.",
+      "kind": "composed",
+      "reason": "Includes user machine name; keep full field when owner is ambiguous."
+    },
+    {
+      "text": "Connecting to $MACHINE_NAME$…",
+      "kind": "composed",
+      "reason": "Includes user machine name; keep full field when owner is ambiguous."
+    },
+    {
+      "text": "$MACHINE_NAME$ runs an older version of Antigravity.",
+      "kind": "composed",
+      "reason": "Includes user machine name; keep full field when owner is ambiguous."
+    },
+    {
+      "text": "Update Antigravity on $MACHINE_NAME$ to continue here.",
+      "kind": "composed",
+      "reason": "Includes user machine name; keep full field when owner is ambiguous."
+    },
+    {
+      "text": "Synced",
+      "kind": "composed",
+      "reason": "Marketplace sync badge; avoid translating arbitrary metadata globally."
+    },
+    {
+      "text": "Synced $TIME$",
+      "kind": "composed",
+      "reason": "Includes formatted timestamp."
+    },
+    {
+      "text": "$PLUGINS$ · Synced $TIME$",
+      "kind": "composed",
+      "reason": "Includes plugin count and formatted timestamp."
+    },
+    {
+      "text": "Preview unavailable — $REASON$",
+      "kind": "composed",
+      "reason": "Includes free-form failure reason."
+    },
+    {
+      "text": "Error refreshing MCP servers: $ERROR_MESSAGE$",
+      "kind": "composed",
+      "reason": "Includes dynamic error message."
+    },
+    {
+      "text": "Revoke all: $ACTION$",
+      "kind": "composed",
+      "reason": "Includes dynamic action label."
+    },
+    {
+      "text": "Display language was automatically set to $LOCALE$ based on your system settings.",
+      "kind": "composed",
+      "reason": "Auto-locale butter bar only renders when native enable-i18n switches to a non-English locale; dynamic $LOCALE$ template stays unpatched in global exact map."
+    },
+    {
+      "text": "Revert",
+      "kind": "composed",
+      "reason": "Short verb shared across auto-locale banner and diff/action controls; avoid unscoped global replacement."
+    }
+  ],
+  "messageIds": {
+    "Workspace Trust is not available": [
+      "648410703775006416"
+    ],
+    "Couldn't trust this folder.": [
+      "1885845728645851283"
+    ],
+    "Couldn't untrust this folder.": [
+      "8121046845817224852"
+    ],
+    "This project is in Restricted Mode because it contains an untrusted folder. Customizations from this project (MCP servers, hooks, agents, plugins, environment variables) are blocked until all of its folders are trusted.": [
+      "6548876780018698193"
+    ],
+    "Trust folders in this project?": [
+      "4612117549277059539"
+    ],
+    "Trusting applies from your next message.": [
+      "8447933767395843596"
+    ],
+    "Untrusted folders": [
+      "3967142537698364708"
+    ],
+    "Stay restricted": [
+      "5309725575074639710"
+    ],
+    "Trusting a folder also allows customizations in its parent folders, up to the root of its repository.": [
+      "9009554910324078600"
+    ],
+    "Couldn't trust these folders. Try again.": [
+      "4967613343996592288"
+    ],
+    "This project is in Restricted Mode": [
+      "9200283974277709565"
+    ],
+    "Couldn't trust this project. Try again.": [
+      "7415930302710175367"
+    ],
+    "Untrusted sidecar": [
+      "8279619181750467081"
+    ],
+    "Disable Word Wrap": [
+      "3584011638196895781"
+    ],
+    "Enable Word Wrap": [
+      "9082145617695577650"
+    ],
+    "Toggle Word Wrap": [
+      "5822109559699024705",
+      "4618240306318561697"
+    ],
+    "Collapse Diffs": [
+      "4584768503271920805"
+    ],
+    "Expand Diffs": [
+      "6790257660770892774"
+    ],
+    "File exceeds 512 KB table preview limit.": [
+      "921366610577733628"
+    ],
+    "Table exceeds 100 columns.": [
+      "8198248354695098094"
+    ],
+    "Empty table": [
+      "8177066233899586990"
+    ],
+    "Filter rows...": [
+      "8522522151638082081"
+    ],
+    "Filter rows": [
+      "2875506798036491539"
+    ],
+    "Clear row filter": [
+      "2100278372435435203"
+    ],
+    "Expanded table": [
+      "5245060194236092715"
+    ],
+    "Copy as Markdown": [
+      "987817881130274839",
+      "1303304711883279162"
+    ],
+    "Copied to clipboard": [
+      "9139785118778110137",
+      "7715728223986736515",
+      "1327533646801995037",
+      "2647609231625296890",
+      "1226809985144743836",
+      "427214631024865483",
+      "7337389686041445513",
+      "4146639466089805110"
+    ],
+    "Close (Esc)": [
+      "3595887040092426198",
+      "2963471798555820688"
+    ],
+    "Filter files...": [
+      "8668372002656168399"
+    ],
+    "Filter files": [
+      "1224212599907580384"
+    ],
+    "Open File": [
+      "5531850977745277520",
+      "6053534344974337539",
+      "8000827999079388906"
+    ],
+    "File Tree Component is not loaded.": [
+      "1750628373423464410"
+    ],
+    "Markdown view mode": [
+      "8334156316734790706"
+    ],
+    "Image rendering blocked (strict mode enabled)": [
+      "5875579580336805922"
+    ],
+    "Alt text:": [
+      "1037805411018337412"
+    ],
+    "Image URL:": [
+      "4026409199803961757"
+    ],
+    "Add & apply": [
+      "7717104838209651590"
+    ],
+    "Enable & apply": [
+      "8100688546731652438"
+    ],
+    "Unnamed Theme": [
+      "4846535384429478396"
+    ],
+    "From a plugin": [
+      "1069985933575157264"
+    ],
+    "Configure model selection, orchestrator routing, and API keys.": [
+      "4859380909867295662"
+    ],
+    "Configure model selection and orchestrator routing.": [
+      "486967546521964512"
+    ],
+    "Guided model selection": [
+      "4057320589777696539",
+      "5854320207536466279"
+    ],
+    "Use each model's recommended thinking level. Turn off to choose thinking levels manually.": [
+      "3341808457463449611"
+    ],
+    "Manage your plan, model quota, and credits.": [
+      "3108890276926108966"
+    ],
+    "Response Language": [
+      "3591984907715102007",
+      "8226794128528035372"
+    ],
+    "Choose the preferred language for agent responses. Code, identifiers, and commands stay in their project language.": [
+      "2365462753381803065",
+      "6560728871572524503"
+    ],
+    "Notification badge": [
+      "1660780277491045339",
+      "6711284565548607453"
+    ],
+    "Color of unread count badges in the sidebar": [
+      "5131070550660240735",
+      "5908012514391580930"
+    ],
+    "This setting is turned off for your account.": [
+      "7079766807089046022"
+    ],
+    "Daily Limit Remaining": [
+      "17375307676546672"
+    ],
+    "Covered by Banked Resets": [
+      "6127264859899640304"
+    ],
+    "Banked Resets": [
+      "2449573200390586367"
+    ],
+    "Use reset": [
+      "9054690164962046169"
+    ],
+    "Gemini quota reset": [
+      "5914006695019559345"
+    ],
+    "Resetting Gemini usage": [
+      "3948736078635460601"
+    ],
+    "Third-Party Models": [
+      "7804292189561045561"
+    ],
+    "Gemini Enterprise Quota": [
+      "4611221689230105781"
+    ],
+    "Pay-as-you-go": [
+      "2157631635491966190"
+    ],
+    "Out of quota": [
+      "3217019794275282021"
+    ],
+    "AI Credits are used when you've exceeded your model quota.": [
+      "149127159513110365"
+    ],
+    "Your Gemini usage draws from your quota, with optional pay-as-you-go overages managed by your administrator. Contact your administrator for usage details.": [
+      "5233509326641683338"
+    ],
+    "Your usage is billed through your organization's pay-as-you-go AI credits managed by your administrator. Contact your administrator for usage and billing details.": [
+      "7743471574339477630"
+    ],
+    "Not included in base quota. Usage is billed pay-as-you-go. Contact your administrator for access.": [
+      "1745911548555355121"
+    ],
+    "Third-party models use pay-as-you-go billing. Contact your administrator for access.": [
+      "7122756447805684411"
+    ],
+    "Your project's weekly Gemini Enterprise base quota.": [
+      "1862251498130336971"
+    ],
+    "Pay-as-you-go selection is not configured.": [
+      "9113979193667658331"
+    ],
+    "Plan selection is not configured.": [
+      "1465380754003691208"
+    ],
+    "Loading plans...": [
+      "4119804632498597979"
+    ],
+    "Remember your preferences across local chats. Uses your quota.": [
+      "5503177892186223253",
+      "6228102509818936478"
+    ],
+    "Your 5-hour usage limit has been reached.": [
+      "5376663254949243233"
+    ],
+    "You still have at least 20% quota remaining. Unused quota won't carry over.": [
+      "733758731022974470"
+    ],
+    "Could not reset quota right now. Please try again in a moment.": [
+      "7619842693357047888"
+    ],
+    "Your Gemini usage does not need a reset right now (all covered limits are already at 100%).": [
+      "389845631233718083"
+    ],
+    "Only your Google One family plan manager can redeem banked resets.": [
+      "3693919266752172649"
+    ],
+    "Banked resets cannot be used right now.": [
+      "1725648688014270447"
+    ],
+    "Refill your Gemini limits to 100%. The soonest-expiring reset is used first.": [
+      "8111968883882424060"
+    ],
+    "Gemini quota restored to 100%!": [
+      "521296003708616958"
+    ],
+    "Your banked reset was applied. You can continue your conversation immediately.": [
+      "6508345266315966871"
+    ],
+    "Gemini quota restored to 100%! Your banked reset was applied.": [
+      "3715008698001952659"
+    ],
+    "You have a banked reset — use it now to restore 100%.": [
+      "6124685897466240282"
+    ],
+    "Revoke all": [
+      "6401939086459142338"
+    ],
+    "Remote Control Instances": [
+      "3670494678736230199"
+    ],
+    "Paired devices": [
+      "5611794003521712810"
+    ],
+    "Get started with Remote Control": [
+      "1632729966510672339"
+    ],
+    "Open Remote Control": [
+      "2207757915155565309"
+    ],
+    "Best of N is not supported on Remote Control conversations.": [
+      "4746005817646767270"
+    ],
+    "No instances yet.": [
+      "3111736919066625825"
+    ],
+    "Loading instances...": [
+      "8619030773965256971"
+    ],
+    "Marketplaces": [
+      "8253255145760007932"
+    ],
+    "Every marketplace you can browse. Removing one leaves anything you installed from it installed.": [
+      "1413026127223088930"
+    ],
+    "Added by you": [
+      "1326333638576034825"
+    ],
+    "Not synced yet": [
+      "3428090948784124397"
+    ],
+    "Loading marketplaces…": [
+      "8596898142926512108"
+    ],
+    "Plugin removal is not available.": [
+      "7095935864440137550"
+    ],
+    "Add secret": [
+      "5500330869721687125"
+    ],
+    "Add env secret": [
+      "4570218215726921533"
+    ],
+    "Manage hooks": [
+      "3457079086798875210",
+      "2570677119088960143"
+    ],
+    "Models": [
+      "3645601293856281310",
+      "8995207862955895315"
+    ],
+    "Usage": [
+      "1190629786026221023",
+      "1563707959781053279",
+      "4131023779090331858",
+      "4940327143931173581"
+    ],
+    "Trust": [
+      "8308189459409535560",
+      "3468083201582810633",
+      "3328686672109225386"
+    ],
+    "Untrust": [
+      "7716741060940450303"
+    ],
+    "Trusted": [
+      "460720483390291720"
+    ],
+    "Trusted (inherited)": [
+      "1449645524359097329"
+    ],
+    "Not trusted": [
+      "7738755845041582724"
+    ],
+    "Trust $FOLDER_PATH$": [
+      "7893125308428297870"
+    ],
+    "Untrust $FOLDER_PATH$": [
+      "2819397860206055481"
+    ],
+    "Trusted through $PATHS$": [
+      "2937991295053380012"
+    ],
+    "Trust folders in $PROJECT_NAME$?": [
+      "1828815203853000609"
+    ],
+    "Devices": [
+      "4165698511149899462"
+    ],
+    "Table": [
+      "6511784643410868398"
+    ],
+    "Preview": [
+      "7793000816277877599",
+      "1521792757770235697",
+      "4609190085670516984",
+      "1555107334566279936",
+      "6067473914278294554",
+      "2050721348593381255",
+      "6711046406090543269",
+      "3549104496363952794",
+      "3393846877164026171"
+    ],
+    "Raw": [
+      "6518916838539768545",
+      "9142458552745252797"
+    ],
+    "Applied": [
+      "5607723389299030444"
+    ],
+    "Applied $THEME_NAME$": [
+      "5790332894443276992",
+      "7179045579423016911"
+    ],
+    "Apply $THEME_NAME$": [
+      "1433526670165792823"
+    ],
+    "Add & apply $THEME_NAME$": [
+      "7422569950205435470"
+    ],
+    "Enable & apply $THEME_NAME$": [
+      "7837984100564174922"
+    ],
+    "Adding $THEME_NAME$": [
+      "8039085919046307177"
+    ],
+    "Enabling $THEME_NAME$": [
+      "4493439571714592601"
+    ],
+    "Click to load": [
+      "4561141910258421488"
+    ],
+    "Click to load image": [
+      "305707779475208711"
+    ],
+    "Click to load video": [
+      "3610951131481979207"
+    ],
+    "Click to load audio": [
+      "2762165518794961083"
+    ],
+    "Click to load from $HOST$": [
+      "2978443031485525095"
+    ],
+    "Click to load video from $HOST$": [
+      "6047074400839351897"
+    ],
+    "Click to load audio from $HOST$": [
+      "5254526036925973931"
+    ],
+    "{COUNT, plural, =1 {{visibleCount} / # rows} other {{visibleCount} / # rows}}": [
+      "5312406941737484648"
+    ],
+    "{COUNT, plural, =1 {# rows} other {# rows}}": [
+      "4232826659189682995"
+    ],
+    "Disable Word Wrap ($SHORTCUT$)": [
+      "3900260999934491204"
+    ],
+    "Enable Word Wrap ($SHORTCUT$)": [
+      "8734758290041914289"
+    ],
+    "Toggle Word Wrap ($SHORTCUT$)": [
+      "7862580830763718376"
+    ],
+    "Low contrast ratio ($CONTRAST_VALUE$:1). Text may be hard to read.": [
+      "79050887094896922"
+    ],
+    "Available AI credits: $CREDIT_BALANCE$": [
+      "6198699489710045056",
+      "691972950913568465"
+    ],
+    "Showing $VISIBLE$ of $TOTAL$ instances": [
+      "6389449129041921666"
+    ],
+    "Showing all $TOTAL$ instances": [
+      "5796961603113996682"
+    ],
+    "Show all ($COUNT$)": [
+      "8274190667965963290",
+      "9055457228593416770",
+      "6363851257302256119"
+    ],
+    "$MACHINE_NAME$ is read-only.": [
+      "5646825372668361516"
+    ],
+    "$MACHINE_NAME$ is offline.": [
+      "6022206552091907564"
+    ],
+    "$MACHINE_NAME$ is not responding.": [
+      "119520205441065008"
+    ],
+    "Connecting to $MACHINE_NAME$…": [
+      "7854710044207642667"
+    ],
+    "$MACHINE_NAME$ runs an older version of Antigravity.": [
+      "7592935102821221536"
+    ],
+    "Update Antigravity on $MACHINE_NAME$ to continue here.": [
+      "3182394198238490086"
+    ],
+    "Synced": [
+      "7428029318510487194"
+    ],
+    "Synced $TIME$": [
+      "2966770354603096183"
+    ],
+    "$PLUGINS$ · Synced $TIME$": [
+      "3850052001610538446"
+    ],
+    "Preview unavailable — $REASON$": [
+      "4279191436918797783"
+    ],
+    "Error refreshing MCP servers: $ERROR_MESSAGE$": [
+      "2434767221468813624"
+    ],
+    "Revoke all: $ACTION$": [
+      "1474315305863655383"
+    ],
+    "Language": [
+      "5561044118081821131"
+    ],
+    "Display language for the application interface": [
+      "4056908190948537012"
+    ],
+    "System default": [
+      "7158474452023953560"
+    ],
+    "Display language was automatically set to $LOCALE$ based on your system settings.": [
+      "4888890912506656842"
+    ],
+    "Revert": [
+      "4399388107398734918"
+    ]
+  }
+}
