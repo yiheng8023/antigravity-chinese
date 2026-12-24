@@ -1,6 +1,6 @@
 # Antigravity App 2.43.1 兼容性核查记录
 
-2026-12-24，沿用已发布的 **汉化 v3.3.77**（`main` 合并提交 `3e399149098ec4180e702aec524f4a157eacfcbb`）。本次核查 Windows x64 上已更新的 2.43.1 原版安装包，本机 VS Code 扩展仍为 `google.google-antigravity-1.14.0`。上游仅包含 1 项与 `Language` 设置菜单显隐相关的热修，中英文词库逐字节零变化，**无需发布新版本，升级至 2.43.1 后直接复用 v3.3.77 重新运行安装命令即可**。本次未修改词库、运行时、安装器、社区插件、`package.json`、`dist/zh-CN.bundle.json` 与 `plugins/chinese-toolkit/plugin.json`，亦未创建新标签或新 Release。
+2026-12-24，沿用已发布的 **汉化 v3.3.77**（`main` 合并提交 `3e399149098ec4180e702aec524f4a157eacfcbb`）。本次核查 Windows x64 上已更新的 2.43.1 原版安装包，本机 VS Code 扩展仍为 `google.google-antigravity-1.14.0`。上游仅包含 1 项与 `Language` 设置菜单显隐相关的热修，中英文词库逐字节零变化，**无需发布新版本：若官方原生中文已满足日常使用，无需重装桌面补丁；仅对尚未覆盖的场景或偏好社区精校术语的用户，升级至 2.43.1 后直接复用 v3.3.77 重新运行安装命令即可**。本次未修改词库、运行时、安装器、社区插件、`package.json`、`dist/zh-CN.bundle.json` 与 `plugins/chinese-toolkit/plugin.json`，亦未创建新标签或新 Release。
 
 ## 版本与来源
 
