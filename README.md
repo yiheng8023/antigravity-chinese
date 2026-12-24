@@ -1,4 +1,4 @@
-# Antigravity 社区中文本地化工具
+# Google Antigravity 社区中文本地化工具
 
 <p align="center">
   <a href="https://github.com/yiheng8023/antigravity-chinese/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/yiheng8023/antigravity-chinese/ci.yml?branch=main&amp;label=CI&amp;logo=github" alt="CI 状态"></a>
@@ -15,26 +15,35 @@
   <a href="README.md">简体中文</a> | <a href="README.en.md">English</a>
 </p>
 
-当前版本 **v3.3.77** 面向 **Antigravity App 2.43.0 / VS Code 扩展 1.14.0**。增量适配工作区信任与受限模式、增强文件查看器（CSV/TSV、自动换行、HTML/SVG 预览切换）、主题应用控件、Markdown 外链图片点击加载、`Models` 与 `Usage` 设置拆分、远程控制实例列表、模型提示与语音选择器适配、新增官方插件短介绍，以及「项目已存在」弹窗提示与反馈文案统一，同时公开完整项目文件结构。
+当前版本 **v3.3.77** 面向 **Antigravity App 2.43.1 / VS Code 扩展 1.14.0**（向下兼容 2.43.0）。桌面客户端更新至 **2.43.1** 后无需等待新版汉化，**可直接复用 v3.3.77，保存工作、完全退出客户端后重新运行安装命令即可**。本版延续 2.43.0 的全量增量适配（工作区信任与受限模式、增强文件查看器、主题应用控件、Markdown 外链图片点击加载、`Models` 与 `Usage` 设置拆分、远程控制实例列表、模型提示与语音选择器适配、官方插件短介绍、「项目已存在」弹窗提示与反馈文案统一），并公开完整项目文件结构。
+
+> [!IMPORTANT]
+> **官方原生中文进展与项目退役路线说明**
+>
+> Google 已在 Antigravity App 2.43.0 / 2.43.1 中开始分批推送内置国际化支持（`Settings > Appearance > Language`）。该能力目前仍处于灰度放量阶段，桌面主进程原生菜单、系统弹窗及 VS Code 扩展的原生中文覆盖情况尚待后续版本观察。
+>
+> **2.43.1 为轻量热修且中英文词库无变化，升级后直接重装现有 v3.3.77 即可复用。** 在官方全面开放原生中文之前，本项目将继续保持克制维护；**待官方全面原生支持中文后，本项目将逐步缩减覆盖范围、提供平滑还原至官方纯净版的指引，并最终完成使命正式退役。** 退役后，仓库将转为 **GitHub 公开只读归档（Archive）**，永久保留全部源码、人工校对术语词库、边界保护工具与版本维护档案，供官方团队参考及开发者与用户学习研究。
+>
+> 衷心感谢一路以来所有开发者与用户的鼎力支持、反馈、实测与贡献。
 
 - **社区开源、可逆备份**：提供桌面客户端与 VS Code 扩展的本地中文补丁、版本化备份还原，以及可选的社区中文交互插件。
 - **按语境人工校对**：对照实际控件选择译法并保留品牌名、技术术语、模型名与作者内容；词库核对工具仅只读原包。
 - **边界透明、合规克制**：桌面补丁会备份并重打包本机 `app.asar`；VS Code 补丁会修改本机扩展清单与入口，通过本地代理加载 Webview 汉化脚本。安装前请阅读[使用范围与条款风险](#使用范围与条款风险)。
 
 > [!NOTE]
-> 官方桌面端或 VS Code 扩展更新后若界面恢复英文，请保存工作、完全退出客户端，重新运行安装命令（VS Code 扩展另需重载窗口）。详见 [桌面版 2.43.0 维护记录](docs/maintenance/antigravity-2.43.0.md)、[VS Code 1.14.0 修复记录](docs/maintenance/vscode-1.14.0.md) 与 [macOS 更新复测步骤](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤)。
+> 官方桌面端或 VS Code 扩展更新后若界面恢复英文，请保存工作、完全退出客户端，重新运行安装命令（VS Code 扩展另需重载窗口）。详见 [桌面版 2.43.1 兼容记录](docs/maintenance/antigravity-2.43.1.md)、[2.43.0 维护记录](docs/maintenance/antigravity-2.43.0.md)、[VS Code 1.14.0 修复记录](docs/maintenance/vscode-1.14.0.md) 与 [macOS 更新复测步骤](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤)。
 
 ## 📊 支持与验证范围
 
 | 组件 | 实现机制 | 当前验证范围 |
 | --- | --- | --- |
-| Antigravity App | ASAR preload、原生菜单与弹窗文本补丁、版本备份与还原 | Windows x64 2.43.0 已核对原版前端与中英文目录，通过隔离副本的安装、重复安装、还原与 378 个外置文件校验，并完成实机界面验收（涵盖主界面、上下文窗口、模型选择器提示、插件环境切换器、侧边栏离线徽章与语音选择器；末次「点赞 / 点踩」与「项目已存在」文案微调已通过自动化测试与副本校验；macOS / Linux 2.43.0 未实机验证）。Linux x64 2.33.0 见 [便携安装记录](docs/maintenance/linux-portable-install.md) |
+| Antigravity App | ASAR preload、原生菜单与弹窗文本补丁、版本备份与还原 | Windows x64 2.43.1 已核对原版前端与中英文目录（与 2.43.0 词库逐字节一致，可直接复用 v3.3.77 仅需重装），通过隔离副本安装、重复安装、还原与 378 个外置文件校验，并完成实机外观页复验（测试账号尚未收到官方 `Language` 灰度推送）。2.43.0 已完成主界面、上下文窗口、模型选择器提示、插件环境切换器、侧边栏离线徽章与语音选择器实机验收（末次「点赞 / 点踩」与「项目已存在」文案微调通过自动化测试与副本校验）；macOS / Linux 2.43.0 / 2.43.1 未实机验证。Linux x64 2.33.0 见 [便携安装记录](docs/maintenance/linux-portable-install.md) |
 | VS Code 扩展 | 清单、原生菜单和通知翻译、Webview 本地代理、独立备份与还原 | Windows x64、VS Code 1.151.1、扩展 1.14.0 实机确认聊天面板与「更多操作…」显示中文，副本通过安装、重装、还原和代理响应检查。详见 [1.14.0 修复记录](docs/maintenance/vscode-1.14.0.md) |
 | 社区中文插件 | 中文交互规则与维护诊断技能 | 由 antigravity-chinese 社区维护，可选安装 |
 | 独立 IDE 与其他 IDE 扩展 | 尚无专用汉化安装器 | 不声明已适配 |
 | Antigravity CLI | 保留官方原生行为 | 不修改 CLI 二进制或终端界面 |
 
-Google 官方及合作伙伴目录中已核实的短介绍，在市场、精选、已安装、详情和设置中复用同一译文；插件名、发布者提供的命令与技能说明、自定义内容及未匹配的完整字段按原文显示。历史记录：[2.42.0](docs/maintenance/antigravity-2.42.0.md)、[2.41.2](docs/maintenance/antigravity-2.41.2.md)、[2.41.1](docs/maintenance/antigravity-2.41.1.md)、[2.40.0](docs/maintenance/antigravity-2.40.0.md)、[2.35.0](docs/maintenance/antigravity-2.35.0.md)。灰度功能以实际账号开放情况为准。
+Google 官方及合作伙伴目录中已核实的短介绍，在市场、精选、已安装、详情和设置中复用同一译文；插件名、发布者提供的命令与技能说明、自定义内容及未匹配的完整字段按原文显示。历史记录：[2.43.0](docs/maintenance/antigravity-2.43.0.md)、[2.42.0](docs/maintenance/antigravity-2.42.0.md)、[2.41.2](docs/maintenance/antigravity-2.41.2.md)、[2.41.1](docs/maintenance/antigravity-2.41.1.md)、[2.40.0](docs/maintenance/antigravity-2.40.0.md)、[2.35.0](docs/maintenance/antigravity-2.35.0.md)。灰度功能以实际账号开放情况为准。
 
 ## 🚀 安装与使用
 

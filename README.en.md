@@ -15,26 +15,35 @@
   <a href="README.md">简体中文</a> | <a href="README.en.md">English</a>
 </p>
 
-**v3.3.77** targets **Antigravity App 2.43.0 / VS Code extension 1.14.0**. It adds incremental support for Workspace Trust and Restricted Mode, the enhanced file viewer (CSV/TSV, word wrap, HTML/SVG Preview/Raw toggles), theme apply controls, click-to-load external images in Markdown, split `Models` and `Usage` settings, Remote Control instances, model selector tooltips, voice picker updates, new official plugin descriptions and duplicate-project dialog prompts—while publishing the full repository layout.
+**v3.3.77** targets **Antigravity App 2.43.1 / VS Code extension 1.14.0** (compatible with 2.43.0). After updating the desktop client to **2.43.1**, **v3.3.77 can be reused directly—just save your work, quit the client completely and rerun the installer.** This release carries forward full 2.43.0 incremental support (Workspace Trust and Restricted Mode, enhanced file viewer, theme apply controls, click-to-load external images in Markdown, split `Models` and `Usage` settings, Remote Control instances, model selector tooltips, voice picker updates, official plugin descriptions, duplicate-project dialog prompts and unified feedback wording), while publishing the full repository layout.
+
+> [!IMPORTANT]
+> **Official Native Chinese Rollout & Project Sunset Roadmap**
+>
+> Google has started rolling out built-in internationalization (`Settings > Appearance > Language`) gradually in Antigravity App 2.43.0 / 2.43.1. The feature is still in staged rollout, and native Chinese coverage for desktop main-process menus, system dialogs and the VS Code extension remains to be observed in future releases.
+>
+> **2.43.1 is a minor hotfix with unchanged English and Simplified Chinese catalogs, so v3.3.77 can be reused directly by rerunning the installer after updating.** Until native Chinese support is broadly available, this project will remain under restrained maintenance. **Once Google ships comprehensive native Chinese support, this project will gradually scale back coverage, provide smooth restore guidance back to the unmodified official client, and formally retire.** After retirement, the repository will be converted into a **public read-only GitHub Archive**, permanently preserving all source code, human-reviewed terminology dictionaries, boundary protection tools and maintenance records for official reference and community learning.
+>
+> Thank you to every developer and user for your support, feedback, testing and contributions along the way.
 
 - **Community-maintained & reversible**: Provides local Chinese patches, versioned backup and restore for the desktop app and VS Code extension, plus an optional Chinese interaction plugin.
 - **Human-reviewed in context**: Translations match each control while preserving brand names, technical terms, model names and author content. Catalog checks read original files without modifying them.
 - **Transparent scope**: The desktop patch backs up and repacks the local `app.asar`; the VS Code patch updates the local extension manifest and entry point and loads the Webview script through a local proxy. Review [Scope and terms of use](#scope-and-terms-of-use) before installing.
 
 > [!NOTE]
-> If the desktop app or VS Code extension reverts to English after an update, save your work, quit the client completely and rerun the installer (reload the VS Code window for the extension). See the [desktop 2.43.0 maintenance record](docs/maintenance/antigravity-2.43.0.md), [VS Code 1.14.0 fix](docs/maintenance/vscode-1.14.0.md) and [macOS update test instructions](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤).
+> If the desktop app or VS Code extension reverts to English after an update, save your work, quit the client completely and rerun the installer (reload the VS Code window for the extension). See the [desktop 2.43.1 compatibility record](docs/maintenance/antigravity-2.43.1.md), [2.43.0 maintenance record](docs/maintenance/antigravity-2.43.0.md), [VS Code 1.14.0 fix](docs/maintenance/vscode-1.14.0.md) and [macOS update test instructions](docs/maintenance/antigravity-2.41.1.md#mac-实机复测步骤).
 
 ## 📊 Support & Verification
 
 | Surface | Implementation | Verified scope |
 | --- | --- | --- |
-| Antigravity App | ASAR preload, native menu/dialog text, versioned backup and restore | On Windows x64 with 2.43.0, the original frontend and both language catalogs were checked, install/reinstall/restore and 378 unpacked files passed on an isolated copy, and live UI surfaces were verified (main UI, context window, model tooltips, plugin environment switcher, sidebar offline badge and voice picker; final minor wording tweaks for feedback labels and the duplicate-project prompt passed automated tests and copy verification; macOS / Linux 2.43.0 were not verified on hardware). See the [portable installation record](docs/maintenance/linux-portable-install.md) for Linux x64 2.33.0. |
+| Antigravity App | ASAR preload, native menu/dialog text, versioned backup and restore | On Windows x64 with 2.43.1, the original frontend and both language catalogs were verified (byte-identical catalogs to 2.43.0; v3.3.77 can be reused directly by reinstalling), install/reinstall/restore and 378 unpacked files passed on an isolated copy, and the live Appearance screen was rechecked (the test account has not yet received the native `Language` rollout). Earlier 2.43.0 live verification covered the main UI, context window, model tooltips, plugin environment switcher, sidebar offline badge and voice picker (final minor wording tweaks for feedback labels and the duplicate-project prompt passed automated tests and copy verification); macOS / Linux 2.43.0 / 2.43.1 were not verified on hardware. See the [portable installation record](docs/maintenance/linux-portable-install.md) for Linux x64 2.33.0. |
 | VS Code extension | Manifest, native menu and notification translation, local Webview proxy, separate backup/restore | The chat panel and More Actions menu displayed Chinese in VS Code 1.151.1 with extension 1.14.0 on Windows x64. Install, reinstall, restore and proxy checks passed on a copy. See [1.14.0 verification notes](docs/maintenance/vscode-1.14.0.md). |
 | Community Chinese plugin | Chinese interaction rules and maintenance diagnostics | Optional, maintained by the antigravity-chinese community |
 | Standalone IDE and other IDE extensions | No dedicated localization installer | No adaptation claim |
 | Antigravity CLI | Preserves upstream behavior | CLI binaries and terminal UI are unchanged |
 
-Verified summaries from Google and partner catalogs reuse the same translation across Featured, Marketplace, Installed, plugin details and settings. Plugin names, publisher-authored command and skill instructions, custom content and unmatched fields remain verbatim. Earlier notes: [2.42.0](docs/maintenance/antigravity-2.42.0.md), [2.41.2](docs/maintenance/antigravity-2.41.2.md), [2.41.1](docs/maintenance/antigravity-2.41.1.md), [2.40.0](docs/maintenance/antigravity-2.40.0.md) and [2.35.0](docs/maintenance/antigravity-2.35.0.md). Gradually rolled-out features depend on account availability.
+Verified summaries from Google and partner catalogs reuse the same translation across Featured, Marketplace, Installed, plugin details and settings. Plugin names, publisher-authored command and skill instructions, custom content and unmatched fields remain verbatim. Earlier notes: [2.43.0](docs/maintenance/antigravity-2.43.0.md), [2.42.0](docs/maintenance/antigravity-2.42.0.md), [2.41.2](docs/maintenance/antigravity-2.41.2.md), [2.41.1](docs/maintenance/antigravity-2.41.1.md), [2.40.0](docs/maintenance/antigravity-2.40.0.md) and [2.35.0](docs/maintenance/antigravity-2.35.0.md). Gradually rolled-out features depend on account availability.
 
 ## 🚀 Installation & Usage
 

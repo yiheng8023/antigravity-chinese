@@ -6,6 +6,7 @@
 
 | 上游版本 | 日期 | 维护记录 |
 | --- | --- | --- |
+| Antigravity App 2.43.1 | 2026-12-24 | [antigravity-2.43.1.md](antigravity-2.43.1.md) |
 | Antigravity App 2.43.0 | 2026-12-23 | [antigravity-2.43.0.md](antigravity-2.43.0.md) |
 | Antigravity App 2.42.0 | 2026-12-22 | [antigravity-2.42.0.md](antigravity-2.42.0.md) |
 | Antigravity App 2.41.2 | 2026-12-22 | [antigravity-2.41.2.md](antigravity-2.41.2.md) |
